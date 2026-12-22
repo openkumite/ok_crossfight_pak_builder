@@ -21,7 +21,7 @@ impl Overlay {
         let bars = hud::beast::Gauge::load(ctx, &root.join("packs/br3"));
         let gauge = if beast { Some(bars?) } else { bars.ok() };
         let classic = |media: &Path| -> Result<_> {
-            let announcer = tekken::sound::SoundData::load(&kumite_assets::Assets { root: media.to_owned() }).context("Tekken 3 announcer audio missing from HUD assets")?;
+            let announcer = tekken::sound::SoundData::load(&ok_pak_assets::Assets { root: media.to_owned() }).context("Tekken 3 announcer audio missing from HUD assets")?;
             let art = art::Art::load(ctx, media);
             let data = hud::HudData::load(&art.screens, &serde_json::Value::Null);
             ensure!(data.bar_w() > 0 && !art.fonts.is_empty(), "--hud-assets must contain Tekken 3 HUD and fonts");

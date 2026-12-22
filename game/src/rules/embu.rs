@@ -198,7 +198,7 @@ mod tests {
     fn every_shot_retargets_and_restarts() -> Result<()> {
         use tekken_pak::rules::embu::{EmbuData, EmbuScene};
         let root = std::path::PathBuf::from(std::env::var_os("OK_VF4").context("OK_VF4")?);
-        let assets = kumite_assets::Assets::new(std::path::PathBuf::from(std::env::var_os("OK_T3").context("OK_T3")?))?;
+        let assets = ok_pak_assets::Assets::new(std::path::PathBuf::from(std::env::var_os("OK_T3").context("OK_T3")?))?;
         let data = std::sync::Arc::new(EmbuData::load(&assets)?);
         for v in 0..data.variants.len() {
             let mut scene = EmbuScene::new(&assets, data.clone(), v)?;

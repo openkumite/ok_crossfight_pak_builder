@@ -571,7 +571,7 @@ supply a height for Christie. Kuma’s figure does not apply to Panda.
 cargo test --locked --release -p openkumite --lib height_sources_cover_every_title
 export OPENKUMITE_ASSETS=/path/to/converted/assets
 cargo test --locked --release -p openkumite --lib crossover_roster_stature -- --ignored --nocapture
-cargo test --locked --release -p kumite_game --lib ps1_standing_hips -- --ignored
+cargo test --locked --release -p crossfight_pak --lib ps1_standing_hips -- --ignored
 ```
 
 [aya-us]: https://archive.org/download/Dead_or_Alive_2_2000_Tecmo_US/Dead_or_Alive_2_2000_Tecmo_US.pdf#page=16

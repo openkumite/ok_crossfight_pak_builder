@@ -1,7 +1,7 @@
 //! Presentation contacts for a paired victory: keep the authored timing and
 //! planted feet while fitting the winner's seat and legs to the foreign mesh.
 use glam::{Mat4, Quat, Vec2, Vec3};
-use kumite_assets::{Character, SkinVertex};
+use ok_pak_assets::{Character, SkinVertex};
 
 const CELL: f32 = 0.025;
 const SIZE: usize = 128;
@@ -109,7 +109,7 @@ pub(super) struct ContactPose {
 impl ContactPose {
     pub fn new(winner: &Character, loser: &vf4_pak::rules::data::Fighter) -> anyhow::Result<Self> {
         use anyhow::Context;
-        let model = kumite_assets::vf4::Model::from_glb(&kumite_fs::read(&loser.model)?)?;
+        let model = ok_pak_assets::vf4::Model::from_glb(&kumite_fs::read(&loser.model)?)?;
         let mut vertices = Vec::new();
         let mut triangles = Vec::new();
         for part in model.parts.iter().filter(|p| p.group.is_none()) {

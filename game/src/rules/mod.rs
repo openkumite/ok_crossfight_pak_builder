@@ -3,7 +3,7 @@
 use anyhow::Result;
 use doa2_pak::rules as doa2;
 use glam::Vec3;
-use kumite_assets::Assets;
+use ok_pak_assets::Assets;
 use std::{path::Path, sync::Arc};
 use tekken_pak::rules as tekken;
 use tekken_pak::rules::Game;

@@ -130,7 +130,7 @@ impl Art {
                 if self.versus.is_none() {
                     self.versus = Some(kumite_fs::read(&base.join("game/image00/ISSHIKI/VERSUS.TI")).ok()?)
                 }
-                let im = kumite_assets::console::formats::br3_ti::decode(self.versus.as_ref()?, n)?;
+                let im = ok_pak_assets::console::formats::br3_ti::decode(self.versus.as_ref()?, n)?;
                 RgbaImage::from_raw(im.width, im.height, im.rgba)
             }
             _ => None,

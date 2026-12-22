@@ -524,7 +524,7 @@ impl Fighter {
 }
 
 /// A DOA2 side's bones as world matrices per costume node (nodes past the 23 bones stay identity).
-pub(super) fn doa2_pose(d: &doa2_pak::rules::action::crossover::Cross, side: usize, c: Option<&kumite_assets::Character>) -> Vec<glam::Mat4> {
+pub(super) fn doa2_pose(d: &doa2_pak::rules::action::crossover::Cross, side: usize, c: Option<&ok_pak_assets::Character>) -> Vec<glam::Mat4> {
     let bones = &d.f.sides[side].sk.bones;
     (0..c.map_or(bones.len(), |c| c.nodes.len())).map(|b| bones.get(b).map_or(glam::Mat4::IDENTITY, |m| glam::Mat4::from_cols_slice(&m.0.concat()))).collect()
 }

@@ -51,7 +51,7 @@ impl Fixture for Match {
 
 fn pair(name: &str, opponent: &str, stage: Option<&str>) -> Match {
     let root = std::path::PathBuf::from(std::env::var_os("OK_CROSSOVER_ROOT").expect("OK_CROSSOVER_ROOT"));
-    let a = kumite_assets::Assets::new(root.join("packs/ttt/assets")).unwrap();
+    let a = ok_pak_assets::Assets::new(root.join("packs/ttt/assets")).unwrap();
     let roster: serde_json::Value = a.gamedata("roster.json").unwrap();
     let model = roster["selections"]["entries"].as_array().unwrap().iter().find(|e| e["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(name)) && e["costume"] == 0).unwrap()["model_record"]
         .as_u64()
@@ -183,7 +183,7 @@ fn original_heights_share_one_metre_scale() {
     let paul_height = crown - sole;
     let (_, hair) = bounds(paul.vertices.iter().map(|v| v.pos[1]).collect());
     let paul_hair_height = hair - sole;
-    let vf = kumite_assets::vf4::Model::from_glb(&std::fs::read(&m.vf().unwrap().setup.fighters[0].model).unwrap()).unwrap();
+    let vf = ok_pak_assets::vf4::Model::from_glb(&std::fs::read(&m.vf().unwrap().setup.fighters[0].model).unwrap()).unwrap();
     let (sole, _) = bounds(vf.parts.iter().flat_map(|p| p.vertices.iter().map(|v| v.pos[1])).collect());
     let (_, crown) = bounds(vf.parts.iter().filter(|p| p.name == "o_face").flat_map(|p| p.vertices.iter().map(|v| v.pos[1])).collect());
     let akira_height = crown - sole;
@@ -1505,7 +1505,7 @@ fn vf4_impulses_limit_tekken_push_without_changing_damage_or_launch_height() {
 fn t4_crossover_stature_and_collision_share_reference_units() {
     use glam::Mat4;
     let root = std::path::PathBuf::from(std::env::var_os("OK_CROSSOVER_ROOT").unwrap());
-    let stature = |c: &kumite_assets::Character, names: [&str; 3]| {
+    let stature = |c: &ok_pak_assets::Character, names: [&str; 3]| {
         let y = |name| {
             let j = c.joints.iter().position(|&n| c.nodes[n].name == name).unwrap();
             c.inverse_bind[j].inverse().w_axis.y
@@ -1680,9 +1680,9 @@ fn hwoarang_sits_on_an_animated_goh_through_the_complete_victory() {
 #[ignore = "requires converted TTT, T4 and VF4 packs"]
 fn paired_victory_legs_clear_the_foreign_mesh_without_snapping() {
     let mut m = hwoarang_paired_result();
-    let model = kumite_assets::vf4::Model::from_glb(&std::fs::read(&m.vf().unwrap().setup.fighters[0].model).unwrap()).unwrap();
+    let model = ok_pak_assets::vf4::Model::from_glb(&std::fs::read(&m.vf().unwrap().setup.fighters[0].model).unwrap()).unwrap();
     let slots: Vec<_> = model.joints.iter().map(|n| m.vf().unwrap().setup.fighters[0].joints.iter().position(|j| &j.name == n).unwrap()).collect();
-    let skin_point = |v: &kumite_assets::SkinVertex, skin: &[glam::Mat4]| v.joints.iter().zip(v.weights).map(|(&j, w)| skin[j as usize].transform_point3(Vec3::from(v.pos)) * w).sum::<Vec3>();
+    let skin_point = |v: &ok_pak_assets::SkinVertex, skin: &[glam::Mat4]| v.joints.iter().zip(v.weights).map(|(&j, w)| skin[j as usize].transform_point3(Vec3::from(v.pos)) * w).sum::<Vec3>();
     let mut previous: Option<Vec<Vec3>> = None;
     let (mut frames, mut samples) = (0, 0);
     let (mut jump, mut penetration, mut uncorrected) = (0.0f32, 0.0f32, 0.0f32);
@@ -1765,7 +1765,7 @@ fn t4_jin_and_doa2_kasumi_fight_a_match_on_a_vf4_arena() {
         1,
         Fighter::Doa(
             Box::new(doa2::action::crossover::Cross::load(&root.join("packs/doa2/assets"), "kasumi", 5, 0, m.spawn[1].y, true).unwrap()),
-            std::sync::Arc::new(kumite_assets::Character::load(&root.join("packs/doa2/assets/models/char/kas00.glb")).unwrap()),
+            std::sync::Arc::new(ok_pak_assets::Character::load(&root.join("packs/doa2/assets/models/char/kas00.glb")).unwrap()),
         ),
     );
     m.rounds = 5;
@@ -1866,11 +1866,11 @@ fn t4_jin_and_doa2_kasumi_stand_at_their_profile_ratio() {
     let mut m = pair("jin", "AKI", Some("NOH"));
     m.use_t4(tekken::t4::T4Fight::load(&root.join("packs/t4/assets"), [9, 9], [1, 1], None, std::sync::Arc::new(vec![])).unwrap());
     m.reset_round();
-    let kasumi = kumite_assets::Character::load(&root.join("packs/doa2/assets/models/char/kas00.glb")).unwrap();
+    let kasumi = ok_pak_assets::Character::load(&root.join("packs/doa2/assets/models/char/kas00.glb")).unwrap();
     let t4 = m.t4().unwrap();
     // standing (bind) sole to head joint and to the mesh's top, in the match's metres: T4's at its crossover scale,
     // DOA2's units as they are (its models against the DC manual's profiles average 1.007 m a unit)
-    let measure = |c: &kumite_assets::Character, head: &str, unit: f32| {
+    let measure = |c: &ok_pak_assets::Character, head: &str, unit: f32| {
         let j = c.joints.iter().position(|&n| c.nodes[n].name == head).unwrap();
         let ys = c.vertices.iter().map(|v| v.pos[1]);
         let (sole, top) = (ys.clone().fold(f32::MAX, f32::min), ys.fold(f32::MIN, f32::max));
@@ -1895,7 +1895,7 @@ fn jin_and_kasumi(stage: &str, cpu: [bool; 2]) -> Match {
         1,
         Fighter::Doa(
             Box::new(doa2::action::crossover::Cross::load(&root.join("packs/doa2/assets"), "kasumi", 5, 0, m.spawn[1].y, cpu[1]).unwrap()),
-            std::sync::Arc::new(kumite_assets::Character::load(&root.join("packs/doa2/assets/models/char/kas00.glb")).unwrap()),
+            std::sync::Arc::new(ok_pak_assets::Character::load(&root.join("packs/doa2/assets/models/char/kas00.glb")).unwrap()),
         ),
     );
     m.reset_round();
@@ -2009,7 +2009,7 @@ fn a_winner_off_the_ring_after_the_fight_falls_to_the_floor_outside() {
         1,
         Fighter::Doa(
             Box::new(doa2::action::crossover::Cross::load(&root.join("packs/doa2/assets"), "kasumi", 5, 0, m.spawn[1].y, true).unwrap()),
-            std::sync::Arc::new(kumite_assets::Character::load(&root.join("packs/doa2/assets/models/char/kas00.glb")).unwrap()),
+            std::sync::Arc::new(ok_pak_assets::Character::load(&root.join("packs/doa2/assets/models/char/kas00.glb")).unwrap()),
         ),
     );
     m.rounds = 5;
@@ -2135,8 +2135,8 @@ fn doa2_holds_place_t4_jin_where_doa2_places_the_held_side() {
     // the app's rig: Kasumi's own costume nodes (the paired pose is retargeted from them onto Jin)
     let root = std::path::PathBuf::from(std::env::var_os("OK_CROSSOVER_ROOT").unwrap());
     let mut m = jin_and_kasumi("ARE", [true, false]);
-    let kasumi = kumite_assets::Character::load(&root.join("packs/doa2/assets/models/char/kas00.glb")).unwrap();
-    let node = |c: &kumite_assets::Character, n: &str| c.nodes.iter().position(|x| x.name == n).unwrap();
+    let kasumi = ok_pak_assets::Character::load(&root.join("packs/doa2/assets/models/char/kas00.glb")).unwrap();
+    let node = |c: &ok_pak_assets::Character, n: &str| c.nodes.iter().position(|x| x.name == n).unwrap();
     let (pelvis, head) = (node(&kasumi, "pelvis"), node(&kasumi, "head"));
 
     let jin = &m.t4().unwrap().characters[0];

@@ -22,8 +22,8 @@ const GAME: Game = Game {
     stage: Some("ALPHA"),
     inputs: &[
         any(T3, 1_450_000_000),
-        any(T2, 1_500_000_000),
-        any(CS, 200_000_000),
+        any(T2, 2_400_000_000),
+        any(CS, 100_000_000),
         any(ARCADE, 30_000_000),
         any(TTT, 660_000_000),
         any(T4, 1_110_000_000),

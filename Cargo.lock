@@ -483,7 +483,6 @@ dependencies = [
  "ciborium",
  "glam",
  "image",
- "kumite_assets",
  "kumite_audio",
  "kumite_fs",
  "kumite_net",
@@ -491,6 +490,7 @@ dependencies = [
  "kumite_settings",
  "libm",
  "log",
+ "ok_pak_assets",
  "ok_pak_common",
  "pollster",
  "postcard",
@@ -922,13 +922,13 @@ dependencies = [
  "egui",
  "glam",
  "image",
- "kumite_assets",
  "kumite_audio",
  "kumite_fs",
  "kumite_net",
  "kumite_sdk",
  "kumite_settings",
  "log",
+ "ok_pak_assets",
  "ok_pak_common",
  "ok_soulcalibur2_converter",
  "ok_tobal2_converter",
@@ -1153,9 +1153,9 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "glam",
- "kumite_assets",
  "kumite_fs",
  "kumite_sdk",
+ "ok_pak_assets",
  "ok_pak_common",
  "png",
  "serde",
@@ -2243,19 +2243,13 @@ dependencies = [
 name = "kumite_assets"
 version = "0.11.0"
 dependencies = [
- "anyhow",
  "bytemuck",
  "glam",
  "gltf",
  "image",
  "js-sys",
- "kumite_catalog",
- "kumite_fs",
- "libm",
- "log",
  "serde",
  "serde_json",
- "symphonia 0.6.1",
  "web-sys",
 ]
 
@@ -2275,16 +2269,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "kumite_catalog"
-version = "0.11.0"
-
-[[package]]
 name = "kumite_fs"
 version = "0.11.0"
 dependencies = [
- "js-sys",
  "wasm-bindgen",
- "wasm-bindgen-futures",
  "web-sys",
 ]
 
@@ -2863,6 +2851,7 @@ dependencies = [
  "ok_converter_common",
  "ok_pak_common",
  "ok_q3_converter",
+ "serde_json",
 ]
 
 [[package]]
@@ -2917,6 +2906,7 @@ name = "ok_crossfight_pak_builder"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "doa2_pak",
  "kumite_pak",
  "ok_bloody_roar_pak_builder",
  "ok_converter_common",
@@ -2930,6 +2920,7 @@ dependencies = [
  "ok_tobal2_pak_builder",
  "ok_vf4_converter",
  "ok_vf4_pak_builder",
+ "png",
  "serde_json",
 ]
 
@@ -2969,6 +2960,24 @@ dependencies = [
  "png",
  "serde_json",
  "sha2 0.11.1",
+]
+
+[[package]]
+name = "ok_pak_assets"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam",
+ "gltf",
+ "image",
+ "kumite_assets",
+ "kumite_fs",
+ "libm",
+ "log",
+ "serde",
+ "serde_json",
+ "symphonia 0.6.1",
 ]
 
 [[package]]
@@ -3106,9 +3115,7 @@ name = "ok_tobal2_converter"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "kumite_pak",
  "ok_converter_common",
- "serde_json",
 ]
 
 [[package]]
@@ -3118,6 +3125,7 @@ dependencies = [
  "anyhow",
  "ok_pak_common",
  "ok_tobal2_converter",
+ "serde_json",
 ]
 
 [[package]]
@@ -4226,9 +4234,9 @@ dependencies = [
  "anyhow",
  "bytemuck",
  "glam",
- "kumite_assets",
  "kumite_fs",
  "kumite_sdk",
+ "ok_pak_assets",
  "ok_pak_common",
  "ok_soulcalibur2_converter",
  "serde",
@@ -4494,12 +4502,12 @@ dependencies = [
  "ggrs",
  "glam",
  "image",
- "kumite_assets",
  "kumite_fs",
  "kumite_net",
  "kumite_sdk",
  "kumite_settings",
  "log",
+ "ok_pak_assets",
  "ok_pak_common",
  "png",
  "serde",
@@ -4966,11 +4974,11 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "glam",
- "kumite_assets",
  "kumite_fs",
  "kumite_sdk",
  "kumite_settings",
  "libm",
+ "ok_pak_assets",
  "ok_pak_common",
  "ok_vf4_converter",
  "png",

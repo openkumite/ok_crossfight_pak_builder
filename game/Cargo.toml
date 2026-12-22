@@ -17,7 +17,7 @@ doa2_pak = { path = "../../ok_doa2_pak_builder/game", default-features = false }
 egui = { version = "0.38.1", default-features = false }
 glam = { version = "=0.34.3", features = ["bytemuck", "libm", "scalar-math", "serde"] }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
-kumite_assets = { path = "../../openkumite/crates/kumite_assets" }
+ok_pak_assets = { path = "../../ok_pak_common/assets" }
 kumite_audio = { path = "../../openkumite/crates/kumite_audio" }
 kumite_fs = { path = "../../openkumite/crates/kumite_fs" }
 kumite_net = { path = "../../openkumite/crates/kumite_net", features = ["runtime"] }
@@ -36,7 +36,7 @@ tobal2_pak = { path = "../../ok_tobal2_pak_builder/game", default-features = fal
 vf4_pak = { path = "../../ok_vf4_pak_builder/game", default-features = false }
 
 [dev-dependencies]
-kumite_assets = { path = "../../openkumite/crates/kumite_assets", features = ["test-data"] }
+ok_pak_assets = { path = "../../ok_pak_common/assets", features = ["test-data"] }
 pollster = "1"
 
 [lints]
