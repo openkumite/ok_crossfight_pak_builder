@@ -1,6 +1,6 @@
 //! Selection feedback belongs to the local menu, outside match time and rollback.
 use super::*;
-use kumite_assets::sound::Track;
+use ok_pak_assets::sound::Track;
 use std::{f32::consts::TAU, path::Path, sync::Arc};
 use tekken_pak::audio::Audio;
 

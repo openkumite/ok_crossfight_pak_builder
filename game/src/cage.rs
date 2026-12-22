@@ -3,8 +3,8 @@ use super::{Camera, Match, Renderer, Vec3};
 use anyhow::{Context, Result};
 use doa2_pak::rules as doa2;
 use doa2_pak::rules::{commands::Fight, ground::Ground, light, stage, vmath};
-use kumite_assets::Stage;
 use kumite_sdk::gpu::{Shadow, StaticMesh};
+use ok_pak_assets::Stage;
 use std::{collections::VecDeque, path::Path, sync::Arc};
 
 // Early DOA2 conversions can include the mesh without the storm tables.

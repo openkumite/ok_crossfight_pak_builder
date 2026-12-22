@@ -2,8 +2,8 @@
 //! without allocating a VF4 fight, opponent or motion bank per performer.
 use crate::rules::embu::{Cast, CAST};
 use anyhow::{Context, Result};
-use kumite_assets::vf4::Model;
 use kumite_sdk::gpu::{Renderer, SkinnedModel};
+use ok_pak_assets::vf4::Model;
 use std::path::Path;
 use tekken_pak::rules::embu::EmbuScene;
 use vf4_pak::front::{body, Body};

@@ -1,6 +1,6 @@
 //! Each game's skeleton as another's pose can be put on ([`ok_pak_common::rig`]): what its bones are, in metres.
 use glam::{Mat4, Vec3};
-use kumite_assets::Character;
+use ok_pak_assets::Character;
 use ok_pak_common::rig::{Joint, Rig};
 
 fn virtua(name: &str) -> Option<Joint> {

@@ -506,7 +506,7 @@ impl super::Fighter {
     /// bank 3. Only send this player's lines and shared move effects.
     /// The referee owns contact sounds and the form-change timeline.
     pub fn take_move_sounds(&mut self) -> impl Iterator<Item = (bool, u32)> + '_ {
-        use kumite_assets::console::output::br3_sound::SoundCmd;
+        use ok_pak_assets::console::output::br3_sound::SoundCmd;
         self.runtime.iter_mut().flat_map(|r| r.vm.sound_cmds.drain(..)).filter_map(|c| {
             let SoundCmd::Play { number, param: Some(param), .. } = c else { return None };
             if param.flags & 32 == 0 {

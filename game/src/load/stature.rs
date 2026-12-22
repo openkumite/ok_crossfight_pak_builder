@@ -11,7 +11,7 @@ struct Profile {
 }
 
 fn read_profiles() -> Result<BTreeMap<(&'static str, &'static str), Profile>> {
-    let doc = include_str!("../../docs/fighter-heights.md");
+    let doc = include_str!("../../../docs/fighter-heights.md");
     let mut rows = BTreeMap::new();
     for line in doc.lines().filter(|line| line.starts_with("| `")) {
         let cells: Vec<_> = line.trim_matches('|').split('|').map(str::trim).collect();

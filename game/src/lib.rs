@@ -63,7 +63,7 @@ const AMBIENT_SHARE: f32 = 0.5;
 
 /// The second seat's Dead or Alive 2 costume as drawn (doa2play's Bout parts): its chains, cloths and face.
 struct Doa2Body {
-    ch: Arc<kumite_assets::Character>,
+    ch: Arc<ok_pak_assets::Character>,
     bodies: Vec<(bool, SkinnedModel, Vec<u32>)>,
     faces: (doa2::face::Targets, Vec<usize>),
     cloths: (doa2::cloth::Cloths, Vec<usize>),

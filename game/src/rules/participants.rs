@@ -34,7 +34,7 @@ pub enum Fighter {
     Tekken(Title, Box<Game>),
     Tekken4(Box<tekken::t4::T4Fight>),
     Virtua(Box<Virtua>),
-    Doa(Box<doa2::action::crossover::Cross>, Arc<kumite_assets::Character>),
+    Doa(Box<doa2::action::crossover::Cross>, Arc<ok_pak_assets::Character>),
     BloodyRoar(Box<br3::Fighter>),
     Soul(Box<soulcalibur2_pak::rules::guest::Guest>),
     Tobal(Box<tobal2_pak::rules::fight::guest::Guest>),

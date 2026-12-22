@@ -6,7 +6,7 @@ const PAUSED: (f32, u32) = (0., 1);
 
 pub(super) fn load_scene(renderer: &Renderer, base: &Path, id: usize) -> Scene {
     let gd = base.join("gamedata");
-    SceneSource { assets: &kumite_assets::Assets { root: base.to_owned() }, tag: true, arcade_stages: false, stage_lights: &stage_lights(&gd), scene_lights: &scene_lights(&gd) }
+    SceneSource { assets: &ok_pak_assets::Assets { root: base.to_owned() }, tag: true, arcade_stages: false, stage_lights: &stage_lights(&gd), scene_lights: &scene_lights(&gd) }
         .stage_scene(renderer, id)
 }
 pub(super) fn t4_spawn(root: &Path, stage: usize) -> Result<Option<[Vec3; 2]>> {
@@ -57,7 +57,7 @@ impl Loader<'_> {
                 let (i, c) = launch::fighter(&roster, name)?;
                 let ch = roster.characters.get(i).context("fighter missing from roster")?;
                 let model = *ch.costumes.get(c).context("fighter has no costume")?;
-                let controller = Fighter::tekken(title, &kumite_assets::Assets::new(dir)?, model)?;
+                let controller = Fighter::tekken(title, &ok_pak_assets::Assets::new(dir)?, model)?;
                 let Fighter::Tekken(_, g) = &controller else { bail!("missing Tekken controller") };
                 let body = skinned_character(renderer, &g.bodies[0].character, model, false);
                 Ok((controller, Body::Tekken(Box::new(body)), ch.name.to_uppercase()))
@@ -113,7 +113,7 @@ impl Loader<'_> {
                 use doa2_pak::rules::action::crossover::Cross;
                 let load = if self.br3 { Cross::load_for_br3 } else { Cross::load };
                 let cross = load(&doa2_root, fighter, chr, nn, self.floor_y, ai)?;
-                let ch = Arc::new(kumite_assets::Character::load(&setup.fighters[0])?);
+                let ch = Arc::new(ok_pak_assets::Character::load(&setup.fighters[0])?);
                 let mut bodies = doa2_pak::front::body(renderer, &ch);
                 // her drop shadow as the VF4 fighters' (make_shadow_mesh 0x2b4d20): her opaque triangles on the floor,
                 // on her first part (all her parts share one skin)
@@ -235,7 +235,7 @@ impl Runtime {
 
         let title_id = lineup.stage.title;
         let stage_name = lineup.stage.name.as_str();
-        let tag = kumite_assets::Assets { root: ttt_root.clone() };
+        let tag = ok_pak_assets::Assets { root: ttt_root.clone() };
         let sound = if has(Title::Ttt) || title_id == Title::Ttt { tekken::sound::SoundData::load(&tag).ok() } else { None };
         renderer.look(true, 1);
         let mut vf_code = None;
@@ -400,7 +400,7 @@ impl Runtime {
             track = announcer.as_ref().and_then(|a| a.music(16)).cloned();
             ensure!(track.is_some(), "T3 Jin Arena music missing from HUD asset pack");
         }
-        let t3 = kumite_assets::Assets { root: assets(root, Title::T3) };
+        let t3 = ok_pak_assets::Assets { root: assets(root, Title::T3) };
         let mut vfx = tekken::vfx::Vfx::new(&tag);
         let mut effect_root = ttt_root;
         let mut effect_sheets = HashMap::new();

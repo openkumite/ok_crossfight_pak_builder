@@ -164,8 +164,8 @@ pub(super) struct Sounds {
 }
 
 fn load_audio(root: &Path, code: &str, fighter: &Fighter) -> Option<Sounds> {
-    use kumite_assets::console::output::br3_sound::{SeParam, SoundCmd};
-    use kumite_audio::console::{br3::Br3Sound, Audio};
+    use bloody_roar_pak::audio::{br3::Br3Sound, Audio};
+    use ok_pak_assets::console::output::br3_sound::{SeParam, SoundCmd};
     let bank = |slot, name: &str| {
         let base = root.join("audio/se").join(name);
         Some(SoundCmd::LoadBank { slot, cfg: kumite_fs::read(&base.with_extension("CFG")).ok()?, wfp: kumite_fs::read(&base.with_extension("WFP")).ok()? })
