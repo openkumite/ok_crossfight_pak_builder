@@ -1,0 +1,43 @@
+[package]
+name = "crossfight_pak"
+description = "Cross-fight, fighters of different games against each other: the logic of its game pak"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+anyhow.workspace = true
+bloody_roar_pak = { path = "../../ok_bloody_roar_pak_builder/game", default-features = false }
+doa2_pak = { path = "../../ok_doa2_pak_builder/game", default-features = false }
+egui = { version = "0.38.1", default-features = false }
+glam = { version = "=0.34.3", features = ["bytemuck", "libm", "scalar-math", "serde"] }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+kumite_assets = { path = "../../openkumite/crates/kumite_assets" }
+kumite_audio = { path = "../../openkumite/crates/kumite_audio" }
+kumite_fs = { path = "../../openkumite/crates/kumite_fs" }
+kumite_net = { path = "../../openkumite/crates/kumite_net", features = ["runtime"] }
+kumite_sdk = { path = "../../openkumite/crates/kumite_sdk", features = ["egui"] }
+kumite_settings = { path = "../../openkumite/crates/kumite_settings" }
+log = "0.4"
+ok_pak_common.workspace = true
+ok_soulcalibur2_converter = { path = "../../ok_soulcalibur2_converter", default-features = false }
+ok_tobal2_converter = { path = "../../ok_tobal2_converter", default-features = false }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json.workspace = true
+soulcalibur2_pak = { path = "../../ok_soulcalibur2_pak_builder/game", default-features = false }
+tekken_pak = { path = "../../ok_tekken_pak_builder/game", default-features = false }
+tekken_sim = { path = "../../ok_tekken_pak_builder/sim" }
+tobal2_pak = { path = "../../ok_tobal2_pak_builder/game", default-features = false }
+vf4_pak = { path = "../../ok_vf4_pak_builder/game", default-features = false }
+
+[dev-dependencies]
+kumite_assets = { path = "../../openkumite/crates/kumite_assets", features = ["test-data"] }
+pollster = "1"
+
+[lints]
+workspace = true
