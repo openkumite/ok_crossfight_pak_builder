@@ -1,0 +1,52 @@
+//! The games whose fighters and stages can meet.
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Title {
+    T3,
+    Ttt,
+    T4,
+    Vf4,
+    Doa2,
+    Br1,
+    Br2,
+    Br3,
+    Tobal2,
+    Sc2,
+}
+
+impl Title {
+    pub const ALL: [Self; 10] = [Self::T3, Self::Ttt, Self::T4, Self::Vf4, Self::Doa2, Self::Br1, Self::Br2, Self::Br3, Self::Tobal2, Self::Sc2];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::T3 => "Tekken 3",
+            Self::Ttt => "Tekken Tag Tournament",
+            Self::T4 => "Tekken 4",
+            Self::Vf4 => "Virtua Fighter 4 Evolution",
+            Self::Doa2 => "Dead or Alive 2 Hardcore",
+            Self::Br1 => "Bloody Roar",
+            Self::Br2 => "Bloody Roar 2",
+            Self::Br3 => "Bloody Roar 3",
+            Self::Tobal2 => "Tobal 2",
+            Self::Sc2 => "Soulcalibur II",
+        }
+    }
+    /// Its folder under packs/ and its name in a selection.
+    pub const fn kind(self) -> &'static str {
+        match self {
+            Self::T3 => "t3",
+            Self::Ttt => "ttt",
+            Self::T4 => "t4",
+            Self::Vf4 => "vf4",
+            Self::Doa2 => "doa2",
+            Self::Br1 => "br1",
+            Self::Br2 => "br2",
+            Self::Br3 => "br3",
+            Self::Tobal2 => "tobal2",
+            Self::Sc2 => "sc2",
+        }
+    }
+    pub fn from_kind(kind: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|t| t.kind() == kind)
+    }
+}

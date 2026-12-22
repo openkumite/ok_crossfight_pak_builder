@@ -1,0 +1,130 @@
+//! Cross-fight's pak builder: fighters of different games against each other. Its logic (`game/`, built into
+//! `logic/crossfight.wasm`) uses the games' own from their builders; its pak holds all it needs of the player's own discs
+//! and needs no other pak.
+
+use anyhow::{ensure, Context, Result};
+use ok_bloody_roar_pak_builder::{Discs as BloodyRoar, DISC_1, DISC_2, DISC_3};
+use ok_converter_common::disc::Iso;
+use ok_converter_common::io::{Sub, Without};
+use ok_pak_common::builder::{Game, Input, Job, Out, Pak, PakBuilder, Sources, Vfs};
+use ok_tekken_pak_builder::{Discs as Tekken, ARCADE, CS, T2, T3, T4, TEKKEN_3, TTT};
+
+const LOGIC: &[u8] = include_bytes!("../logic/crossfight.wasm");
+
+/// Any two games or more: none is required by itself. `bytes`: without the movies.
+const fn any(input: Input, bytes: u64) -> Input {
+    Input { required: false, optional: &[], bytes, ..input }
+}
+const GAME: Game = Game {
+    id: "crossfight",
+    name: "Cross-fight",
+    version: "1.0",
+    stage: Some("ALPHA"),
+    inputs: &[
+        any(T3, 1_450_000_000),
+        any(T2, 1_500_000_000),
+        any(CS, 200_000_000),
+        any(ARCADE, 30_000_000),
+        any(TTT, 660_000_000),
+        any(T4, 1_110_000_000),
+        any(ok_vf4_pak_builder::GAME.inputs[0], 1_440_000_000),
+        any(ok_doa2_pak_builder::GAME.inputs[0], 680_000_000),
+        any(ok_soulcalibur2_pak_builder::GAME.inputs[0], 950_000_000),
+        any(ok_tobal2_pak_builder::GAME.inputs[0], 20_000_000),
+        any(DISC_1, 240_000_000),
+        any(DISC_2, 440_000_000),
+        any(DISC_3, 850_000_000),
+    ],
+};
+/// What joins Tekken 3: no game to choose fighters of by itself.
+const EXTRAS: [&str; 3] = [T2.id, CS.id, ARCADE.id];
+
+/// What a match never plays: the movies.
+const NEVER: [(&str, &str); 7] = [("t3", "endings"), ("t3", "opening"), ("t3", "movies"), ("ttt", "endings"), ("ttt", "opening"), ("ttt", "movies"), ("t4", "movies")];
+const MOVIES: [&str; 5] = ["video/", "packs/br1/movies/", "packs/br2/video/", "packs/sc2/movie/", "packs/vf4/assets/video/"];
+
+pub struct Crossfight;
+
+impl PakBuilder for Crossfight {
+    fn games(&self) -> &'static [Game] {
+        &[GAME]
+    }
+    fn build(&self, game: &str, from: &Sources, job: &Job, out: &mut dyn Out) -> Result<()> {
+        ensure!(game == GAME.id, "no game {game}");
+        let has = |id: &str| from.contains_key(id);
+        ensure!(from.keys().filter(|id| !EXTRAS.contains(&id.as_str())).count() > 1, "a match between games needs at least two of them");
+        ensure!(has("t3") || !EXTRAS.iter().any(|id| has(id)), "Tekken 3's extras need its disc");
+        ensure!(!has("br1") || has("br2"), "Bloody Roar's fighters use Bloody Roar 2's files: its disc too");
+        // (every copy is opened before anything is converted)
+        let disc = |id: &str| from.contains_key(id).then(|| job.disc(from, id)).transpose();
+        let (tobal2, sc2, doa2, vf4) = (disc("tobal2")?, disc("sc2")?, disc("doa2")?, disc("vf4")?);
+        let tekken = Tekken::open(from, job)?;
+        let bloody_roar = BloodyRoar::open(from, job)?;
+
+        let pak = Pak::new(&GAME, LOGIC, job, out)?;
+        let files = Without { inner: &pak, left_out: &|path| MOVIES.iter().any(|m| path.starts_with(m)) };
+        let folder = |id: &str| Sub { inner: &files, prefix: format!("packs/{id}") };
+        // (the short ones first: what is wrong with one is told soon)
+        if let Some(disc) = &tobal2 {
+            let to = folder("tobal2");
+            ok_tobal2_converter::play::from_disc(disc, |name, data| to.write(name, data)).context("Tobal 2")?;
+        }
+        bloody_roar.convert(job, &files, &|id| match id {
+            "br1" => "packs/br1/",
+            "br2" => "packs/br2/",
+            _ => "packs/br3/",
+        })?;
+        if let Some(disc) = &sc2 {
+            let (to, mut iso) = (folder("sc2"), Iso::open(disc.data()?)?);
+            let pack = ok_soulcalibur2_converter::pack::Pack::open(&mut iso).context("Soulcalibur II")?;
+            pack.extract(&mut iso, |_, name, data| to.write(name, data), job.log)?;
+        }
+        if let Some(disc) = &doa2 {
+            ok_doa2_converter::pack::convert_disc(disc, &folder("doa2"), job.log).context("Dead or Alive 2")?;
+        }
+        if let Some(disc) = vf4 {
+            ok_vf4_converter::pack::convert_disc(&job.ctx(&folder("vf4")), disc).context("Virtua Fighter 4")?;
+        }
+        if has("ttt") {
+            tekken.tag(job, &job.folder("others/packs/ttt"), &NEVER)?;
+        }
+        if has("t4") {
+            tekken.tekken4(job, &job.folder("others/packs/t4"), &NEVER)?;
+        }
+        pak.take(&job.folder("others"))?;
+        // (Tekken 3's files are the pak's own; each other game has its folder)
+        if has("t3") {
+            tekken.tekken3(job, &NEVER)?;
+            for layer in TEKKEN_3 {
+                let files = job.folder(layer);
+                files.remove_all("video")?;
+                pak.take(&files)?;
+            }
+        }
+        pak.finish()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use anyhow::bail;
+    use ok_converter_common::disc::StdFolder;
+    use ok_pak_common::builder::{Files, Source};
+
+    fn refused(ids: &[&str]) -> String {
+        let file = || Source { files: Files::Image { folder: Box::new(StdFolder(".".into())), name: "Cargo.toml".into() }, skip: Vec::new() };
+        let from: Sources = ids.iter().map(|id| (id.to_string(), file())).collect();
+        let work = ok_converter_common::io::StdFs("nowhere".into());
+        let job = Job { log: &|line| panic!("{line}"), cancelled: &|| false, work: &work, scratch: &|| bail!("no archive here"), jobs: 1, written: &Default::default() };
+        Crossfight.build(GAME.id, &from, &job, &mut std::io::Cursor::new(Vec::new())).unwrap_err().to_string()
+    }
+
+    #[test]
+    fn a_wrong_choice_is_told_before_anything_is_converted() {
+        assert!(refused(&["vf4"]).contains("at least two"));
+        assert!(refused(&["t3", "t2"]).contains("at least two"));
+        assert!(refused(&["vf4", "doa2", "t2"]).contains("Tekken 3"));
+        assert!(refused(&["vf4", "br1"]).contains("Bloody Roar 2"));
+    }
+}

@@ -1,0 +1,16 @@
+# ok_crossfight_pak_builder
+
+Makes Cross-fight's game pak for [OpenKumite](https://github.com/openkumite/openkumite) from your own discs: fighters of different games against each other.
+
+```sh
+cargo run --release -- crossfight crossfight.pak --t3 "/path/to/Tekken 3.cue" --vf4 "/path/to/Virtua Fighter 4 Evolution.iso"
+```
+
+It takes any two games or more; without arguments it lists them all. The pak holds everything it needs and uses no other pak.
+Open it with `openkumite crossfight.pak`, or add it in the launcher. It holds data from your discs: keep it for your own use.
+
+- `game/`: the logic (how fighters of two games meet, the picker, the picture). Each game's own rules come from its pak builder
+- `logic/`: the logic built as WASM, which goes into the pak; `sh build_logic.sh` builds it again
+- `src/`: the pak builder. The games' converters read the discs
+
+`sh check.sh` runs every check. Tests marked as ignored need the games' converted data (`OPENKUMITE_ASSETS`, `OK_CROSSOVER_ROOT`).
