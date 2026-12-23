@@ -1354,7 +1354,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2241,7 +2241,7 @@ dependencies = [
 
 [[package]]
 name = "kumite_assets"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "bytemuck",
  "glam",
@@ -2255,7 +2255,7 @@ dependencies = [
 
 [[package]]
 name = "kumite_audio"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "anyhow",
  "cpal",
@@ -2270,7 +2270,7 @@ dependencies = [
 
 [[package]]
 name = "kumite_fs"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "wasm-bindgen",
  "web-sys",
@@ -2278,7 +2278,7 @@ dependencies = [
 
 [[package]]
 name = "kumite_net"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "anyhow",
  "async-compat",
@@ -2299,7 +2299,7 @@ dependencies = [
 
 [[package]]
 name = "kumite_pak"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -2309,7 +2309,7 @@ dependencies = [
 
 [[package]]
 name = "kumite_sdk"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "bytemuck",
  "ecolor",
@@ -2324,7 +2324,7 @@ dependencies = [
 
 [[package]]
 name = "kumite_settings"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "anyhow",
  "log",
@@ -2335,7 +2335,7 @@ dependencies = [
 
 [[package]]
 name = "kumite_view"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "bytemuck",
  "glam",
@@ -2885,7 +2885,7 @@ dependencies = [
 [[package]]
 name = "ok_converter_common"
 version = "0.3.0"
-source = "git+https://github.com/openkumite/ok_converter_common?branch=main#da0edae4bc5250e3b93704973f1104d3388a575a"
+source = "git+https://github.com/openkumite/ok_converter_common?branch=main#cc19c359461c9eb16e184420af8bfdf9e65a637e"
 dependencies = [
  "anyhow",
  "chd",
@@ -2989,6 +2989,7 @@ dependencies = [
  "kumite_pak",
  "libm",
  "ok_converter_common",
+ "serde",
  "serde_json",
 ]
 
@@ -3846,7 +3847,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5309,7 +5310,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
