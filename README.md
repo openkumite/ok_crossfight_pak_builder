@@ -2,6 +2,8 @@
 
 Makes Cross-fight's game pak for [OpenKumite](https://github.com/openkumite/openkumite) from your own discs: fighters of different games against each other.
 
+[Download `crossfight.builder`](https://github.com/openkumite/ok_crossfight_pak_builder/releases/latest) and add it in OpenKumite (GAME DATA, GAME PAKS, ADD A PAK OR BUILDER), then choose your disc. Or make the pak from source:
+
 ```sh
 cargo run --release -- crossfight crossfight.pak --t3 "/path/to/Tekken 3.cue" --vf4 "/path/to/Virtua Fighter 4 Evolution.iso"
 ```
