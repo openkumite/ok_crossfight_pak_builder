@@ -36,6 +36,12 @@ publish.workspace = true
 name = "pak-crossfight"
 path = "src/main.rs"
 
+# (an example, so that a builder that uses this one does not have two of them)
+[[example]]
+name = "module"
+path = "src/module.rs"
+crate-type = ["cdylib"]
+
 [dependencies]
 anyhow.workspace = true
 ok_converter_common = { git = "https://github.com/openkumite/ok_converter_common", branch = "main", default-features = false, features = ["disc"] }
