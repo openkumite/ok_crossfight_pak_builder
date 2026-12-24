@@ -477,7 +477,7 @@ dependencies = [
 
 [[package]]
 name = "bloody_roar_pak"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bytemuck",
  "ciborium",
@@ -914,7 +914,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crossfight_pak"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
@@ -2842,7 +2842,7 @@ dependencies = [
 
 [[package]]
 name = "ok_bloody_roar_pak_builder"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "ok_br1_converter",
@@ -2903,7 +2903,7 @@ dependencies = [
 
 [[package]]
 name = "ok_crossfight_pak_builder"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "doa2_pak",
