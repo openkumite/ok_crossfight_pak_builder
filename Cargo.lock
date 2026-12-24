@@ -3083,7 +3083,7 @@ dependencies = [
 
 [[package]]
 name = "ok_tekken_pak_builder"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -4496,7 +4496,7 @@ dependencies = [
 
 [[package]]
 name = "tekken_pak"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "egui",
@@ -4520,7 +4520,7 @@ dependencies = [
 
 [[package]]
 name = "tekken_sim"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "glam",
