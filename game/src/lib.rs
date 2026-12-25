@@ -805,7 +805,7 @@ impl Runtime {
                         // transform is floor-relative, including paired world poses.
                         let local = glam::Mat4::from_translation(Vec3::NEG_Y * game.ground_height(pos, i % 2)) * place;
                         let walls = game.walls.as_ref().map_or(&[][..], |w| &w.segments[..]);
-                        self.sway[i].apply(character, game.frame, local, &mut pose, walls);
+                        self.sway[i].apply(character, game.frame, local, &mut pose, walls, Vec3::ZERO);
                     }
                     let skin = character.skin_matrices(&pose, place);
                     r.update_bones(model, &skin);
@@ -851,7 +851,7 @@ impl Runtime {
         let (mut alpha, mut add, mut soft, mut sheets) = (vec![], vec![], vec![], vec![]);
         let sprites = self.vfx.sprites();
         let atlas = sprites.iter().filter(|s| s.sheet == 0).copied().collect::<Vec<_>>();
-        effect_quads(&atlas, self.vfx.atlas(), &cam, &mut alpha, &mut add, &mut soft);
+        effect_quads(&atlas, 1.0, self.vfx.atlas(), &cam, &mut alpha, &mut add, &mut soft);
         if let Some(data) = &self.vfx.data {
             let (effect_sheets, effect_root) = (&mut self.effect_sheets, &self.effect_root);
             for (i, (file, cols, rows)) in data.sheets.iter().enumerate() {
@@ -862,7 +862,7 @@ impl Runtime {
                 let texture = effect_sheets.entry(file.clone()).or_insert_with(|| effect_atlas(r, &effect_root.join("pictures/effects").join(file), true));
                 if let Some(texture) = texture {
                     let (mut a, mut b, mut half) = (vec![], vec![], vec![]);
-                    effect_quads(&group, (*cols, *rows), &cam, &mut half, &mut b, &mut a);
+                    effect_quads(&group, 1.0, (*cols, *rows), &cam, &mut half, &mut b, &mut a);
                     a.extend(half);
                     sheets.push((texture.clone(), a, b, vec![]));
                 }

@@ -12,31 +12,31 @@ doctest = false
 
 [dependencies]
 anyhow.workspace = true
-bloody_roar_pak = { path = "../../ok_bloody_roar_pak_builder/game", default-features = false }
-doa2_pak = { path = "../../ok_doa2_pak_builder/game", default-features = false }
+bloody_roar_pak = { git = "https://github.com/openkumite/ok_bloody_roar_pak_builder", branch = "main", default-features = false }
+doa2_pak = { git = "https://github.com/openkumite/ok_doa2_pak_builder", branch = "main", default-features = false }
 egui = { version = "0.38.1", default-features = false }
 glam = { version = "=0.34.3", features = ["bytemuck", "libm", "scalar-math", "serde"] }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
-ok_pak_assets = { path = "../../ok_pak_common/assets" }
-kumite_audio = { path = "../../openkumite/crates/kumite_audio" }
-kumite_fs = { path = "../../openkumite/crates/kumite_fs" }
-kumite_net = { path = "../../openkumite/crates/kumite_net", features = ["runtime"] }
-kumite_sdk = { path = "../../openkumite/crates/kumite_sdk", features = ["egui"] }
-kumite_settings = { path = "../../openkumite/crates/kumite_settings" }
+ok_pak_assets = { git = "https://github.com/openkumite/ok_pak_common", branch = "main" }
+kumite_audio = { git = "https://github.com/openkumite/openkumite", branch = "main" }
+kumite_fs = { git = "https://github.com/openkumite/openkumite", branch = "main" }
+kumite_net = { git = "https://github.com/openkumite/openkumite", branch = "main", features = ["runtime"] }
+kumite_sdk = { git = "https://github.com/openkumite/openkumite", branch = "main", features = ["egui"] }
+kumite_settings = { git = "https://github.com/openkumite/openkumite", branch = "main" }
 log = "0.4"
 ok_pak_common.workspace = true
-ok_soulcalibur2_converter = { path = "../../ok_soulcalibur2_converter", default-features = false }
-ok_tobal2_converter = { path = "../../ok_tobal2_converter", default-features = false }
+ok_soulcalibur2_converter = { git = "https://github.com/openkumite/ok_soulcalibur2_converter", branch = "main", default-features = false }
+ok_tobal2_converter = { git = "https://github.com/openkumite/ok_tobal2_converter", branch = "main", default-features = false }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json.workspace = true
-soulcalibur2_pak = { path = "../../ok_soulcalibur2_pak_builder/game", default-features = false }
-tekken_pak = { path = "../../ok_tekken_pak_builder/game", default-features = false }
-tekken_sim = { path = "../../ok_tekken_pak_builder/sim" }
-tobal2_pak = { path = "../../ok_tobal2_pak_builder/game", default-features = false }
-vf4_pak = { path = "../../ok_vf4_pak_builder/game", default-features = false }
+soulcalibur2_pak = { git = "https://github.com/openkumite/ok_soulcalibur2_pak_builder", branch = "main", default-features = false }
+tekken_pak = { git = "https://github.com/openkumite/ok_tekken_pak_builder", branch = "main", default-features = false }
+tekken_sim = { git = "https://github.com/openkumite/ok_tekken_pak_builder", branch = "main" }
+tobal2_pak = { git = "https://github.com/openkumite/ok_tobal2_pak_builder", branch = "main", default-features = false }
+vf4_pak = { git = "https://github.com/openkumite/ok_vf4_pak_builder", branch = "main", default-features = false }
 
 [dev-dependencies]
-ok_pak_assets = { path = "../../ok_pak_common/assets", features = ["test-data"] }
+ok_pak_assets = { git = "https://github.com/openkumite/ok_pak_common", branch = "main", features = ["test-data"] }
 pollster = "1"
 
 [lints]

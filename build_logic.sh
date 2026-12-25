@@ -1,13 +1,9 @@
 #!/bin/sh
-# Build the game's logic into logic/ (not in git), which the builder puts in the pak. Needed once before the builder is
-# built, and after a change of the logic.
+# Build the game's logic into logic/ (not in git), which the builder puts in the pak. The builder's first build runs it
+# (build.rs); run it again after a change of the logic.
 set -e
 cd "$(dirname "$0")"
 game=crossfight
-# (the games' own builders are in this one, with their logic)
-for other in bloody_roar doa2 soulcalibur2 tekken tobal2 vf4; do
-    sh "../ok_${other}_pak_builder/build_logic.sh"
-done
 rustup target add wasm32-wasip1 >/dev/null 2>&1 || true
 # (no path of this computer in what is published)
 CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=~" cargo build --locked --profile dist --target wasm32-wasip1 -p "${game}_pak"
