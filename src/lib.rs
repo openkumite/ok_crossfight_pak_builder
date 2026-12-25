@@ -18,7 +18,8 @@ const fn any(input: Input, bytes: u64) -> Input {
 const GAME: Game = Game {
     id: "crossfight",
     name: "Cross-fight",
-    version: "1.0",
+    // (the builder's: OpenKumite offers a pak its new logic only when they differ)
+    version: env!("CARGO_PKG_VERSION"),
     data: 0,
     stage: Some("ALPHA"),
     inputs: &[
