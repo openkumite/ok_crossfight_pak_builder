@@ -121,7 +121,7 @@ pub(crate) fn skin(r: &Renderer, root: &Path, id: usize) -> Result<SkinnedModel>
 pub(crate) fn arena(r: &Renderer, root: &Path, id: usize) -> Result<Scene> {
     ensure!(STAGES.contains(&id), "unknown Tobal 2 arena");
     let stage = Stage::load(root, id)?;
-    let mut scene = Scene::empty(r, root, None, kumite_sdk::gpu::Shadow { toward: kumite_sdk::gpu::DEFAULT_LIGHT, floor: 0., colour: Vec3::ZERO, alpha: Some(0.42), around: None });
+    let mut scene = Scene::empty(r, root, None, Some(kumite_sdk::gpu::Shadow { toward: kumite_sdk::gpu::DEFAULT_LIGHT, floor: 0., colour: Vec3::ZERO, alpha: Some(0.42), around: None }));
     scene.sky_first = true;
     let m = stage.mesh;
     let mut tex = Atlas::load(&m)?;

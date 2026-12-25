@@ -11,7 +11,7 @@ pub(super) fn load_scene(renderer: &Renderer, base: &Path, id: usize) -> Scene {
 }
 pub(super) fn t4_spawn(root: &Path, stage: usize) -> Result<Option<[Vec3; 2]>> {
     let entry = ttt::t4_entry(root, stage).context("missing arena metadata")?;
-    Ok(ttt::t4_area(root, stage, entry["start"].as_u64().unwrap_or(0) as usize).map(|p| [Vec3::new(p[0], 0., p[1]) / 1000., Vec3::new(p[2], 0., p[3]) / 1000.]))
+    Ok(ttt::t4_areas(root, stage).get(entry["start"].as_u64().unwrap_or(0) as usize).map(|p| [Vec3::new(p[0], 0., p[1]) / 1000., Vec3::new(p[2], 0., p[3]) / 1000.]))
 }
 struct Loader<'a> {
     root: &'a Path,
@@ -313,7 +313,7 @@ impl Runtime {
                 let scene = load_scene(&renderer, &t4_root, stage);
                 ensure!(!scene.sky.is_empty() || !scene.statics.is_empty(), "Tekken 4 arena did not load");
                 spawn = t4_spawn(&t4_root, stage)?;
-                let track = ttt::t4_music(&t4_root, stage).map(|p| tekken::sound::Track::plain(&t4_root.join(p), true));
+                let track = ttt::t4_music(&t4_root, stage);
 
                 (Some(scene), track, title)
             }
@@ -887,10 +887,10 @@ fn uranus_chain_and_devil_tail_on_castle() -> Result<()> {
         let old = pose[102].w_axis;
         // A second draw at the same frame reads the cached chain.
         let mut held = run.sway[1].clone();
-        held.apply(ch, run.game.frame, local, &mut pose, &[]);
+        held.apply(ch, run.game.frame, local, &mut pose, &[], Vec3::ZERO);
         motion = motion.max(old.distance(pose[102].w_axis));
         let tail = pose[102];
-        held.apply(ch, run.game.frame, local, &mut pose, &[]);
+        held.apply(ch, run.game.frame, local, &mut pose, &[], Vec3::ZERO);
         assert!(tail.abs_diff_eq(pose[102], 1e-5));
         let Some((_, f)) = run.game.beast() else { anyhow::bail!("missing Uranus") };
         actions.insert(f.action());
