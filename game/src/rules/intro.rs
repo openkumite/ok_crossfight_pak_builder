@@ -30,6 +30,10 @@ impl Match {
         let forward = if seat == 0 { self.state.screen_right } else { -self.state.screen_right };
         self.state.intro_frames = match &mut self.fighters[seat] {
             Fighter::Soul(b) => b.pose(position, forward, false),
+            Fighter::Mkd(b) => {
+                b.pose(position, forward, false);
+                60
+            }
             Fighter::Tobal(b) => {
                 b.pose(position, forward, false);
                 60
@@ -78,6 +82,7 @@ impl Match {
             let other = &self.state.views[1 - i];
             match f {
                 Fighter::Soul(b) => b.step(Pad::default(), other, self.state.screen_right, Phase::Ready),
+                Fighter::Mkd(b) => b.step(Pad::default(), other, self.state.screen_right, Phase::Ready),
                 Fighter::Tobal(b) => b.step(Pad::default(), other, self.state.screen_right, Phase::Ready),
                 Fighter::Psx(b) => b.step(Pad::default(), other, self.state.screen_right, Phase::Ready),
                 Fighter::BloodyRoar(b) => b.pose_step(),
@@ -111,6 +116,7 @@ impl Match {
         target.position = self.state.views[seat].position + Vec3::Z * 2.;
         match &mut self.fighters[seat] {
             Fighter::Soul(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
+            Fighter::Mkd(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
             Fighter::Tobal(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
             Fighter::Psx(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
             Fighter::BloodyRoar(b) => b.pose_step(),

@@ -3,7 +3,7 @@ members = ["game"]
 resolver = "3"
 
 [workspace.package]
-version = "0.1.5"
+version = "0.1.6"
 edition = "2024"
 license = "MIT"
 publish = false
@@ -44,8 +44,10 @@ crate-type = ["cdylib"]
 
 [dependencies]
 anyhow.workspace = true
+serde_json.workspace = true
 ok_converter_common = { git = "https://github.com/openkumite/ok_converter_common", branch = "main", default-features = false, features = ["disc"] }
 ok_doa2_converter = { git = "https://github.com/openkumite/ok_doa2_converter", branch = "main" }
+ok_mk_deception_converter = { git = "https://github.com/openkumite/ok_mk_deception_converter", branch = "main" }
 ok_soulcalibur2_converter = { git = "https://github.com/openkumite/ok_soulcalibur2_converter", branch = "main", default-features = false }
 ok_tobal2_converter = { git = "https://github.com/openkumite/ok_tobal2_converter", branch = "main", default-features = false, features = ["disc"] }
 ok_vf4_converter = { git = "https://github.com/openkumite/ok_vf4_converter", branch = "main" }
@@ -61,7 +63,6 @@ ok_vf4_pak_builder = { git = "https://github.com/openkumite/ok_vf4_pak_builder",
 doa2_pak = { git = "https://github.com/openkumite/ok_doa2_pak_builder", branch = "main", default-features = false }
 kumite_pak = { git = "https://github.com/openkumite/openkumite", branch = "main" }
 png = "0.18"
-serde_json.workspace = true
 
 [lints]
 workspace = true

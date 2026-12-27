@@ -2,6 +2,10 @@
 //! `logic/crossfight.wasm`) uses the games' own from their builders; its pak holds all it needs of the player's own discs
 //! and needs no other pak.
 
+mod mkd;
+#[path = "../mkd_catalog.rs"]
+mod mkd_catalog;
+
 use anyhow::{ensure, Context, Result};
 use ok_bloody_roar_pak_builder::{Discs as BloodyRoar, DISC_1, DISC_2, DISC_3};
 use ok_converter_common::disc::Iso;
@@ -36,6 +40,7 @@ const GAME: Game = Game {
         any(DISC_1, 240_000_000),
         any(DISC_2, 440_000_000),
         any(DISC_3, 850_000_000),
+        mkd::DISC,
     ],
 };
 /// What joins Tekken 3: no game to choose fighters of by itself.
@@ -63,6 +68,7 @@ impl PakBuilder for Crossfight {
         // (every copy is opened before anything is converted)
         let disc = |id: &str| from.contains_key(id).then(|| job.disc(from, id)).transpose();
         let (tobal2, sc2, doa2, vf4) = (disc("tobal2")?, disc("sc2")?, disc("doa2")?, disc("vf4")?);
+        let mkd = disc("mkd")?;
         let tekken = Tekken::open(from, job)?;
         let bloody_roar = BloodyRoar::open(from, job)?;
 
@@ -89,6 +95,9 @@ impl PakBuilder for Crossfight {
         }
         if let Some(disc) = vf4 {
             ok_vf4_converter::pack::convert_disc(&job.ctx(&folder("vf4")), disc).context("Virtua Fighter 4")?;
+        }
+        if let Some(disc) = &mkd {
+            mkd::convert(disc, job, &folder("mkd")).context("Mortal Kombat: Deception")?;
         }
         if has("ttt") {
             tekken.tag(job, &job.folder("others/packs/ttt"), &NEVER)?;
@@ -127,6 +136,8 @@ mod tests {
 
     #[test]
     fn a_wrong_choice_is_told_before_anything_is_converted() {
+        assert!(refused(&["mkd"]).contains("at least two"));
+        assert!(refused(&["mkd", "t2"]).contains("at least two"));
         assert!(refused(&["vf4"]).contains("at least two"));
         assert!(refused(&["t3", "t2"]).contains("at least two"));
         assert!(refused(&["vf4", "doa2", "t2"]).contains("Tekken 3"));

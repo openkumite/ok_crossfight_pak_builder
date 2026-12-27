@@ -24,6 +24,7 @@ pub mod psx;
 pub use camera::ActionCamera;
 mod grapple;
 mod intro;
+pub mod mkd;
 mod participants;
 mod reaction;
 pub mod size;
@@ -110,6 +111,7 @@ pub struct RoundState {
     pub landings: Vec<(usize, Vec3)>,
     pub sc2_ground: Option<Arc<soulcalibur2_pak::rules::arena::Arena>>,
     pub ring_half_width: Option<f32>,
+    pub enclosed_radius: Option<f32>,
     /// Bloody Roar's walls.
     pub ring: Option<ring::Ring>,
     pub vf4_walls: bool,
@@ -200,6 +202,7 @@ impl Match {
                 landings: vec![],
                 sc2_ground: None,
                 ring_half_width: None,
+                enclosed_radius: None,
                 ring: None,
                 vf4_walls,
                 enclosed,
@@ -309,9 +312,13 @@ impl Match {
         self.step_pads([pads.0, action_pad(pads.1)]);
     }
     fn impact_sounds(&mut self) {
+        // MKD supplies the impact for its own blows, including blocked hits.
+        let mkd = self.seat(Title::Mkd);
         for (i, f) in self.fighters.iter_mut().enumerate() {
             if let Fighter::Tekken4(t) = f {
-                t.crossover_impacts_for(i, &self.state.hits);
+                for hit in self.state.hits.iter().filter(|h| Some(h.attacker) != mkd) {
+                    t.crossover_impacts_for(i, std::slice::from_ref(hit));
+                }
             }
         }
     }

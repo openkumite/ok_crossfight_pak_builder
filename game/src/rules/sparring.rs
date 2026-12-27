@@ -635,6 +635,7 @@ impl Sparring {
                 _ => VF_BASIC,
             },
             Fighter::Doa(..) => KASUMI,
+            Fighter::Mkd(_) => TEKKEN_BASIC,
             Fighter::Soul(_) | Fighter::Tobal(_) | Fighter::Psx(_) | Fighter::BloodyRoar(_) => BR3,
         });
         let styles = game.fighters.each_ref().map(|f| match f {
@@ -688,6 +689,7 @@ impl Sparring {
                     Fighter::Tekken(_, t) => t.fight.fighters[0].stun_timer > 0,
                     Fighter::Tekken4(t) => t.fight.p[0].struck_now(),
                     Fighter::Soul(b) => !b.free(),
+                    Fighter::Mkd(b) => !b.free(),
                     Fighter::Tobal(b) => !b.free(),
                     Fighter::Psx(b) => b.sim.fighters[0].o_c2 > 0,
                     Fighter::BloodyRoar(b) => b.stunned(),
@@ -741,6 +743,7 @@ impl Sparring {
                 Fighter::Tekken(_, t) => t.fight.fighters[0].current_move(&t.fight.data).damage == 0,
                 Fighter::Tekken4(t) => t.fight.p[0].crossover_ready(&t.lists[0]),
                 Fighter::Soul(b) => b.free(),
+                Fighter::Mkd(b) => b.free(),
                 Fighter::Tobal(b) => b.free(),
                 Fighter::Psx(b) => b.sim.fighters[0].o_c2 <= 0,
                 Fighter::BloodyRoar(b) => b.free(),

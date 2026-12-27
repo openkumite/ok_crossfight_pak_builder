@@ -65,6 +65,17 @@ impl Lineup {
 mod tests {
     use super::*;
     #[test]
+    fn mkd_in_both_seats_and_as_an_independent_stage() -> Result<()> {
+        let a = Lineup::new("mkd:scorpion:1", "t4:Paul:1", "mkd:beetlelair")?;
+        let b = Lineup::new("t4:Jin:1", "mkd:subzero:2", "t4:0")?;
+        assert_eq!(a.packs(), [Title::Mkd, Title::T4]);
+        assert_eq!(b.packs(), [Title::T4, Title::Mkd]);
+        assert_eq!(Lineup::new("t4:Jin:1", "t3:Paul:1", "mkd:thepit")?.packs(), [Title::T4, Title::T3, Title::Mkd]);
+        assert!(Lineup::new("mkd:subzero", "mkd:scorpion", "mkd:thepit").is_err());
+        assert!(Choice::parse("mkd:../scorpion").is_err());
+        Ok(())
+    }
+    #[test]
     fn soulcalibur_mixes_with_other_games() -> Result<()> {
         let players = ["t4:Paul", "br3:Yugo", "sc2:TAKI", "vf4:AKI"].map(Choice::parse).into_iter().collect::<Result<Vec<_>>>()?;
         let group = Lineup::party(&players, "sc2:48")?;

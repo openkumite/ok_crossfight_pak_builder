@@ -106,6 +106,14 @@ impl Art {
         let base = root.join("packs").join(id);
         let dir = base.join("assets");
         match id {
+            "mkd" => {
+                let (slot, (_, portrait, _)) = crate::mkd_catalog::FIGHTERS.iter().enumerate().find(|(_, f)| f.0 == code)?;
+                if alt {
+                    let suffix = if slot == 0 { String::new() } else { format!("_{}", slot + 1) };
+                    return png(&dir, &format!("pselect/body_alt{suffix}.png"));
+                }
+                png(&dir, &format!("pselect/head_{portrait}.png"))
+            }
             "tobal2" => crate::tobal2::portrait(&base, code.parse().ok()?, fields.next() == Some("2")).ok(),
             "t3" => {
                 let f = format!("pictures/portraits/{index:02}.png");
@@ -146,13 +154,16 @@ impl Art {
         }
     }
     pub fn load(&mut self, ctx: &egui::Context, root: &Path, key: &str, slot: Option<(usize, bool)>) -> Option<TextureHandle> {
-        let alt = slot.is_some_and(|(_, v)| v) && key.starts_with("vf4:");
+        let alt = slot.is_some_and(|(_, v)| v) && (key.starts_with("vf4:") || key.starts_with("mkd:"));
         let id = if alt { format!("{key}+") } else { key.into() };
         if let Some(img) = self.cache.get(&id) {
             return img.clone();
         }
         let image = if let Some((i, _)) = slot {
             self.fighter(root, key, i, alt)
+        } else if let Some(id) = key.strip_prefix("mkd:") {
+            let (_, card, _, _) = crate::mkd_catalog::STAGES.iter().find(|s| s.0 == id)?;
+            png(&root.join("packs/mkd/assets"), &format!("pselect/bgs_{card}.png"))
         } else if let Some(id) = key.strip_prefix("tobal2:") {
             crate::tobal2::arena_card(&root.join("packs/tobal2"), id.parse().ok()?).ok()
         } else if let Some(code) = key.strip_prefix("vf4:") {
