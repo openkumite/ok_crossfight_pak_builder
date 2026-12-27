@@ -21,6 +21,7 @@ mod psx;
 pub mod rules;
 mod selector;
 mod shell;
+mod soul;
 mod tobal2;
 mod training;
 use crate::rules::party::{Party, Rules, MAX};
@@ -171,6 +172,10 @@ struct Runtime {
     net: Option<network::Network>,
     scene: Option<Scene>,
     soul_arena: Option<Box<sc2::view::Preview<Renderer>>>,
+    /// ... and its ground, for the other games' shadows.
+    soul_ground: Option<gpu::StaticMesh>,
+    /// The Soulcalibur fighters' shadows in the other games' arenas.
+    casters: [Option<soul::Caster>; MAX],
     beast_stage: Option<beast_arena::Arena>,
     /// The ring's walls hit since the last picture.
     slam: [bool; 4],
@@ -701,6 +706,9 @@ impl Runtime {
             stage.camera(&mut cam, pair, v.setup.stage.floor_y);
         } else if let Some(stage) = &self.soul_arena {
             soul_light(&mut cam, stage, game.frame as usize);
+            let (toward, alpha) = stage.shadow();
+            let ground = pair.map(|p| p.with_y(game.ground_height(p, 0)));
+            cam.shadow = Some(gpu::Shadow { toward, floor: ground[0].y.min(ground[1].y), colour: Vec3::ZERO, alpha: Some(alpha), around: Some(ground) });
         }
         if let Some(stage) = &self.beast_stage {
             stage.camera(&mut cam);
@@ -818,6 +826,10 @@ impl Runtime {
                     let own = grown_pose(game.growth(self.party.as_deref(), i), paired, || guest.matrices());
                     let paired = own.as_deref().or(paired);
                     b.prepare_guest(r, guest, paired)?;
+                    // (its own arenas' ground takes its shadow without one)
+                    if self.soul_arena.is_none() {
+                        soul::Caster::follow(&mut self.casters[i], r, b);
+                    }
                 }
             }
         }
@@ -836,9 +848,15 @@ impl Runtime {
             let grow = growth.unwrap_or(glam::Mat4::IDENTITY);
             let (world, own) = (paired, native(growth, paired));
             let paired = own.as_deref().or(paired);
+            let at = self.party.as_ref().map_or_else(|| game.views[i].position, |p| p.view(game, i).position) + Vec3::Y;
+            let search = self.vf_stage.as_ref().and_then(|s| s.searchlight(&cam, i, (at, 0)));
+            let first = models.len();
             match (body, f) {
-                (Body::Doa(b), Fighter::Doa(d, _)) => models.extend(b.draw(r, d, paired, cam.light.as_ref(), grow)),
-                (Body::Soul(b), Fighter::Soul(_)) => b.meshes(&mut souls),
+                (Body::Doa(b), Fighter::Doa(d, _)) => models.extend(b.draw(r, d, paired, search.map(|l| l.0).or(cam.light).as_ref(), grow)),
+                (Body::Soul(b), Fighter::Soul(_)) => {
+                    b.meshes(&mut souls);
+                    models.extend(self.casters[i].iter().map(soul::Caster::model));
+                }
                 (Body::Tobal(m), Fighter::Tobal(f)) => {
                     let pose = paired.map_or_else(|| f.matrices(), <[_]>::to_vec);
                     r.update_bones(m, &pose.into_iter().map(|m| grow * m).collect::<Vec<_>>());
@@ -889,6 +907,14 @@ impl Runtime {
                     models.push(&**model);
                 }
                 _ => bail!("body does not match active controller"),
+            }
+            if let Some((light, shadow)) = search {
+                for model in &models[first..] {
+                    if !matches!(body, Body::Doa(_)) {
+                        r.set_model_light(model, Some(light));
+                    }
+                    r.set_model_shadow(model, Some(shadow));
+                }
             }
         }
         if let Some(arena) = &mut self.doa_stage {
@@ -976,7 +1002,7 @@ impl Runtime {
         }
         let particles = gpu::Particles { texture: &self.effect_texture, alpha: &alpha, additive: &add, flat_alpha: &[], flat_add: &[], soft_alpha: &soft, soft_add: &[], sheets: &sheets, under: &[] };
         let (sky, mut statics) = if let Some(stage) = &self.soul_arena {
-            (vec![], stage.meshes())
+            (vec![], stage.meshes().into_iter().chain(&self.soul_ground).collect())
         } else if let Some(stage) = &self.beast_stage {
             (stage.sky(), stage.meshes())
         } else if let Some(stage) = &mut self.doa_stage {
