@@ -576,7 +576,7 @@ fn bands(c: &Console, cam: &Camera, aspect: f32) -> Vec<StaticVertex> {
     let vp = cam.projection(aspect) * cam.view();
     let row = |p: [i32; 3]| {
         let q = vp * (Vec3::new(p[0] as f32, -p[1] as f32, -p[2] as f32) / UNITS).extend(1.);
-        (q.w > 0.).then(|| 240. - 240. * q.y / q.w)
+        (q.w > 0.).then_some(240. - 240. * q.y / q.w)
     };
     let b = backdrop::backdrop(&c.data.tables, &c.data.trig, c.data.stage_no, yaw, 0, row);
     let y = 1. - b.rows as f32 / 240.;
