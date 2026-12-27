@@ -342,6 +342,10 @@ impl Runtime {
             stage.snow_contacts(
                 (0..party.map_or(2, Party::count)).filter(|&i| party.is_none_or(|p| !p.out[i])).filter_map(|i| self.feet.ground_contacts(&self.game, party, i).map(|points| (i, points))),
             );
+            for i in (0..party.map_or(2, Party::count)).filter(|&i| party.is_none_or(|p| !p.out[i])) {
+                let v = party.map_or(&self.game.views[i.min(1)], |p| p.view(&self.game, i));
+                stage.breathe(i, v.head.unwrap_or(v.position + Vec3::Y * 1.6) + v.forward * 0.12, v.health as f32 / 10000.);
+            }
         } else if let Some(stage) = &mut self.doa_stage {
             stage.step(&self.game, &self.feet);
             if let Some(audio) = &mut self.audio {
