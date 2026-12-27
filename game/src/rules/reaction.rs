@@ -14,6 +14,9 @@ use tekken_sim::{
 
 /// Frames from the pose shown before to the reaction's (a blow snaps), and back into the fighter's own stance.
 const INTO: u32 = 3;
+/// The same for one who is struck while his hips are lower than `LOW` metres: a launch has him upright at once.
+const UP: u32 = 8;
+const LOW: f32 = 0.5;
 const BACK: u32 = 10;
 /// A computer's fighter lies this long before it gets up.
 const LIES: u32 = 24;
@@ -249,6 +252,10 @@ impl Reaction {
         }
         if !self.active {
             self.enter(f, seen, floor, shown(), INTO);
+        } else if let Some(pose) = self.bones()
+            && self.rig.as_ref().and_then(|r| hips(&r.1, &pose)).is_some_and(|h| h.y - floor < LOW)
+        {
+            self.left = Some(Left { pose, root: self.position(f), frame: 0, frames: UP });
         }
         if let Some(t) = &mut self.body {
             t.fight.p[0].health = (seen.health * HEALTH + 9999) / 10000;
@@ -511,7 +518,10 @@ impl Reaction {
             let grow = size::about(hips(source, &world)?, k);
             out.iter_mut().for_each(|m| *m = grow * *m);
         }
-        let up = (hips(source, &world)?.y - t.crossover_floor()) * (size - 1.);
+        // A launch floats him from his hips' height, legs hanging: from the floor they would go through it.
+        let lowest = world.iter().map(|m| m.w_axis.y).fold(f32::MAX, f32::min);
+        let sunk = (t.crossover_floor() - lowest).max(0.) * size;
+        let up = (hips(source, &world)?.y - t.crossover_floor()) * (size - 1.) + sunk;
         for m in &mut out {
             m.w_axis.y += up;
         }
@@ -585,6 +595,11 @@ impl Match {
         } else if r.step(f, pad, other, axis, phase) {
             r.leave(f, phase);
         }
+    }
+    /// Seat `k` is launched by nobody.
+    #[cfg(test)]
+    pub(crate) fn launch(&mut self, k: usize) {
+        self.receive(k, &fall::tossed(1 - k, self.root(k) + Vec3::Y * 0.3, 100));
     }
     pub(super) fn receive(&mut self, k: usize, hit: &Contact) {
         let floor = self.ground_height(self.state.views[k].position, k);
