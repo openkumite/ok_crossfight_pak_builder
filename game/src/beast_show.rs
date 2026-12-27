@@ -43,7 +43,7 @@ const STREET: f32 = 11.;
 /// The models of an arena but its walls (`0200`), in the order they are drawn.
 pub(super) const MODELS: [&[Model]; 9] = [
     &[still("0000"), still("0100"), still("0500"), still("0501"), still("0502")],
-    &[still("0000"), moving("0500", Way::Fans)],
+    &[still("0000"), still("0100"), moving("0500", Way::Fans)],
     &[still("0000"), still("0100"), still("0500"), still("0600")],
     &[
         still("0000"),
@@ -337,6 +337,11 @@ pub(super) fn sprites(arena: usize, frame: u32, heads: &[(Vec3, Vec3)]) -> Vec<S
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn every_arena_has_its_floor() {
+        assert!(super::MODELS.iter().all(|m| m.iter().any(|m| m.file == "0100")));
+    }
+
     use super::*;
 
     #[test]

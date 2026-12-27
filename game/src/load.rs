@@ -825,6 +825,41 @@ fn all_guest_legs_follow_a_ramp_without_changing_contacts() -> Result<()> {
 
 #[cfg(test)]
 #[test]
+#[ignore = "needs converted packs in OPENKUMITE_ASSETS"]
+fn a_launch_at_any_moment_of_a_fall_leaves_nobody_in_the_floor() -> Result<()> {
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let renderer = Renderer { size: [320., 180.] };
+    let loader = Loader { root: &root, renderer: &renderer, vf_stage: None, floor: None, floor_y: 0., br3: false, cage: false, audio: false };
+    let load = |id| -> Result<_> { Ok(loader.player(&Choice::parse(id)?, false)?.0) };
+    let mut body = tekken::t4::T4Fight::load(&assets(&root, Title::T4), [9; 2], [1; 2], None, Default::default())?;
+    body.crossover_calibrate();
+    let mut sunk = vec![];
+    for id in ["doa2:kasumi", "vf4:JDK", "br3:gado", "ttt:jin"] {
+        let mut m = Match::new([load("t4:hwoarang")?, load(id)?], None, false);
+        m.set_world(Some(&body), &[]);
+        for wait in (30..150).step_by(8) {
+            m.reset_round();
+            m.phase = CrossPhase::Fight;
+            m.launch(1);
+            for t in 0..wait + 90 {
+                if t == wait {
+                    m.launch(1);
+                }
+                m.step_pads([Pad::default(), Pad { up: true, ..Pad::default() }]);
+                let low = m.presentation_joints(1).iter().map(|p| p.y).fold(f32::MAX, f32::min);
+                if low < -0.1 {
+                    sunk.push(format!("{id} launched again after {wait}: {low:.2} at {t}"));
+                    break;
+                }
+            }
+        }
+    }
+    ensure!(sunk.is_empty(), "{sunk:#?}");
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
 #[ignore = "needs local T3, BR1, BR2, DOA2, Tag packs"]
 fn group_knockouts_survive_native_recovery_until_rematch() -> Result<()> {
     let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
