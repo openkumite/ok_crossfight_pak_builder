@@ -38,7 +38,7 @@ impl Lineup {
     }
     pub fn arena(stage: &str) -> Result<Choice> {
         let stage = Choice::parse(stage)?;
-        ensure!(matches!(stage.title, Title::Ttt | Title::T4 | Title::Vf4 | Title::Doa2 | Title::Tobal2 | Title::Sc2), "unsupported crossover arena {stage:?}");
+        ensure!(matches!(stage.title, Title::T3 | Title::Ttt | Title::T4 | Title::Vf4 | Title::Doa2 | Title::Tobal2 | Title::Sc2), "unsupported crossover arena {stage:?}");
         Ok(stage)
     }
     pub fn party(players: &[Choice], stage: &str) -> Result<Self> {

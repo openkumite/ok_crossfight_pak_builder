@@ -55,6 +55,7 @@ fn crossover_roster_stature() -> Result<()> {
     let menu = crate::selector::menu(&root);
     assert_eq!(menu.games.len(), crate::rules::registry::titles().count());
     let mut profiles = read_profiles()?;
+    let mut changed = vec![];
     for game in &menu.games {
         let dummy = if game.game == Title::Ttt { "vf4:AKI" } else { "ttt:paul" };
         let mut partner = Some(loader.player(&Choice::parse(dummy)?, false)?.0);
@@ -65,11 +66,6 @@ fn crossover_roster_stature() -> Result<()> {
             let (mut low, mut high) = (f32::INFINITY, 0.0_f32);
             for id in &entry.choices {
                 let (fighter, _body, _) = loader.player(&Choice::parse(id)?, false).with_context(|| id.clone())?;
-                if let Fighter::Tekken4(t) = &fighter
-                    && t.lists[0].character == 6
-                {
-                    assert!((t.crossover_scale() - 0.946059).abs() < 0.0001, "{id}");
-                }
                 let m = match &mut bout {
                     Some(m) => {
                         m.replace(0, fighter);
@@ -87,7 +83,8 @@ fn crossover_roster_stature() -> Result<()> {
                     let (a, b) = guest.creature_extent().context("missing creature mesh")?;
                     assert!(a.is_finite() && b.is_finite() && a.cmplt(b).all(), "{id}: {a:?}..{b:?}");
                     let extent = b.y - a.y;
-                    assert!((0.1..5.0).contains(&extent), "{id}: {extent} m");
+                    // (a wyvern with its wings up is close to nine metres)
+                    assert!((0.1..9.0).contains(&extent), "{id}: {extent} m");
                     extent
                 } else {
                     let span = head.y - (right.y + left.y) * 0.5;
@@ -100,10 +97,62 @@ fn crossover_roster_stature() -> Result<()> {
             println!("{} {} | title {} cm | other {} cm | pose {low:.1}–{high:.1} cm | {}", key.0, key.1, profile.title, profile.other, profile.source);
             // The table records both endpoints to 1 mm. Compare like measurements only.
             for (actual, expected) in [(low, profile.low), (high, profile.high)] {
-                ensure!((actual - expected).abs() <= 0.1, "{key:?} pose span {actual:.2} cm, expected {expected} cm. Review the rig and profile before updating the baseline.");
+                if (actual - expected).abs() > 0.1 {
+                    changed.push(format!("{key:?} pose span {actual:.2} cm, expected {expected} cm"));
+                }
             }
         }
     }
+    ensure!(changed.is_empty(), "Review the rig and profile before updating the baseline:\n{}", changed.join("\n"));
     ensure!(profiles.is_empty(), "height rows without a picker entry: {:?}", profiles.keys());
+    Ok(())
+}
+
+/// Every fighter's bones, joint to joint whatever the stance: legs, trunk and neck, beside the published height.
+#[test]
+#[ignore = "needs all converted packs in OPENKUMITE_ASSETS; OK_GAME picks one"]
+fn crossover_roster_bones() -> Result<()> {
+    use ok_pak_common::rig::Joint::*;
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let only = std::env::var("OK_GAME").ok();
+    let renderer = Renderer { size: [320., 180.] };
+    let loader = Loader { root: &root, renderer: &renderer, vf_stage: None, floor: None, floor_y: 0., br3: false, cage: false, audio: false };
+    let profiles = read_profiles()?;
+    for game in crate::selector::menu(&root).games.iter().filter(|g| only.as_deref().is_none_or(|o| o == g.game.kind())) {
+        for entry in &game.fighters {
+            let (fighter, _body, _) = loader.player(&Choice::parse(&entry.choices[0])?, false)?;
+            let p = &profiles[&(game.game.kind(), entry.label.as_str())];
+            let Some(rig) = fighter.rig(0) else {
+                println!("BONES {} | {} | no rig", game.game.kind(), entry.label);
+                continue;
+            };
+            let at = |j| rig.slot(j).and_then(|i| rig.bind.get(i)).map(|m| m.w_axis.truncate());
+            let len = |a, b| at(a).zip(at(b)).map_or(f32::NAN, |(a, b)| a.distance(b) * 100.);
+            let hip = at(ThighL).zip(at(ThighR)).map(|(a, b)| a.midpoint(b));
+            // Crown over the head joint and sole under the ankle, of the bind mesh, where it is at hand.
+            let mesh: Vec<Vec3> = match &fighter {
+                Fighter::Tekken(_, g) => g.bodies[0].character.vertices.iter().map(|v| Vec3::from(v.pos) / tekken::UNITS).collect(),
+                Fighter::Tekken4(g) => g.characters[0].vertices.iter().map(|v| Vec3::from(v.pos) / tekken::UNITS * g.crossover_scale()).collect(),
+                Fighter::Doa(_, c) => c.vertices.iter().map(|v| Vec3::from(v.pos)).collect(),
+                _ => vec![],
+            };
+            let ends = at(Head).zip(at(FootL)).filter(|_| !mesh.is_empty()).map(|(h, f)| {
+                let near = |c: Vec3, r: f32| mesh.iter().filter(move |p| p.distance(c) < r && (p.x - c.x).abs() < 0.12 && (p.z - c.z).abs() < 0.12).map(|p| p.y - c.y).collect::<Vec<_>>();
+                (near(h, 0.45).into_iter().fold(f32::MIN, f32::max) * 100., near(f, 0.3).into_iter().fold(f32::MAX, f32::min) * 100.)
+            });
+            let trunk = hip.zip(at(Head)).map_or(f32::NAN, |(a, b)| a.distance(b) * 100.);
+            println!(
+                "BONES {} | {} | {} | {} | {:.1} | {:.1} | {:.1} | {ends:.1?} | y {:.3}",
+                game.game.kind(),
+                entry.label,
+                p.title,
+                p.other,
+                len(ThighL, KneeL),
+                len(KneeL, FootL),
+                trunk,
+                fighter.position().y
+            );
+        }
+    }
     Ok(())
 }

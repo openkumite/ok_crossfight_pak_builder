@@ -43,6 +43,7 @@ impl Match {
         self.finish_replay();
         self.release_grapple();
         self.state.pair = None;
+        self.reactions.iter_mut().for_each(Reaction::end);
         self.state.pose_override = [None, None];
         self.state.pose_fade = None;
         self.state.phase = Phase::Result;
@@ -135,7 +136,7 @@ impl Match {
                     // Tag sets the solo winner's heading from the stage light before
                     // starting the camera, independent of the defeated opponent.
                     t.pose_places(0, false, [alias; 2]);
-                    if self.state.doa2_cage.is_some() {
+                    if self.state.floors.is_some() {
                         t.fight.fighters[0].position = origin.with_y(0.) * tekken::UNITS;
                         t.fight.fighters[0].floor = origin.y * tekken::UNITS;
                     }

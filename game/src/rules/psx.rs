@@ -37,7 +37,7 @@ pub struct Guest {
 pub struct Place {
     pub position: Vec3,
     forward: Vec3,
-    health: i32,
+    pub(super) health: i32,
     age: u32,
     partner_health: i32,
 }

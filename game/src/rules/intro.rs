@@ -15,8 +15,8 @@ impl Match {
     // arenas, clear of custom spawns on sloped decking or against a fence.
     pub fn solo_origin(&self) -> Vec3 {
         let mid = self.state.spawn[0].midpoint(self.state.spawn[1]);
-        if self.state.doa2_cage.is_some() {
-            Vec3::Y * self.state.doa2_ground.as_ref().map_or(mid.y, |g| g.height(0., 0.))
+        if self.state.floors.is_some() {
+            Vec3::Y * self.state.floors.as_ref().map_or(mid.y, |f| f.ground().height(0., 0.))
         } else {
             mid
         }

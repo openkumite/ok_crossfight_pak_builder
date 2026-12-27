@@ -7,6 +7,7 @@ mod br3;
 mod cage;
 mod embu_show;
 mod framing;
+mod hitboxes;
 mod hud;
 mod load;
 mod network;
@@ -19,13 +20,14 @@ pub mod rules;
 mod selector;
 mod shell;
 mod tobal2;
+mod training;
 use crate::rules::party::{Party, Rules, MAX};
 use crate::rules::{
     action_pad,
     registry::{Choice, Lineup},
     Fighter, Title, Virtua,
 };
-use crate::rules::{Match, Phase as CrossPhase};
+use crate::rules::{size, Match, Phase as CrossPhase};
 use anyhow::{bail, ensure, Context, Result};
 use glam::Vec3;
 use kumite_sdk::gpu::{self, Camera, Renderer, SkinVertex, SkinnedModel};
@@ -72,6 +74,17 @@ struct Doa2Body {
     sounds: Option<doa2_pak::bout::Sounds>,
 }
 
+/// A pose of the match as the fighter's own game would hold it: its hair, cloth and faces go on in their own units.
+fn native(growth: Option<glam::Mat4>, world: Option<&[glam::Mat4]>) -> Option<Vec<glam::Mat4>> {
+    let back = growth?.inverse();
+    Some(world?.iter().map(|m| back * *m).collect())
+}
+/// His own pose at the match's size, where nothing else is shown in its place.
+fn grown_pose(growth: Option<glam::Mat4>, world: Option<&[glam::Mat4]>, own: impl FnOnce() -> Vec<glam::Mat4>) -> Option<Vec<glam::Mat4>> {
+    let grow = growth.filter(|_| world.is_none())?;
+    Some(own().into_iter().map(|m| grow * m).collect())
+}
+
 impl Doa2Body {
     /// Paired poses replace the fighter's world bones. Hair, ribbons and cloth must
     /// be attached to those same bones during throws and their replay.
@@ -107,7 +120,7 @@ impl Doa2Body {
     }
 
     /// Its parts posed by side 0's bones (or the match's world pose for a paired action), face and cloths placed.
-    fn draw(&self, r: &Renderer, x: &doa2::action::crossover::Cross, pose: Option<&[glam::Mat4]>, light: Option<&gpu::StageLight>) -> Vec<&SkinnedModel> {
+    fn draw(&self, r: &Renderer, x: &doa2::action::crossover::Cross, pose: Option<&[glam::Mat4]>, light: Option<&gpu::StageLight>, grow: glam::Mat4) -> Vec<&SkinnedModel> {
         let bones = Self::bones(x, pose);
         let inv = std::array::from_fn::<_, 15, _>(|i| bones[i].rigid_inverse());
         let mut nodes: Vec<_> =
@@ -120,8 +133,9 @@ impl Doa2Body {
         let skin = self.ch.skin_matrices(&nodes, glam::Mat4::IDENTITY);
         // the arena's key and first other light as the fighter's own lights 0 and 1 (the arena is not a DOA2 stage)
         let own = light.map(|l| [(l.toward, l.key / AMBIENT_SHARE), l.more.map_or((l.toward, Vec3::ZERO), |m| (m[0].1, m[0].0 / AMBIENT_SHARE))]);
+        let shown: Vec<_> = skin.iter().map(|m| grow * *m).collect();
         for (_, m, _) in &self.bodies {
-            r.update_bones(m, &skin);
+            r.update_bones(m, &shown);
             r.set_model_two_lights(m, own);
         }
         let hands = x.f.hands[0].map(|h| h.shown());
@@ -177,6 +191,8 @@ struct Runtime {
     replay_start: Option<u64>,
     audio: Option<Audio>,
     paused: bool,
+    training_row: usize,
+    hitboxes: hitboxes::Hitboxes,
     skip: bool,
     sound_state: tekken::sound::SoundState,
     announcer: Option<tekken::sound::SoundData>,
@@ -192,6 +208,11 @@ struct Runtime {
     preparation_frames: u64,
     sound_count: u64,
     voice_count: [u64; MAX],
+}
+
+/// What the bars show of the match.
+fn board<'a>(game: &'a Match, party: Option<&'a Party>, names: &'a [String], guests: &'a [(Body, String)]) -> hud::Board<'a> {
+    hud::Board { game, party, names: names.iter().chain(guests.iter().map(|g| &g.1)).map(String::as_str).collect() }
 }
 
 impl Runtime {
@@ -230,6 +251,9 @@ impl Runtime {
         let auto: [bool; MAX] = std::array::from_fn(|i| self.ai[i] && self.scripts[i].get(frame).is_none());
         if self.party.is_none() {
             let assisted = std::array::from_fn(|i| self.game.fighters[i].set_cpu(auto[i], active));
+            for (r, &cpu) in self.game.reactions.iter_mut().zip(&auto) {
+                r.cpu = cpu;
+            }
             let automated = self.sparring.pads(&self.game, assisted);
             for i in 0..2 {
                 if self.ai[i] {
@@ -286,6 +310,8 @@ impl Runtime {
         for (i, body) in self.bodies.iter_mut().chain(self.guests.iter_mut().map(|g| &mut g.0)).enumerate() {
             let f = self.party.as_ref().map_or_else(|| &self.game.fighters[i], |p| p.fighter(&self.game, i));
             let pose = self.party.as_ref().and_then(|p| p.pose(&self.game, i)).or_else(|| self.feet.pose(&self.game, i));
+            let own = native(self.game.growth(self.party.as_deref(), i), pose);
+            let pose = own.as_deref().or(pose);
             match (body, f) {
                 (Body::Doa(b), Fighter::Doa(d, _)) => b.step(d, pose, phase != self.game.phase && matches!(self.game.phase, CrossPhase::Ready | CrossPhase::Replay | CrossPhase::Result)),
                 (Body::Virtua(b), Fighter::Virtua(v)) => b.step(&v.setup, &v.fight, pose),
@@ -293,9 +319,7 @@ impl Runtime {
             }
         }
         let landed = vf_was.is_some_and(|(i, air, down)| (air && !self.game.views[i].air) || (!down && self.game.views[i].down));
-        if self.party.is_none() {
-            self.overlay.step(&self.game);
-        }
+        self.overlay.step(&board(&self.game, self.party.as_deref(), &self.names, &self.guests));
         self.effects(landed);
         self.sounds(phase, before, gauge);
         if let (Some(stage), Some(v)) = (&mut self.vf_stage, self.game.vf()) {
@@ -315,6 +339,9 @@ impl Runtime {
             );
         } else if let Some(stage) = &mut self.doa_stage {
             stage.step(&self.game, &self.feet);
+            if let Some(audio) = &mut self.audio {
+                stage.heard.iter().for_each(|s| audio.sound(s));
+            }
         } else if let Some(scene) = &mut self.scene {
             scene.frame += 1;
             let positions = self.game.views.each_ref().map(|v| v.position);
@@ -503,7 +530,7 @@ impl Runtime {
             let Some(s) = &body.sounds else { continue };
             // the sounds the DOA2 side's move scripts asked for this frame (0x29CA40, at most 4)
             let d = &x.f.sides[0];
-            for sound in d.sc.sounds.iter().take(d.sc.sn as usize).flat_map(|&id| s.of(id, [d.chr; 2])) {
+            for sound in d.sc.sounds.iter().take(d.sc.sn as usize).flat_map(|&id| s.of(id, [d.chr; 2], x.f.e2e0)) {
                 audio.sound(&sound);
                 self.voice_count[i] += 1;
                 self.sound_count += 1;
@@ -572,6 +599,7 @@ impl Runtime {
     }
     fn effects(&mut self, vf_landed: bool) {
         let g = &self.game;
+        self.hitboxes.step(g, self.party.as_deref(), &self.feet);
         if (g.phase == CrossPhase::Ready && g.phase_frame <= 1) || (matches!(g.phase, CrossPhase::Intro | CrossPhase::Replay | CrossPhase::Result) && g.phase_frame == 0) {
             self.vfx.clear();
         }
@@ -610,6 +638,9 @@ impl Runtime {
             Fighter::Tekken(_, t) if matches!(g.phase, CrossPhase::Fight | CrossPhase::Ko | CrossPhase::Replay) => Some((&t.fight.objects, t.bodies[0].model_record)),
             _ => None,
         }));
+        for &(_, at) in &g.landings {
+            self.vfx.burst_at(3, at, None, false, 0.0);
+        }
         if vf_landed && let Some(i) = g.seat(Title::Vf4) {
             self.vfx.burst_at(3, g.views[i].position, None, false, 0.0);
         }
@@ -626,7 +657,9 @@ impl Runtime {
         let r = &mut self.renderer;
         let game = &self.game;
         let mut scene = self.scene.as_mut();
-        let pair = game.views.each_ref().map(|v| v.position);
+        // (who falls ten metres off a Soulcalibur ring drops out of the picture, which stays with the ring)
+        let lowest = if self.soul_arena.is_some() { game.spawn[0].y - 1.2 } else { f32::MIN };
+        let pair = game.views.each_ref().map(|v| v.position.with_y(v.position.y.max(lowest)));
         let mid = (pair[0] + pair[1]) * 0.5;
         let distance = pair[0].distance(pair[1]);
         let target = mid + Vec3::Y * 0.9;
@@ -640,7 +673,8 @@ impl Runtime {
             // The mixed controller can circle into views outside T4's native camera
             // paths. Keep foreground architecture out of both fighters' sightlines;
             // the renderer retains the floor and scenery behind the fighters.
-            cam.cutaway = Some((pair, 0.35));
+            // (from the knees up: an arena's raised floor between them and the camera stays)
+            cam.cutaway = Some((pair.map(|p| p + Vec3::Y * 0.5), 0.35));
             cam.cutaway_all = true;
             scene_lighting(&mut cam, scene);
         } else if let (Some(stage), Some(v)) = (&self.vf_stage, game.vf()) {
@@ -679,7 +713,7 @@ impl Runtime {
                 if let Some(f) = fov {
                     cam.fov_y = f;
                 }
-            } else if matches!(game.fighters[winner], Fighter::Tekken(..)) && intro.is_some() && game.doa2_cage.is_some() {
+            } else if matches!(game.fighters[winner], Fighter::Tekken(..)) && intro.is_some() && game.floors.is_some() {
                 // The Tag team shot looks back at the fighter. In the cage
                 // orbit on the facing side and leave room for the landing.
                 let u = (game.phase_frame as f32 / 90.).clamp(0., 1.);
@@ -701,9 +735,9 @@ impl Runtime {
                     let cameras = &v.setup.cameras;
                     let args = (v.setup.fighters[0].char_id, m.id, (f.mot.f - 1.0).max(0.0), v.setup.model_transform(0, f), f.mot.mirror);
                     if intro.is_some() {
-                        cameras.intro(args.0, args.1, args.2, args.3, args.4)
+                        cameras.intro(args.0, 0, args.2, args.3, args.4, &v.setup.stage)
                     } else {
-                        cameras.winner(args.0, args.1, args.2, args.3, args.4)
+                        cameras.winner(args.0, args.1, args.2, args.3, args.4, &v.setup.stage)
                     }
                 }) {
                     cam.eye = eye;
@@ -716,7 +750,7 @@ impl Runtime {
         if let Some(winner) = celebrating {
             // The source director assumes its own floor. Raised foreign arenas
             // must not put a Tekken winner shot below the platform.
-            let floor = game.doa2_ground.as_ref().map_or(game.spawn[winner].y, |g| g.height(pair[winner].x, pair[winner].z));
+            let floor = game.floors.as_ref().map_or(game.spawn[winner].y, |f| f.ground().height(pair[winner].x, pair[winner].z));
             if cam.eye.y < floor + 0.25 {
                 cam.eye.y = floor + 0.6;
                 cam.target = pair[winner] + Vec3::Y;
@@ -729,7 +763,7 @@ impl Runtime {
             party::camera(&mut cam, p, game, r.aspect());
         } else if celebrating.is_none() && game.result_camera.is_none() {
             let points = std::array::from_fn(|i| {
-                let mut joints = self.feet.joints(game, i);
+                let mut joints = self.feet.joints(game, i).map(|p| p.with_y(p.y.max(lowest)));
                 // Allow for hair, horns and ears above the head joint.
                 joints[1].y += 0.12;
                 let top = match &self.bodies[i] {
@@ -737,7 +771,7 @@ impl Runtime {
                         Fighter::Tobal(g) => g.creature_extent().map(|(_, high)| pair[i].with_y(high.y)),
                         _ => None,
                     },
-                    Body::Beast(b) if b.height > 0. && game.pose_override[i].is_none() => Some(pair[i] + Vec3::Y * b.height),
+                    Body::Beast(b) if b.height > 0. && game.pose_override[i].is_none() => Some(pair[i] + Vec3::Y * b.height * game.reactions[i].grown().unwrap_or(1.)),
                     _ => None,
                 };
                 (joints, top)
@@ -754,6 +788,8 @@ impl Runtime {
                 let fighter = self.party.as_ref().map_or_else(|| &game.fighters[i], |p| p.fighter(game, i));
                 if let Fighter::Soul(guest) = fighter {
                     let paired = self.party.as_ref().and_then(|p| p.pose(game, i)).or_else(|| (i < 2).then(|| self.feet.pose(game, i)).flatten());
+                    let own = grown_pose(game.growth(self.party.as_deref(), i), paired, || guest.matrices());
+                    let paired = own.as_deref().or(paired);
                     b.prepare_guest(r, guest, paired)?;
                 }
             }
@@ -761,7 +797,7 @@ impl Runtime {
         let mut souls = Vec::new();
         let mut models = vec![];
         for (i, body) in self.bodies.iter().chain(self.guests.iter().map(|g| &g.0)).enumerate() {
-            if self.party.as_ref().is_some_and(|p| p.out[i]) {
+            if self.party.as_ref().is_some_and(|p| p.out[i]) || game.unseen(i) {
                 continue;
             }
             let f = self.party.as_ref().map_or_else(|| &game.fighters[i], |p| p.fighter(game, i));
@@ -769,20 +805,24 @@ impl Runtime {
                 continue;
             }
             let paired = self.party.as_ref().and_then(|p| p.pose(game, i)).or_else(|| self.feet.pose(game, i));
+            let growth = game.growth(self.party.as_deref(), i);
+            let grow = growth.unwrap_or(glam::Mat4::IDENTITY);
+            let (world, own) = (paired, native(growth, paired));
+            let paired = own.as_deref().or(paired);
             match (body, f) {
-                (Body::Doa(b), Fighter::Doa(d, _)) => models.extend(b.draw(r, d, paired, cam.light.as_ref())),
+                (Body::Doa(b), Fighter::Doa(d, _)) => models.extend(b.draw(r, d, paired, cam.light.as_ref(), grow)),
                 (Body::Soul(b), Fighter::Soul(_)) => b.meshes(&mut souls),
                 (Body::Tobal(m), Fighter::Tobal(f)) => {
-                    if let Some(matrices) = paired {
-                        r.update_bones(m, matrices);
-                    } else {
-                        r.update_bones(m, &f.matrices());
-                    }
+                    let pose = paired.map_or_else(|| f.matrices(), <[_]>::to_vec);
+                    r.update_bones(m, &pose.into_iter().map(|m| grow * m).collect::<Vec<_>>());
                     models.push(&**m);
                 }
-                (Body::Psx(b), Fighter::Psx(f)) => models.extend(b.draw(r, f, paired)),
-                (Body::Beast(b), Fighter::BloodyRoar(f)) => models.extend(b.draw(r, f, paired)),
-                (Body::Virtua(b), Fighter::Virtua(v)) => models.extend(b.draw(r, &v.setup, &v.fight, paired)?),
+                (Body::Psx(b), Fighter::Psx(f)) => models.extend(b.draw(r, f, paired, grow)),
+                (Body::Beast(b), Fighter::BloodyRoar(f)) => models.extend(b.draw(r, f, paired, grow)),
+                (Body::Virtua(b), Fighter::Virtua(v)) => {
+                    let own = grown_pose(growth, world, || v.setup.pose(0, &v.fight.f[0]));
+                    models.extend(b.draw(r, &v.setup, &v.fight, own.as_deref().or(world))?)
+                }
                 (Body::Tekken(model), f) => {
                     let (mut pose, mut place, character) = match f {
                         Fighter::Tekken(_, t) => {
@@ -807,6 +847,7 @@ impl Runtime {
                         let walls = game.walls.as_ref().map_or(&[][..], |w| &w.segments[..]);
                         self.sway[i].apply(character, game.frame, local, &mut pose, walls, Vec3::ZERO);
                     }
+                    let place = grow * place;
                     let skin = character.skin_matrices(&pose, place);
                     r.update_bones(model, &skin);
                     if self.party.is_none() && self.doa_stage.is_some() && game.beast().is_some() && intro.is_none() && game.pose_override[1 - i].is_none() {
@@ -823,8 +864,15 @@ impl Runtime {
                 _ => bail!("body does not match active controller"),
             }
         }
-        if let Some(arena) = &self.doa_stage {
-            arena.camera(&mut cam, pair, celebrating.map_or(mid, |i| pair[i]) + Vec3::Y);
+        if let Some(arena) = &mut self.doa_stage {
+            arena.camera(&mut cam, pair, celebrating.map_or(mid, |i| pair[i]) + Vec3::Y, game.floors.as_ref());
+        } else if self.soul_arena.is_some() {
+            // (some of its rings are cages)
+            let focus = celebrating.map_or(mid, |i| pair[i]) + Vec3::Y;
+            cage::within_walls(&mut cam, focus, |p| game.behind_ring_wall(focus, p).then_some(false));
+            // (with a fighter at the wall there is no room before it: look through it)
+            cam.cutaway = game.behind_ring_wall(focus, cam.eye).then(|| (pair.map(|p| p + Vec3::Y * 0.5), 0.35));
+            cam.cutaway_all = false;
         }
         self.eye = cam.eye;
         if let Some(scene) = scene.as_deref_mut() {
@@ -839,11 +887,11 @@ impl Runtime {
             models.extend(scene.people.iter().filter(|p| p.walker.now().is_some() && !p.hidden.get()).filter_map(|p| p.body().map(|b| &b.2)));
         }
         screen.run(size, |ctx| {
-            if let Some(p) = &self.party {
-                party::hud(ctx, game, p, &self.names, &self.guests, self.paused);
-            } else {
-                self.overlay.draw(ctx, game, &self.names, self.paused);
+            self.overlay.draw(ctx, &board(game, self.party.as_deref(), &self.names, &self.guests), self.paused && game.training.is_none());
+            if self.party.is_none() {
+                training::draw(ctx, game, self.paused, self.training_row, self.hitboxes.on);
             }
+            self.hitboxes.labels(ctx, game, self.party.as_deref());
             if let Some(net) = &self.net {
                 network::draw(net, ctx);
             }
@@ -892,7 +940,7 @@ impl Runtime {
         let (sky, mut statics) = if let Some(stage) = &self.soul_arena {
             (vec![], stage.meshes())
         } else if let Some(stage) = &mut self.doa_stage {
-            (vec![], stage.meshes(r, &cam, self.names.each_ref().map(String::as_str), game.replay_age()))
+            (vec![], stage.meshes(r, self.names.each_ref().map(String::as_str)))
         } else if let Some(stage) = &mut self.vf_stage {
             {
                 let v = game.vf().context("VF4 arena missing")?;
@@ -903,7 +951,7 @@ impl Runtime {
             (scene.sky.iter().collect::<Vec<_>>(), scene.statics.iter().collect::<Vec<_>>())
         };
         statics.extend(souls);
-        r.render_with(&cam, &sky, &statics, &models, Some(&particles), &[], None)?;
+        r.render_with(&cam, &sky, &statics, &models, Some(&particles), &self.hitboxes.lines(game, self.party.as_deref()), None)?;
         Ok(())
     }
 
@@ -930,6 +978,7 @@ impl Runtime {
             "positions":g.views.each_ref().map(|v|v.position.to_array()),
             "motions":g.fighters.each_ref().map(Fighter::motion)
         });
+        self.hitboxes.report();
         if let Some(net) = &self.net {
             report["network"] = net.report(g);
         }

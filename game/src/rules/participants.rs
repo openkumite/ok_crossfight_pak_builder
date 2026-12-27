@@ -21,7 +21,7 @@ impl Virtua {
             let table: serde_json::Value = serde_json::from_slice(&kumite_fs::read(&root.join("gameplay/stages.json"))?)?;
             table["stages"].as_array().into_iter().flatten().any(|s| s["code"] == stage && s["ring"]["kind"] == "wall")
         } else {
-            setup.stage.crossover_external_arena();
+            Arc::make_mut(&mut setup.stage).crossover_external_arena();
             false
         };
         Ok(Self { fight: Fight::new(&setup), setup, enclosed })
@@ -109,7 +109,7 @@ impl Fighter {
             }
             Self::Tekken4(t) => t.crossover_reset(spawn, (yaw * 65536. / std::f32::consts::TAU) as i32 as u16),
             Self::Virtua(v) => {
-                v.setup.stage.floor_y = spawn.y;
+                Arc::make_mut(&mut v.setup.stage).floor_y = spawn.y;
                 v.fight = Fight::new(&v.setup);
                 v.fight.crossover_place(&v.setup, spawn, other);
             }
@@ -167,7 +167,7 @@ impl Fighter {
             Self::BloodyRoar(g) => g.body(),
         }
     }
-    pub(super) fn position(&self) -> Vec3 {
+    pub(crate) fn position(&self) -> Vec3 {
         match self {
             Self::Tekken(_, g) => g.fight.fighters[0].root() / tekken::UNITS,
             Self::Tekken4(g) => g.crossover_position(),
@@ -200,7 +200,7 @@ impl Fighter {
                 }
             }
             Self::Virtua(v) => {
-                v.setup.stage.floor_y = height;
+                Arc::make_mut(&mut v.setup.stage).floor_y = height;
                 if !v.fight.f[0].air {
                     v.fight.crossover_shift(Vec3::Y * (height - v.fight.f[0].pos.y));
                 }
@@ -281,21 +281,23 @@ impl Match {
         self.arena_vf.as_deref_mut().or_else(|| self.fighters.iter_mut().find_map(|f| if let Fighter::Virtua(v) = f { Some(&mut **v) } else { None }))
     }
     pub(super) fn shift(&mut self, seat: usize, delta: Vec3) {
-        self.fighters[seat].shift(delta);
+        self.reactions[seat].shift(&mut self.fighters[seat], delta);
     }
     pub(super) fn refresh(&mut self) {
-        self.state.views = self.fighters.each_ref().map(Fighter::view);
+        self.state.views = [self.seen(0), self.seen(1)];
         self.pair_view();
     }
     pub(super) fn resolve(&mut self) {
-        for h in &mut self.state.hits {
-            self.fighters[h.attacker].confirm(h);
+        let mut hits = std::mem::take(&mut self.state.hits);
+        for h in &mut hits {
+            self.reactions[h.attacker].confirm(&mut self.fighters[h.attacker], h);
         }
-        for h in &self.state.hits {
+        for h in &hits {
             if let Fighter::Tekken4(g) = &mut self.fighters[h.attacker] {
                 g.crossover_hit(1, h);
             }
-            self.fighters[1 - h.attacker].receive(h, &self.state.views[h.attacker]);
+            self.receive(1 - h.attacker, h);
         }
+        self.state.hits = hits;
     }
 }

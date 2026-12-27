@@ -15,6 +15,7 @@ enum Controller {
 pub struct Checkpoint {
     common: RoundState,
     controllers: [Controller; 2],
+    reactions: [Reaction; 2],
     arena: Option<Box<Fight>>,
 }
 impl Fighter {
@@ -36,7 +37,7 @@ impl Fighter {
             (Self::Tekken4(g), Controller::Tekken4(t)) => g.clone_from(t),
             (Self::Virtua(g), Controller::Virtua(t, floor)) => {
                 g.fight.clone_from(t);
-                g.setup.stage.floor_y = *floor;
+                Arc::make_mut(&mut g.setup.stage).floor_y = *floor;
             }
             (Self::Doa(g, _), Controller::Doa(t)) => g.clone_from(t),
             (Self::BloodyRoar(g), Controller::Beast(t)) => g.rewind(t),
@@ -52,12 +53,20 @@ impl Fighter {
 }
 impl Match {
     pub fn checkpoint(&self) -> Checkpoint {
-        Checkpoint { common: self.state.clone(), controllers: self.fighters.each_ref().map(Fighter::checkpoint), arena: self.arena_vf.as_ref().map(|v| Box::new(v.fight.clone())) }
+        Checkpoint {
+            common: self.state.clone(),
+            controllers: self.fighters.each_ref().map(Fighter::checkpoint),
+            reactions: self.reactions.each_ref().map(Reaction::checkpoint),
+            arena: self.arena_vf.as_ref().map(|v| Box::new(v.fight.clone())),
+        }
     }
     pub fn rewind(&mut self, s: &Checkpoint) {
         self.state.clone_from(&s.common);
         for (f, c) in self.fighters.iter_mut().zip(&s.controllers) {
             f.rewind(c);
+        }
+        for (r, s) in self.reactions.iter_mut().zip(&s.reactions) {
+            r.rewind(s);
         }
         if let (Some(v), Some(f)) = (&mut self.arena_vf, &s.arena) {
             v.fight.clone_from(f);
@@ -96,6 +105,15 @@ impl Match {
                 Fighter::Tobal(b) => add(b.tick as u64),
                 Fighter::Psx(b) => add(b.gauge() as u64),
                 _ => {}
+            }
+        }
+        if let Some(f) = &self.floors {
+            add(f.stage().into());
+            add(f.fallen().into());
+        }
+        if let Some(f) = &self.fall {
+            for i in 0..4 {
+                add(f.floor(i).map_or(0, |y| y.to_bits().into()));
             }
         }
         if let Some(fences) = self.fences() {

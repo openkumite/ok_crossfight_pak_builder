@@ -32,6 +32,37 @@ fn virtua_pad(p: Pad) -> Buttons {
     Buttons { left: p.left, right: p.right, up: p.up, down: p.down, p: p.buttons & 3 != 0, k: p.buttons & 8 != 0, g: p.buttons & 4 != 0 }
 }
 
+impl Match {
+    /// Seat `i`'s joints as drawn: `placed`, else in his own pose.
+    pub(crate) fn drawn_joints(&self, placed: Option<&[glam::Mat4]>, i: usize) -> Vec<(ok_pak_common::rig::Joint, Vec3)> {
+        use ok_pak_common::rig::Joint::*;
+        let own;
+        let pose = match placed {
+            Some(p) => p,
+            None => {
+                own = self.reactions[i].own_pose(&self.fighters[i], 0);
+                &own
+            }
+        };
+        let Some(rig) = self.fighters[i].rig(0) else { return Default::default() };
+        [Hips, Chest, Head, ArmL, ElbowL, HandL, ArmR, ElbowR, HandR, ThighL, KneeL, FootL, ThighR, KneeR, FootR]
+            .into_iter()
+            .filter_map(|j| Some((j, pose.get(rig.slot(j)?)?.w_axis.truncate())))
+            .collect()
+    }
+    /// Where seat `i` grabs in this frame, in the match's metres.
+    pub(crate) fn grab_volumes(&self, party: Option<&party::Party>, i: usize) -> Vec<tekken_sim::crossover::Sweep> {
+        let (f, r) = party.map_or_else(|| (&self.fighters[i], &self.reactions[i]), |p| p.seat(self, i));
+        if r.active() {
+            return vec![];
+        }
+        let other = party.map_or_else(|| &self.state.views[1 - i], |p| p.view(self, p.targets[i]));
+        let mut v = f.grab(&r.native(f, other)).map_or_else(Vec::new, |g| g.volumes);
+        r.sized_own(f, &mut v);
+        v
+    }
+}
+
 impl Fighter {
     fn grab(&self, other: &View) -> Option<tekken_sim::crossover::Grab> {
         match self {
@@ -49,7 +80,13 @@ impl Fighter {
             Self::Tekken4(t) => t.crossover_release(v.position, v.forward, v.health, v.down),
             Self::Virtua(g) => g.fight.crossover_release(&g.setup, v.position, v.forward, v.health, v.down),
             Self::Doa(d, _) => d.release(v.position, v.forward, v.health, v.down),
-            Self::Soul(b) => b.release(v),
+            // (he would stagger once more, though he is let go on his feet)
+            Self::Soul(b) => {
+                b.release(v);
+                if !v.down {
+                    b.pose(v.position, v.forward, false);
+                }
+            }
             Self::Tobal(b) => b.release(v),
             Self::Psx(b) => b.release(v),
             Self::BloodyRoar(b) => b.release(v),
@@ -84,7 +121,7 @@ impl Fighter {
             Self::BloodyRoar(b) => b.partner(v),
         }
     }
-    pub(super) fn rig(&self, role: usize) -> Option<ok_pak_common::rig::Rig> {
+    pub(crate) fn rig(&self, role: usize) -> Option<ok_pak_common::rig::Rig> {
         Some(match self {
             Self::Tekken(_, g) => tekken_pak::rules::rig::rig(&g.bodies[role].character, None),
             Self::Tekken4(t) => tekken_pak::rules::rig::rig(&t.characters[role], Some(t.crossover_scale())),
@@ -117,9 +154,14 @@ impl Fighter {
 impl Match {
     pub(super) fn release_grapple(&mut self) {
         let Some(attacker) = self.grappling() else { return };
+        let floor = self.ground_height(self.state.views[1 - attacker].position, 1 - attacker);
         let victim = &mut self.fighters[1 - attacker];
         let was_beast = matches!(victim, Fighter::BloodyRoar(b) if b.shown_beast());
+        if self.training.is_some() {
+            self.state.views[1 - attacker].health = 10000;
+        }
         victim.release(&self.state.views[1 - attacker]);
+        self.reactions[1 - attacker].fence(victim);
         // A Beast pose cannot be blended onto the human rig. Let the return
         // effect cover the cut, including the first frame of the knockdown.
         let changed_form = was_beast && matches!(victim, Fighter::BloodyRoar(b) if !b.shown_beast());
@@ -131,6 +173,10 @@ impl Match {
         if let Some(pose) = self.state.pose_override[1 - attacker].take()
             && !changed_form
         {
+            let seen = &self.state.views[1 - attacker];
+            if seen.down {
+                self.reactions[1 - attacker].lie(&self.fighters[1 - attacker], seen, floor, pose.clone());
+            }
             self.state.pose_fade = Some(Fade { seat: 1 - attacker, frame: 0, pose });
         }
         self.state.pair = None;
@@ -143,9 +189,9 @@ impl Match {
         let attacker = self.grappling()?;
         for seat in 0..2 {
             let view = &self.state.views[seat];
-            let mut push = self.cage_position(view.position) - view.position;
+            let mut push = self.floor_position(view.position, 0.35) - view.position;
             if seat == attacker
-                && self.state.doa2_cage.is_some()
+                && self.state.floors.is_some()
                 && let Fighter::BloodyRoar(b) = &self.fighters[seat]
             {
                 // The root can stay in the middle of a spin while the pelvis
@@ -155,7 +201,7 @@ impl Match {
                     for i in 0..16 {
                         let (x, z) = (i as f32 * std::f32::consts::TAU / 16.).sin_cos();
                         let edge = view.position + push + Vec3::new(x, 0., z) * (reach + 0.25);
-                        push += self.cage_position(edge) - edge;
+                        push += self.floor_position(edge, 0.) - edge;
                     }
                 }
             }
@@ -212,7 +258,7 @@ impl Match {
         }
         // A throw bypasses normal separation and ground sampling. Follow
         // the deck after any wall correction, retaining the lift animation.
-        if let Some(g) = &self.state.doa2_ground {
+        if let Some(g) = self.state.floors.as_ref().map(|f| f.ground()) {
             let floor = self.state.views.each_ref().map(|v| g.height(v.position.x, v.position.z));
             let height = floor[attacker];
             match &mut self.fighters[attacker] {
@@ -222,7 +268,7 @@ impl Match {
                 }
                 Fighter::Virtua(v) => {
                     v.fight.crossover_pair_shift(Vec3::Y * (height - v.setup.stage.floor_y));
-                    v.setup.stage.floor_y = height;
+                    Arc::make_mut(&mut v.setup.stage).floor_y = height;
                 }
                 Fighter::Tekken4(t) => t.crossover_set_floor(height),
                 Fighter::Tekken(_, g) => {
@@ -258,9 +304,11 @@ impl Match {
     pub(super) fn step_controllers(&mut self, pads: [Pad; 2]) -> bool {
         let first = (self.state.frame & 1) as usize;
         for i in [first, 1 - first] {
-            let fighter = &mut self.fighters[i];
-            fighter.advance(pads[i], &self.state.views[1 - i], self.state.screen_right, self.state.phase);
-            let name = match fighter {
+            self.advance_seat(i, pads[i]);
+            if self.reactions[i].active() {
+                continue;
+            }
+            let name = match &self.fighters[i] {
                 Fighter::Psx(b) if b.sim.guest_holds() => b.motion(),
                 Fighter::BloodyRoar(b) if b.driving() => format!("br3_drive_{}", b.motion()),
                 _ => continue,
@@ -280,11 +328,11 @@ impl Match {
             self.begin_pair(i, "doa2_hold".into(), true);
             return;
         }
-        if !self.state.hits.is_empty() {
+        if !self.state.hits.is_empty() || self.reactions.iter().any(Reaction::active) {
             return;
         }
         for i in if self.state.frame & 1 == 0 { [0, 1] } else { [1, 0] } {
-            let other = &self.state.views[1 - i];
+            let other = &self.reactions[i].native(&self.fighters[i], &self.state.views[1 - i]);
             let Some(g) = self.fighters[i].grab(other).filter(|g| g.touches(other)) else { continue };
             let connected = match &mut self.fighters[i] {
                 Fighter::Tekken(_, t) => {
@@ -318,6 +366,7 @@ impl Match {
     pub(super) fn begin_pair(&mut self, i: usize, name: String, connected: bool) {
         self.state.pose_fade = None;
         self.state.pose_override = [None, None];
+        self.reactions.iter_mut().for_each(Reaction::end);
         let rigs = self.fighters[i].rig(1).zip(self.fighters[1 - i].rig(0));
         if connected {
             self.state.throws[i] += 1;
@@ -352,6 +401,9 @@ impl Match {
             Fighter::Tobal(b) => b.view(),
             Fighter::Psx(b) => b.partner_view(),
         };
+        if let Some(k) = self.reactions[p.attacker].grown() {
+            size::view(&mut self.state.views[1 - p.attacker], self.fighters[p.attacker].position(), k);
+        }
         // The paired controller is the only hit pass while these roles are bound.
         for v in &mut self.state.views {
             v.attack = None;
@@ -369,11 +421,12 @@ impl Match {
         }
         let native = self.fighters[1 - i].tekken_buttons();
         let guest = pads[1 - i];
+        let other = self.reactions[i].native(&self.fighters[i], &self.state.views[1 - i]);
         let dual = [pads[i], if native { guest } else { tekken_pad(actions(guest)) }];
         let (connected, recovered) = match &mut self.fighters[i] {
             Fighter::Doa(d, _) => {
                 let b = actions(pads[i]);
-                d.step([b.g, b.p, b.k], [b.left, b.right, b.up, b.down], &self.state.views[1 - i], self.state.screen_right);
+                d.step([b.g, b.p, b.k], [b.left, b.right, b.up, b.down], &other, self.state.screen_right);
                 (d.f.sides[1].b32 == 1, d.pair_recovered())
             }
             Fighter::Virtua(v) => {
@@ -396,14 +449,14 @@ impl Match {
                 (t.fight.fighters.iter().any(|f| f.locked || f.thrown), t.fight.crossover_pair_recovered())
             }
             Fighter::BloodyRoar(b) => {
-                b.step(actions(pads[i]), &self.state.views[1 - i], self.state.screen_right, self.state.phase);
+                b.step(actions(pads[i]), &other, self.state.screen_right, self.state.phase);
                 (true, !b.driving())
             }
             Fighter::Soul(b) => (true, b.step_grab(pads[i], dual[1])),
             Fighter::Tobal(_) => (false, true),
             Fighter::Psx(b) => {
                 b.escape(if native { guest.buttons & 3 != 0 } else { guest.buttons & 6 == 6 });
-                b.step(pads[i], &self.state.views[1 - i], self.state.screen_right, self.state.phase);
+                b.step(pads[i], &other, self.state.screen_right, self.state.phase);
                 (true, !b.sim.guest_holds())
             }
         };
@@ -470,15 +523,23 @@ impl Match {
 
 impl Match {
     pub(super) fn own_world_pose(&self, seat: usize) -> Vec<glam::Mat4> {
-        self.fighters[seat].pose(0)
+        self.reactions[seat].own_pose(&self.fighters[seat], 0)
     }
     pub(super) fn grapple_pose(&mut self) {
         if let Some(pair) = &self.state.pair {
             if let Some((source, target)) = &pair.rigs {
                 let attacker = &self.fighters[pair.attacker];
                 let victim = 1 - pair.attacker;
-                let pose = attacker.pose(1);
-                self.state.pose_override[victim] = Some(if matches!(attacker, Fighter::BloodyRoar(_) | Fighter::Psx(_)) { target.map_drive(source, &pose) } else { target.map_limbs(source, &pose) });
+                let pose = self.reactions[pair.attacker].own_pose(attacker, 1);
+                let mut out = if matches!(attacker, Fighter::BloodyRoar(_) | Fighter::Psx(_)) { target.map_drive(source, &pose) } else { target.map_limbs(source, &pose) };
+                // (his own size about the hips, which hang in the thrower's grip)
+                if let Some(k) = self.reactions[victim].grown()
+                    && let Some(hips) = target.slot(ok_pak_common::rig::Joint::Hips).and_then(|i| out.get(i)).map(|m| m.w_axis.truncate())
+                {
+                    let grow = size::about(hips, k);
+                    out.iter_mut().for_each(|m| *m = grow * *m);
+                }
+                self.state.pose_override[victim] = Some(out);
             }
         } else if let Some(mut fade) = self.state.pose_fade.take() {
             fade.frame += 1;

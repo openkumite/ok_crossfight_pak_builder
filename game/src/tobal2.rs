@@ -83,6 +83,17 @@ fn triangulate(ix: &mut Vec<u32>, base: usize, n: usize) {
         ix.extend([b, b + 1, b + 2]);
     }
 }
+/// The song of an arena, as loud as the PlayStation's drive plays it (0x800ab734: 580 of the game's 1000, 255 of 128).
+pub(crate) fn play_song(root: &Path, arena: usize) -> Result<()> {
+    use ok_tobal2_converter::{sound, xa};
+    let tables = kumite_fs::read(&root.join(sound::FILE))?;
+    let song = sound::Tables::read(&tables)?.arena_song(arena).context("the arena has no song")?;
+    let mut pcm = vec![];
+    xa::Decoder::default().read(&kumite_fs::read(&root.join(sound::song_file(song)))?, &mut pcm);
+    ensure!(!pcm.is_empty(), "the song is empty");
+    kumite_sdk::music(xa::RATE, Some(0), 580. * 255. / 128_000., &pcm);
+    Ok(())
+}
 pub(crate) fn skin(r: &Renderer, root: &Path, id: usize) -> Result<SkinnedModel> {
     let m = Body::load(root, id)?.model;
     let mut tex = Atlas::load(&m)?;
@@ -141,7 +152,7 @@ pub(crate) fn arena(r: &Renderer, root: &Path, id: usize) -> Result<Scene> {
     let mut frame = Frame::new();
     let mut pano = vec![0; W * 4 * H * 4];
     for k in 0..4 {
-        stage.sky.draw(&mut frame, -(k as f32) * std::f32::consts::FRAC_PI_2);
+        stage.sky.draw(&mut frame, -(k as f32) * std::f32::consts::FRAC_PI_2, 0.);
         for (j, row) in frame.pixels.as_chunks::<W>().0.iter().enumerate() {
             let offset = (j * 4 + k) * W * 4;
             pano[offset..offset + 4 * W].copy_from_slice(row.as_flattened());
@@ -168,7 +179,10 @@ pub(crate) fn arena(r: &Renderer, root: &Path, id: usize) -> Result<Scene> {
 pub(crate) fn arena_card(root: &Path, id: usize) -> Result<image::RgbaImage> {
     let mut stage = Stage::load(root, id)?;
     let mut out = Frame::new();
-    stage.draw(&mut out, &Camera { center: Vec2::ZERO, right: Vec2::X, distance: 1072. });
+    // (where its own selection shows an arena from)
+    let at = Vec3::new(0., 1067., 5803.);
+    stage.sky.draw(&mut out, 0., 0.);
+    stage.ground(&mut out, &Camera { at, right: Vec2::X, pitch: 0. });
     let pic = image::RgbaImage::from_raw(W as u32, H as u32, out.pixels.into_flattened()).context("stage card dimensions")?;
     Ok(image::imageops::resize(&pic, 256, 192, image::imageops::FilterType::Triangle))
 }

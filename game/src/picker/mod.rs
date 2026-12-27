@@ -19,7 +19,7 @@ use rows::{Row, Rows};
 const GOLD: Color32 = Color32::from_rgb(242, 193, 78);
 
 // Controller cycling, pointer hit targets and stage matching share the same order.
-const ARENA_TABS: &[(&str, &str)] = &[("ALL", ""), ("T4", "t4:"), ("TAG", "ttt:"), ("VF4", "vf4:"), ("DOA2", "doa2:"), ("TOBAL 2", "tobal2:")];
+const ARENA_TABS: &[(&str, &str)] = &[("ALL", ""), ("T4", "t4:"), ("TAG", "ttt:"), ("T3", "t3:"), ("VF4", "vf4:"), ("DOA2", "doa2:"), ("SC2", "sc2:"), ("TOBAL 2", "tobal2:")];
 const PER_PAGE: usize = 10;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Field {
@@ -38,6 +38,7 @@ pub(super) enum Action {
     Control(usize),
     Swap,
     Start,
+    Training,
     Online,
     EditRoom(bool),
     Key(char),
@@ -154,6 +155,10 @@ impl Menu {
         if self.count() == MAX && self.picker.teams {
             args.push("--teams".into())
         }
+        if self.count() == 2 && self.picker.training {
+            args.push("--training".into());
+            return args;
+        }
         let ai: Vec<_> = self.seats[..self.count()].iter().enumerate().filter(|(_, s)| s.cpu).map(|(i, _)| (i + 1).to_string()).collect();
         if !ai.is_empty() {
             args.extend(["--ai".into(), ai.join(",")]);
@@ -267,7 +272,8 @@ impl Menu {
             }
             push("ARENA".into(), Action::Edit(Field::Arena), Some(self.stages[self.stage].0.clone()));
             push("SWAP FIGHTERS".into(), Action::Swap, None);
-            push("FIGHT".into(), Action::Start, None);
+            push("TRAINING".into(), Action::Training, Some(if self.picker.training { "ON" } else { "OFF" }.into()));
+            push(if self.picker.training { "TRAIN" } else { "FIGHT" }.into(), Action::Start, None);
             push("ONLINE".into(), Action::Online, None);
         }
         rows.push(Row { text: "BACK".into(), on: true, act: Action::Back, right: None });
@@ -325,6 +331,7 @@ impl Menu {
             }
             Action::Control(i) => self.seats[i].cpu ^= true,
             Action::Swap => self.swap(),
+            Action::Training => self.picker.training ^= true,
             Action::Online => {
                 self.online = true;
                 self.rows.go(None);

@@ -50,12 +50,13 @@ impl FootPlacement {
     pub fn update_all(&mut self, game: &Match, party: Option<&Party>, ground: Option<&Arc<Vec<Vec3>>>) {
         let ground = ground.filter(|g| !g.is_empty());
         self.poses = Default::default();
-        if ground.is_none() && game.doa2_ground.is_none() && game.floor.is_none() {
+        if ground.is_none() && game.floors.is_none() && game.floor.is_none() {
             return;
         }
         let surface = ground.map(|g| self.grid.surface(g));
         for i in 0..party.map_or(2, Party::count) {
             let (f, v, paired) = if let Some(p) = party { (p.fighter(game, i), p.view(game, i), p.pose(game, i)) } else { (&game.fighters[i], &game.views[i], game.pose_override[i].as_deref()) };
+            let grow = game.growth(party, i);
             // Authored partner poses must follow the thrower's hands. A replay
             // preserves these overrides and both fighters' airborne state.
             if v.air || v.down || paired.is_some() {
@@ -64,6 +65,7 @@ impl FootPlacement {
             if let (Fighter::Tekken(_, t), Some(surface)) = (f, surface.as_ref()) {
                 // Keep the mesh-specific sole probes and twist bones for PS1 Tekken and Tag.
                 let (mut pose, place) = t.pose(0);
+                let place = grow.map_or(place, |g| g * place);
                 let place = feet::plant_body(&t.bodies[0], &mut pose, place, *surface, t.shown_floor(0));
                 self.poses[i] = Some(pose.into_iter().map(|m| place * m).collect());
                 continue;
@@ -72,17 +74,20 @@ impl FootPlacement {
                 continue;
             }
             let Some(legs) = self.legs[i][f.form_index()].get_or_init(|| Leg::pair(f)) else { continue };
-            let floor = game.ground_height(v.position, i % 2);
+            let floor = game.ground_height(v.position, i);
             let sample = |p: Vec3| {
-                if let Some(g) = &game.doa2_ground {
+                if let Some(g) = game.floors.as_ref().filter(|_| !game.falling()).map(|f| f.ground()) {
                     (g.height(p.x, p.z), Vec3::from(g.normal(p.x, p.z)))
                 } else if let Some(surface) = &surface {
                     surface.under(p, floor + 0.6).unwrap_or((floor, Vec3::Y))
                 } else {
-                    (game.ground_height(p, i % 2), Vec3::Y)
+                    (game.ground_height(p, i), Vec3::Y)
                 }
             };
             let mut pose = f.pose(0);
+            if let Some(grow) = grow {
+                pose.iter_mut().for_each(|m| *m = grow * *m);
+            }
             if plant(&mut pose, legs, floor, v.forward, sample) {
                 f.finish_paired_skin(&mut pose);
                 self.poses[i] = Some(pose);
@@ -102,7 +107,7 @@ impl FootPlacement {
         let pose = if let Some(pose) = paired.or(self.poses[i].as_deref()) {
             pose
         } else {
-            own = f.pose(0);
+            own = party.map_or(&game.reactions[i.min(1)], |p| p.seat(game, i).1).own_pose(f, 0);
             &own
         };
         let joint = |side: usize, at: usize| pose.get(legs[side].joints[at]).map(|m| m.w_axis.truncate());

@@ -210,8 +210,8 @@ impl Body {
         Ok((Self { name, forms, shots, height: top, attacks: attacks::Attacks::new(root), change: change::Change::load(r, root).context("load BR3 transformation effects")?, sounds }, fighter))
     }
 
-    pub fn draw(&self, r: &Renderer, f: &Fighter, paired: Option<&[Mat4]>) -> Vec<&SkinnedModel> {
-        let bones = f.skin(paired);
+    pub fn draw(&self, r: &Renderer, f: &Fighter, paired: Option<&[Mat4]>, grow: Mat4) -> Vec<&SkinnedModel> {
+        let bones: Vec<_> = f.skin(paired).into_iter().map(|m| grow * m).collect();
         self.forms[usize::from(f.shown_beast())].iter().inspect(|m| r.update_bones(m, &bones)).collect()
     }
 }

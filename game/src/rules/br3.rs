@@ -182,7 +182,7 @@ impl Fighter {
         &self.bones[usize::from(self.shown_beast())]
     }
 
-    pub(super) fn rig(&self) -> ok_pak_common::rig::Rig {
+    pub(crate) fn rig(&self) -> ok_pak_common::rig::Rig {
         super::retarget::br3(self.bones())
     }
 
@@ -201,6 +201,13 @@ impl Fighter {
 
         self.state.transition = None;
         self.state.previous = self.joints();
+    }
+
+    pub(super) fn heal(&mut self) {
+        self.state.health = 10000;
+        if let Some(rt) = &mut self.runtime {
+            rt.restore_health(10000);
+        }
     }
 
     pub(super) fn release(&mut self, victim: &View) {
