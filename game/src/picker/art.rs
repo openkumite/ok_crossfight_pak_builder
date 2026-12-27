@@ -13,6 +13,14 @@ fn png(dir: &Path, name: &str) -> Option<RgbaImage> {
     let bytes = kumite_fs::read(&dir.join(name)).ok()?;
     image::load_from_memory_with_format(&bytes, image::ImageFormat::Png).ok().map(|image| image.into_rgba8())
 }
+/// Soulcalibur II's tile of a fighter in the first costume: interface record 5, bank 2, by the fighter's place.
+fn soulcalibur(base: &Path, fighter: usize) -> Option<RgbaImage> {
+    const FIRST: [usize; 24] = [0, 3, 6, 9, 11, 14, 17, 20, 22, 25, 27, 30, 34, 36, 39, 42, 47, 49, 45, 33, 53, 59, 65, 51];
+    let bytes = kumite_fs::read(&base.join("olk/2-5.bin")).ok()?;
+    let bank = ok_soulcalibur2_converter::texture::textures(ok_soulcalibur2_converter::archive::sections(&bytes).get(2)?).ok()?;
+    let t = bank.iter().find(|t| Some(&t.index) == FIRST.get(fighter))?;
+    RgbaImage::from_raw(t.w, t.h, t.decode())
+}
 fn tim(bytes: &[u8]) -> Option<RgbaImage> {
     let word = |at: usize| Some(u16::from_le_bytes(bytes.get(at..at + 2)?.try_into().ok()?));
     if word(0)? != 16 {
@@ -133,6 +141,7 @@ impl Art {
                 let im = ok_pak_assets::console::formats::br3_ti::decode(self.versus.as_ref()?, n)?;
                 RgbaImage::from_raw(im.width, im.height, im.rgba)
             }
+            "sc2" => soulcalibur(&base, code.parse().ok()?),
             _ => None,
         }
     }
