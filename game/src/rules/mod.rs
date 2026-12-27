@@ -8,7 +8,7 @@ use std::{path::Path, sync::Arc};
 use tekken_pak::rules as tekken;
 use tekken_pak::rules::Game;
 use tekken_sim::{
-    crossover::{contacts, Contact, View},
+    crossover::{Contact, View},
     input::Pad,
     Floor, Walls,
 };
@@ -400,7 +400,7 @@ impl Match {
                     view.sweep_from(&old);
                 }
                 self.training_guard();
-                self.state.hits = contacts([&self.state.views[0], &self.state.views[1]]);
+                self.state.hits = reaction::contacts(self.state.views.each_ref(), self.fighters.each_ref(), self.reactions.each_ref());
                 if let Some(i) = self.seat(Title::Ttt)
                     && self.seat(Title::Br3).is_some()
                     && self.state.pose_fade.is_none()

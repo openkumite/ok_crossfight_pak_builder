@@ -46,7 +46,9 @@ pub fn of(title: Title, name: &str, rig: Option<Rig>) -> f32 {
         Title::Br1 => 0.95,
         _ => 1.,
     };
-    official(title, name).zip(rig.as_ref().and_then(standing)).map_or(typical, |(cm, own)| (cm / own).clamp(0.6, 1.5))
+    // (Dead or Alive 2 draws half its people taller than its manual has them, in low stances: they would look small)
+    let least = if title == Title::Doa2 { 1. } else { 0.6 };
+    official(title, name).zip(rig.as_ref().and_then(standing)).map_or(typical, |(cm, own)| (cm / own).clamp(least, 1.5))
 }
 
 pub(super) fn about(root: Vec3, k: f32) -> Mat4 {
@@ -81,7 +83,9 @@ mod tests {
         let rig = Rig::new(bones.map(|(_, y)| Mat4::from_translation(Vec3::Y * y)).to_vec(), vec![None; 5], bones.map(|(j, _)| Some(j)).to_vec(), 1., None);
         let own = standing(&rig).unwrap();
         assert!((own - 1.67).abs() < 1e-5);
-        assert!((of(Title::Ttt, "Nina", Some(rig)) * own - 1.61).abs() < 1e-5);
+        assert!((of(Title::Ttt, "Nina", Some(rig.clone())) * own - 1.61).abs() < 1e-5);
+        // (never smaller than Dead or Alive 2 draws her)
+        assert_eq!(of(Title::Doa2, "KASUMI", Some(rig)), 1.);
     }
 
     #[test]

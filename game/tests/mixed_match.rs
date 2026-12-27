@@ -1775,7 +1775,7 @@ fn paired_victory_legs_clear_the_foreign_mesh_without_snapping() {
 fn t4_jin_and_doa2_kasumi_fight_a_match_on_a_vf4_arena() {
     use crossfight_pak::rules::sparring::Sparring;
     let root = std::path::PathBuf::from(std::env::var_os("OK_CROSSOVER_ROOT").unwrap());
-    // (VF4's Arena is walled: its rounds end by K.O.s, Jin's of her among them, five to win; ring-outs: NOH below)
+    // (VF4's Arena is walled: its rounds end by K.O.s, Jin's of her among them, nine to win; ring-outs: NOH below)
     let mut m = pair("jin", "AKI", Some("ARE"));
     m.use_t4(tekken::t4::T4Fight::load(&root.join("packs/t4/assets"), [9, 9], [1, 1], None, std::sync::Arc::new(vec![])).unwrap());
     m.replace(
@@ -1785,7 +1785,7 @@ fn t4_jin_and_doa2_kasumi_fight_a_match_on_a_vf4_arena() {
             std::sync::Arc::new(ok_pak_assets::Character::load(&root.join("packs/doa2/assets/models/char/kas00.glb")).unwrap()),
         ),
     );
-    m.rounds = 5;
+    m.rounds = 9;
     m.reset_round();
     // Jin played by Tekken 4's own CPU, as the app's `--ai 1`
     m.t4_mut().unwrap().set_cpu([true, false], tekken_sim::t4::cpu::Level { mode: 2, difficulty: 1, stage: 7 });
@@ -1798,7 +1798,6 @@ fn t4_jin_and_doa2_kasumi_fight_a_match_on_a_vf4_arena() {
     let (mut kos, mut acting, mut ko_down, mut ko_up, mut fell) = (0, 0, 0, 0, false);
     // her mouth's weights as each replay shows them (her voices' faces play back with her), the most in one
     let (mut replay_mouths, mut mouths_moved) = (std::collections::BTreeSet::new(), 0);
-    // (nine rounds, should they be level)
     for _ in 0..30000 {
         let pads = ai.step(&m);
         m.t4_mut().unwrap().fight.cpu_control = m.phase == Phase::Fight;
@@ -2111,7 +2110,7 @@ fn a_ring_out_loser_still_over_the_ring_floor_stays_on_it() {
     let mut m = jin_and_kasumi("VIP", [true, true]);
     let y = m.spawn[0].y;
     m.spawn = [Vec3::new(-1.2, y, 0.0), Vec3::new(1.2, y, 0.0)];
-    m.rounds = 7;
+    m.rounds = 15;
     m.reset_round();
     let [x0, x1, z0, z1] = m.vf().unwrap().setup.stage.ring.unwrap();
     // (`left`: the loser's root has been off the ring floor this round: from there it falls past the edge)

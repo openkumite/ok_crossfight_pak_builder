@@ -155,6 +155,14 @@ impl Match {
     pub(super) fn outside_square(&self, at: Vec3) -> bool {
         self.state.ring_half_width.is_some_and(|r| at.x.abs().max(at.z.abs()) > r)
     }
+    /// VF4's ring-out: low past the ring's edge, and knocked there or stood there with the whole body. A foot over it
+    /// is not.
+    pub(super) fn off_vf4_ring(&self, seen: &View) -> bool {
+        let Some(stage) = self.vf().map(|v| &v.setup.stage) else { return false };
+        let p = seen.position;
+        let past = stage.ring.is_some_and(|[x0, x1, z0, z1]| p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1);
+        (past || seen.air || seen.down) && stage.crossover_ringout(&seen.hurt)
+    }
     pub(super) fn stage_boundaries(&mut self, before: [Vec3; 2]) {
         if self.state.pair.is_some() && self.state.ring_out.is_none() {
             if let Some(loser) = self.grapple_boundaries(before) {
@@ -179,10 +187,12 @@ impl Match {
                 && !self.reactions[k].active()
             {
                 let pos = v.fight.f[0].pos;
-                out[k] = v.fight.crossover_stage(&v.setup, self.state.phase == Phase::Fight);
+                v.fight.crossover_stage(&v.setup, false);
                 if v.fight.f[0].pos.distance_squared(pos) > 1e-8 {
                     self.state.wall_contacts[k] += 1;
                 }
+                self.state.views[k] = self.seen(k);
+                out[k] = self.off_vf4_ring(&self.state.views[k]);
                 continue;
             }
             let delta = self.state.views[k].position - before[k];
@@ -221,7 +231,7 @@ impl Match {
                     self.shift(k, keep);
                 }
             }
-            out[k] = !self.state.fence_rebound[k] && self.vf().is_some_and(|v| v.setup.stage.crossover_ringout(&self.state.views[k].hurt));
+            out[k] = !self.state.fence_rebound[k] && self.off_vf4_ring(&self.state.views[k]);
         }
         self.refresh();
         if self.state.phase == Phase::Fight
@@ -239,9 +249,11 @@ impl Match {
         self.state.phase = Phase::Ko;
         self.state.phase_frame = 0;
         self.state.ko_move_frames = 0;
-        if self.fighters[loser].title() != Title::Vf4 {
-            // No VF4 animation IDs cross the boundary. Enter this fighter's
-            // native knockdown and let the shared arena lower its floor.
+        // Everyone is thrown off alike, and the shared arena lowers the floor under him.
+        if let (Fighter::Virtua(v), false) = (&mut self.fighters[loser], self.reactions[loser].has_body()) {
+            // (without Tekken 4 he falls as his own game has it)
+            v.fight.crossover_stage(&v.setup, true);
+        } else {
             let hit = fall::tossed(1 - loser, self.state.views[loser].position, 0);
             self.receive(loser, &hit);
         }

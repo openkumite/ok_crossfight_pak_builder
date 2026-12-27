@@ -52,6 +52,8 @@ pub(super) fn name(n: u8) -> String {
 
 pub(super) struct Arena {
     own: arena::Arena,
+    /// Its drawn faces that can be stood on.
+    pub(super) surface: Arc<Vec<Vec3>>,
     lights: light::Tables,
     /// Dead or Alive's fight, which only the stage's own tasks and draws read.
     fight: Box<Fight>,
@@ -72,6 +74,13 @@ fn stage_fight(number: u8) -> Box<Fight> {
         fight.s38.flash = (1, 0, 0, 3);
     }
     fight
+}
+
+/// shortcut: as the stage is built; what breaks or moves in the fight is still stood on, until such a piece is noticed.
+fn surface(root: &Path, number: u8) -> Result<Arc<Vec<Vec3>>> {
+    let stage = ok_pak_assets::Stage::load(&root.join(format!("models/stage/stage{number:02}.glb")))?;
+    let faces = stage.meshes.iter().flat_map(|m| m.indices.as_chunks::<3>().0.iter().map(|t| t.map(|i| m.vertices.get(i as usize).map_or(Vec3::NAN, |v| Vec3::from(v.pos)))));
+    Ok(Arc::new(faces.filter(|[a, b, c]| (*b - *a).cross(*c - *a).try_normalize().is_some_and(|n| n.y.abs() > 0.7)).flatten().collect()))
 }
 
 // Some native shots set the target just one metre from the eye. When
@@ -104,6 +113,7 @@ impl Arena {
     pub(super) fn load(r: &Renderer, root: &Path, game: &mut Match, number: u8) -> Result<Self> {
         let mut arena = Self::preview(r, root, number)?;
         arena.sounds = Sounds::load(root);
+        arena.surface = surface(root, number)?;
         game.floors = Some(Floors::new(number, Arc::from(arena.own.grounds.clone())));
         Ok(arena)
     }
@@ -111,7 +121,7 @@ impl Arena {
         let own = arena::Arena::load(r, root, &format!("stage{number:02}"))?;
         let common: serde_json::Value = serde_json::from_slice(&kumite_fs::read(&root.join("gameplay/common.json"))?)?;
         let lights = light::Tables::from_json(&common["light"]).context("missing DOA2 lights")?;
-        Ok(Self { own, lights, fight: stage_fight(number), sounds: None, voices: Voices::default(), heard: vec![], tick: 0, history: VecDeque::new(), replaying: false })
+        Ok(Self { own, surface: Default::default(), lights, fight: stage_fight(number), sounds: None, voices: Voices::default(), heard: vec![], tick: 0, history: VecDeque::new(), replaying: false })
     }
 
     pub(super) fn restart(&mut self) {

@@ -180,6 +180,8 @@ struct Runtime {
     /// The ring's walls hit since the last picture.
     slam: [bool; 4],
     tag_sound: Option<tekken::sound::SoundData>,
+    /// Tekken 4's own hit sounds, for the blows neither fighter's game has one for.
+    striker: Option<Box<tekken::t4::T4Fight>>,
     effect_sheets: HashMap<String, Option<Arc<gpu::Texture>>>,
     effect_root: PathBuf,
     game: Match,
@@ -316,7 +318,7 @@ impl Runtime {
         if phase != self.game.phase && matches!(self.game.phase, CrossPhase::Ready | CrossPhase::Replay | CrossPhase::Result) {
             self.sway = Default::default();
         }
-        self.feet.update_all(&self.game, self.party.as_deref(), self.scene.as_ref().map(|s| &s.ground));
+        self.feet.update_all(&self.game, self.party.as_deref(), self.scene.as_ref().map(|s| &s.ground).or(self.doa_stage.as_ref().map(|s| &s.surface)));
         for (i, body) in self.bodies.iter_mut().chain(self.guests.iter_mut().map(|g| &mut g.0)).enumerate() {
             let f = self.party.as_ref().map_or_else(|| &self.game.fighters[i], |p| p.fighter(&self.game, i));
             let pose = self.party.as_ref().and_then(|p| p.pose(&self.game, i)).or_else(|| self.feet.pose(&self.game, i));
@@ -470,11 +472,11 @@ impl Runtime {
                     _ => {}
                 }
             }
-            // Tag and Tekken 4's duel controller already handle both sides.
+            // Tag has sounded its own blows, and Tekken 4's duel controller both sides'.
             // A mixed BR3 pair can resolve hits directly from GAME10 even
             // with no Tekken HUD or Tag sound pack installed.
             for (index, h) in events.iter().enumerate() {
-                if [h.attacker, h.victim].iter().any(|&seat| actor(seat).title() == Title::Ttt || (self.party.is_none() && actor(seat).title() == Title::T4)) {
+                if actor(h.attacker).title() == Title::Ttt || (self.party.is_none() && [h.attacker, h.victim].iter().any(|&seat| actor(seat).title() == Title::T4)) {
                     continue;
                 }
                 let c = self.party.as_ref().map_or_else(|| &g.displayed_hits()[index], |p| &p.hits[index].2);
@@ -499,6 +501,13 @@ impl Runtime {
                 if let Some(samples) = impact {
                     audio.pcm(samples);
                     self.sound_count += 1;
+                } else if let Some(t) = &mut self.striker {
+                    t.sounds.clear();
+                    t.se_id(strike_sound(c.attack.damage, c.attack.kick.unwrap_or(false), c.blocked));
+                    for sound in &t.sounds {
+                        audio.sound(sound);
+                        self.sound_count += 1;
+                    }
                 } else if let Some(sound) = self.tag_sound.as_ref().or(self.announcer.as_ref()).and_then(|data| data.crossover_impact(h, c.attack.kick.unwrap_or(false), self.sound_state.arena)) {
                     audio.sound(&sound);
                     self.sound_count += 1;
@@ -1075,6 +1084,25 @@ impl Runtime {
         }
         report
     }
+}
+
+/// Tekken 4's hit sound by what struck and how hard, as its own fight picks it.
+fn strike_sound(damage: i32, kick: bool, blocked: bool) -> u16 {
+    if blocked {
+        return 0x16;
+    }
+    let band = [13, 23, 33].iter().filter(|&&d| damage * tekken_sim::t4::HEALTH / 10000 >= d).count();
+    if kick {
+        [0xF, 0x12, 0x11, 0x13][band]
+    } else {
+        [0xC, 0xD, 0xE, 0x10][band]
+    }
+}
+
+#[test]
+fn a_harder_blow_sounds_harder() {
+    let heard = [(500, false, false), (1500, false, false), (3000, false, false), (500, true, false), (3000, true, false), (3000, true, true)].map(|(d, k, b)| strike_sound(d, k, b));
+    assert_eq!(heard, [0xC, 0xE, 0x10, 0xF, 0x13, 0x16]);
 }
 
 fn action_script(s: &str, game: Title) -> Result<Vec<Pad>> {

@@ -47,6 +47,7 @@ impl FootPlacement {
     pub fn update(&mut self, game: &Match, ground: Option<&Arc<Vec<Vec3>>>) {
         self.update_all(game, None, ground)
     }
+    /// `ground`: the arena's faces to stand on; in Dead or Alive 2's stages those drawn a little over or under its floor.
     pub fn update_all(&mut self, game: &Match, party: Option<&Party>, ground: Option<&Arc<Vec<Vec3>>>) {
         let ground = ground.filter(|g| !g.is_empty());
         self.poses = Default::default();
@@ -62,7 +63,7 @@ impl FootPlacement {
             if v.air || v.down || paired.is_some() {
                 continue;
             }
-            if let (Fighter::Tekken(_, t), Some(surface)) = (f, surface.as_ref()) {
+            if let (Fighter::Tekken(_, t), Some(surface), None) = (f, surface.as_ref(), &game.floors) {
                 // Keep the mesh-specific sole probes and twist bones for PS1 Tekken and Tag.
                 let (mut pose, place) = t.pose(0);
                 let place = grow.map_or(place, |g| g * place);
@@ -77,7 +78,9 @@ impl FootPlacement {
             let floor = game.ground_height(v.position, i);
             let sample = |p: Vec3| {
                 if let Some(g) = game.floors.as_ref().filter(|_| !game.falling()).map(|f| f.ground()) {
-                    (g.height(p.x, p.z), Vec3::from(g.normal(p.x, p.z)))
+                    let level = g.height(p.x, p.z);
+                    // (its floor is a coarse grid: beams and sills stand out of it)
+                    surface.as_ref().and_then(|s| s.under(p, level + 0.25)).filter(|s| s.0 > level - 0.25).unwrap_or_else(|| (level, Vec3::from(g.normal(p.x, p.z))))
                 } else if let Some(surface) = &surface {
                     surface.under(p, floor + 0.6).unwrap_or((floor, Vec3::Y))
                 } else {
