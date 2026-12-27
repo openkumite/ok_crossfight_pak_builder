@@ -3059,8 +3059,8 @@ dependencies = [
 
 [[package]]
 name = "ok_soulcalibur2_pak_builder"
-version = "0.1.3"
-source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#39fdd56e33e6848f5edc3275324d25329838193d"
+version = "0.1.4"
+source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#bf56c48e57308b3102209f9d76ea9892ce691ebb"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3196,7 +3196,7 @@ dependencies = [
 [[package]]
 name = "ok_vf4_pak_builder"
 version = "0.1.3"
-source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#fdc2afb4984b6b2929b8e008ece897d67a2da6b4"
+source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#6612bd841c22784cec45565cdd9b71485ba61559"
 dependencies = [
  "anyhow",
  "ok_pak_common",
@@ -4281,8 +4281,8 @@ dependencies = [
 
 [[package]]
 name = "soulcalibur2_pak"
-version = "0.1.3"
-source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#39fdd56e33e6848f5edc3275324d25329838193d"
+version = "0.1.4"
+source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#bf56c48e57308b3102209f9d76ea9892ce691ebb"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -5031,7 +5031,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vf4_pak"
 version = "0.1.3"
-source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#fdc2afb4984b6b2929b8e008ece897d67a2da6b4"
+source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#6612bd841c22784cec45565cdd9b71485ba61559"
 dependencies = [
  "anyhow",
  "ggrs",

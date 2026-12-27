@@ -68,7 +68,7 @@ impl Loader<'_> {
                 let controller = Fighter::tekken(title, &ok_pak_assets::Assets::new(dir)?, model)?;
                 let Fighter::Tekken(_, g) = &controller else { bail!("missing Tekken controller") };
                 let size = size::of(title, &ch.name, controller.rig(0));
-                let body = skinned_character(renderer, &lit(&g.bodies[0].character, size), model, false);
+                let body = skinned_character(renderer, &lit(&g.bodies[0].character, size), model, true);
                 Ok((controller, Body::Tekken(Box::new(body)), ch.name.to_uppercase()))
             }
             Title::T4 => {
@@ -541,6 +541,8 @@ impl Runtime {
         Ok(Self {
             net,
             scene,
+            soul_ground: soul_arena.as_ref().map(|a| soul::ground(&renderer, a.ground())),
+            casters: Default::default(),
             soul_arena,
             beast_stage,
             slam: [false; 4],
