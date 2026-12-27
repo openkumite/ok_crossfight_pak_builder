@@ -71,7 +71,7 @@ impl Fighter {
             Self::Virtua(v) => v.fight.crossover_grab(&v.setup),
             Self::Doa(d, _) => d.grab(other),
             Self::Soul(b) => b.grab(other),
-            Self::Tobal(_) | Self::Psx(_) | Self::BloodyRoar(_) => None,
+            Self::Mkd(_) | Self::Tobal(_) | Self::Psx(_) | Self::BloodyRoar(_) => None,
         }
     }
     pub(super) fn release(&mut self, v: &View) {
@@ -87,6 +87,7 @@ impl Fighter {
                     b.pose(v.position, v.forward, false);
                 }
             }
+            Self::Mkd(b) => b.release(v),
             Self::Tobal(b) => b.release(v),
             Self::Psx(b) => b.release(v),
             Self::BloodyRoar(b) => b.release(v),
@@ -116,6 +117,7 @@ impl Fighter {
             Self::Soul(b) => {
                 b.pose(v.position, v.forward, false);
             }
+            Self::Mkd(b) => b.pose(v.position, v.forward, false),
             Self::Tobal(b) => b.pose(v.position, v.forward, false),
             Self::Psx(b) => b.partner(v),
             Self::BloodyRoar(b) => b.partner(v),
@@ -129,6 +131,7 @@ impl Fighter {
             Self::Doa(_, ch) => retarget::doa2(ch),
             Self::Psx(b) if role == 1 => retarget::psx(&b.data.fighters[1].models[0], Title::Br2),
             Self::Soul(b) => retarget::soul(b),
+            Self::Mkd(b) => b.rig(),
             Self::Tobal(b) => retarget::tobal(b),
             Self::Psx(b) => retarget::psx(b.model(), b.title),
             Self::BloodyRoar(b) if role == 1 => return b.drive_rig(),
@@ -143,6 +146,7 @@ impl Fighter {
             Self::Doa(d, ch) => return doa2_pose(d, role, Some(ch)),
             Self::Soul(b) if role == 1 => return b.partner_pose(),
             Self::Soul(b) => return b.matrices(),
+            Self::Mkd(b) => return b.matrices(),
             Self::Tobal(b) => return b.matrices(),
             Self::Psx(b) => return b.role_pose(role),
             Self::BloodyRoar(b) if role == 1 => return b.drive_pose(),
@@ -249,6 +253,7 @@ impl Match {
                     }
                     Fighter::BloodyRoar(b) => b.state.position += push,
                     Fighter::Soul(b) => b.shift(push),
+                    Fighter::Mkd(b) => b.shift(push),
                     Fighter::Tobal(b) => b.shift(push),
                     Fighter::Psx(b) => b.place.position += push,
                 }
@@ -278,6 +283,7 @@ impl Match {
                 }
                 Fighter::BloodyRoar(b) => b.state.position.y = height,
                 Fighter::Soul(b) => b.actor.elevation = height,
+                Fighter::Mkd(b) => b.pos.y = height,
                 Fighter::Tobal(b) => b.y = height,
                 Fighter::Psx(b) => b.place.position.y = height,
             }
@@ -357,7 +363,7 @@ impl Match {
                     b.begin_grab(other);
                     true
                 }
-                Fighter::Tobal(_) | Fighter::Psx(_) | Fighter::BloodyRoar(_) => continue,
+                Fighter::Mkd(_) | Fighter::Tobal(_) | Fighter::Psx(_) | Fighter::BloodyRoar(_) => continue,
             };
             self.begin_pair(i, g.name, connected);
             break;
@@ -398,6 +404,7 @@ impl Match {
                 None => return,
             },
             Fighter::Soul(b) => b.victim(),
+            Fighter::Mkd(b) => b.view(),
             Fighter::Tobal(b) => b.view(),
             Fighter::Psx(b) => b.partner_view(),
         };
@@ -453,6 +460,7 @@ impl Match {
                 (true, !b.driving())
             }
             Fighter::Soul(b) => (true, b.step_grab(pads[i], dual[1])),
+            Fighter::Mkd(_) => (false, true),
             Fighter::Tobal(_) => (false, true),
             Fighter::Psx(b) => {
                 b.escape(if native { guest.buttons & 3 != 0 } else { guest.buttons & 6 == 6 });
@@ -479,6 +487,7 @@ impl Match {
                 Fighter::Tekken(_, g) => (i64::from(amount) * i64::from(g.fight.fighters[0].max_health) / 10000 / i64::from(tekken_sim::ONE)) as i32,
                 Fighter::BloodyRoar(_) => amount / br3::HP_SCALE,
                 Fighter::Soul(_) => amount * soulcalibur2_pak::rules::LIFE / 10000,
+                Fighter::Mkd(_) => amount,
                 Fighter::Tobal(_) => amount,
                 Fighter::Psx(b) => amount * i32::from(b.sim.fighters[1].o_b0) / 10000,
             };

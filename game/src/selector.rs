@@ -39,6 +39,22 @@ pub(crate) fn menu(root: &Path) -> Menu {
                     }
                 }
             }
+            Title::Mkd => {
+                for (code, _, label) in mkd_catalog::FIGHTERS {
+                    let outfits = ["", "_alt"]
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, suffix)| kumite_fs::exists(&dir.join(format!("{code}{suffix}/costume.glb"))))
+                        .map(|(n, _)| format!("mkd:{code}:{}", n + 1))
+                        .collect();
+                    add(label, outfits);
+                }
+                for (stage, _, label, _) in mkd_catalog::STAGES {
+                    if kumite_fs::exists(&dir.join(format!("{stage}/background.glb"))) {
+                        stages.push((format!("MKD · {label}"), format!("mkd:{stage}")));
+                    }
+                }
+            }
             Title::Tobal2 => {
                 let Ok(roster) = tobal2_pak::rules::fight::catalog(&dir) else { continue };
                 for (slot, ch) in roster.iter().enumerate() {

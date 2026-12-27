@@ -48,6 +48,13 @@ impl Match {
 
     pub(super) fn bound_position(&self, from: Vec3, mut to: Vec3) -> (Vec3, bool) {
         let mut contact = false;
+        if let Some(radius) = self.state.enclosed_radius {
+            let offset = to.with_y(0.);
+            if offset.length_squared() > radius * radius {
+                to = offset.clamp_length_max(radius).with_y(to.y);
+                contact = true;
+            }
+        }
         if let Some(r) = &self.state.ring {
             let goal = to;
             to = r.bound(to, self.state.phase != Phase::Fight);

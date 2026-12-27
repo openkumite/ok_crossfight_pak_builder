@@ -9,11 +9,13 @@ sh build_logic.sh
 cargo run --release -- crossfight crossfight.pak --t3 "/path/to/Tekken 3.cue" --vf4 "/path/to/Virtua Fighter 4 Evolution.iso"
 ```
 
-It takes any two games or more; without arguments it lists them all. The pak holds everything it needs and uses no other pak.
+The source build also accepts [Mortal Kombat: Deception (USA)](docs/crossover.md#mortal-kombat-deception) with `--mkd`. Pair it with a second game, for example Tekken 4.
+
+It takes any two games or more. Run the builder without arguments to list them. The pak holds everything it needs and uses no other pak.
 Open it with `openkumite crossfight.pak`, or add it in the launcher. It holds data from your discs: keep it for your own use.
 
 - `docs/`: [how to play](docs/playing.md) and how the logic is built
-- `game/`: the logic (how fighters of two games meet, the picker, the picture). Each game's own rules come from its pak builder
+- `game/`: the logic (how fighters of two games meet, the picker, the picture). The controllers use each game's pak builder or an adapter for Cross-fight
 - `build_logic.sh`: builds the logic as WASM into `logic/` (not in git), which goes into the pak
 - `src/`: the pak builder. The games' converters read the discs
 

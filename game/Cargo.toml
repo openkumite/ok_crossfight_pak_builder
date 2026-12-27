@@ -18,6 +18,7 @@ egui = { version = "0.38.1", default-features = false }
 glam = { version = "=0.34.3", features = ["bytemuck", "libm", "scalar-math", "serde"] }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 ok_pak_assets = { git = "https://github.com/openkumite/ok_pak_common", branch = "main" }
+kumite_assets = { git = "https://github.com/openkumite/openkumite", branch = "main" }
 kumite_audio = { git = "https://github.com/openkumite/openkumite", branch = "main" }
 kumite_fs = { git = "https://github.com/openkumite/openkumite", branch = "main" }
 kumite_net = { git = "https://github.com/openkumite/openkumite", branch = "main", features = ["runtime"] }

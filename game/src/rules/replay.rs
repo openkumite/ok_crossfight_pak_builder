@@ -20,6 +20,7 @@ pub(super) enum Presentation {
     Doa(Box<Doa2Shown>),
     BloodyRoar(Box<br3::State>),
     Soul(Box<soulcalibur2_pak::rules::guest::Guest>),
+    Mkd(Box<super::mkd::Guest>),
     Tobal(Box<tobal2_pak::rules::fight::guest::Guest>),
     Psx(Box<psx::Display>),
 }
@@ -32,6 +33,7 @@ impl Presentation {
             Fighter::Virtua(v) => Self::Virtua(Box::new(v.fight.f[0].clone())),
             Fighter::Doa(d, _) => Self::Doa(Box::new(doa2_shown(&d.f))),
             Fighter::Soul(b) => Self::Soul(b.clone()),
+            Fighter::Mkd(b) => Self::Mkd(b.clone()),
             Fighter::Tobal(b) => Self::Tobal(b.clone()),
             Fighter::Psx(b) => Self::Psx(Box::new(b.snapshot())),
             Fighter::BloodyRoar(b) => Self::BloodyRoar(Box::new(b.state.clone())),
@@ -52,6 +54,10 @@ impl Presentation {
             }
             (Self::Doa(a), Fighter::Doa(d, _)) => doa2_show(&mut d.f, **a),
             (Self::Soul(a), Fighter::Soul(b)) => {
+                b.clone_from(a);
+                b.shift(position - b.position());
+            }
+            (Self::Mkd(a), Fighter::Mkd(b)) => {
                 b.clone_from(a);
                 b.shift(position - b.position());
             }
@@ -152,6 +158,7 @@ impl Match {
                     let position = match &s {
                         Presentation::BloodyRoar(b) => b.position,
                         Presentation::Soul(b) => b.position(),
+                        Presentation::Mkd(b) => b.position(),
                         Presentation::Tobal(b) => b.position(),
                         Presentation::Psx(b) => b.place.position,
                         _ => Vec3::ZERO,

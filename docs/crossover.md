@@ -2,7 +2,7 @@
 
 Play a mixed match on desktop, Android or the web. Pick fighters from at least two games.
 All player slots accept Tekken 3, Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution,
-Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2 and Soulcalibur II. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
+Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II and Mortal Kombat: Deception. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
 
 Open [Game data](playing.md) in OpenKumite, or run `openkumite --game-data`.
 Choose **Cross-fight** and add the discs of the games you want in it. For example, a DOA2 fighter
@@ -36,6 +36,35 @@ openkumite --vf4-embu --embu-stage ttt --look enhanced --export-video embu --out
 ```
 
 Video export records one performance at 60 fps with its music. `--frames N` records only its beginning.
+
+## Mortal Kombat: Deception
+
+Choose **Mortal Kombat: Deception** and a second game in the builder. Use the USA PS2 disc (SLUS-20881). The following commands build from source, then play on an MKD arena and a Tekken 4 arena with the player order reversed.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --mkd "Mortal Kombat - Deception (USA).chd" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player mkd:scorpion:1 --opponent t4:Paul:1 --stage mkd:beetlelair --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent mkd:subzero:2 --stage t4:0 --ai 1
+```
+
+The **MKD** tab offers 22 arenas. The roster has 24 fighters, each with two outfits. In a direct launch the final number is the outfit. You can use display names such as `mkd:Havik:1` in a duel. Use the picker's archive identifiers for a party.
+
+| MKD action | P1 | P2 |
+| --- | --- | --- |
+| Move | W A S D | Arrow keys |
+| Two punches | U or I | J or K |
+| Two kicks | O or P | L or H |
+| Guard | U + I or hold back | J + K or hold back |
+| Change unarmed style | O + P | L + H |
+
+Hold down for crouching attacks or low guard. Tap up or down-forward to sidestep. On a controller, buttons 1 + 2 guard and 3 + 4 change style. Tag also changes style.
+
+Cross-fight uses its own camera, round rules, damage and stun. The guest measures strike timing from the animated hands and feet. It can receive throws. Weapon styles, special moves, initiating throws, finishers and interactive stage hazards are outside this first version. Arenas use static scenery and a shared boundary.
+
+The [MKD converter](https://github.com/openkumite/ok_mk_deception_converter) reads the fighter models, animations, portraits and scenery. Music, combat sounds, block flashes and the six-frame hit effect come from the same disc. The MS2/MS4 decoder and numbered music assignments follow the [standalone builder](https://github.com/openkumite/ok_mk_deception_pak_builder). Some numbered tracks have provisional arena assignments. Cross-fight omits movies.
+
+To test a converted pair, set `OPENKUMITE_ASSETS` to the extracted `assets` directory containing `packs/mkd` and `packs/t4` and run `cargo test --release -p crossfight_pak mkd_ -- --ignored`.
 
 ## Soulcalibur II
 
@@ -888,7 +917,7 @@ supported. Mapping the Evolution field lets forward taps select the converted
 
 ### Throws, cameras and foot placement
 
-All ten games can receive standing throws. Nine can initiate them, with Tobal 2 still pending. Once a throw connects,
+All eleven games can receive standing throws. Nine can initiate them. Tobal 2 and MKD currently only receive throws. Once a throw connects,
 one controller advances both roles on its own clock and supplies the damage
 events. The other fighter follows the partner's motion on their own skeleton.
 The adapter matches the hip sockets and limb directions while preserving bone

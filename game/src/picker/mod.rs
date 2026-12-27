@@ -19,8 +19,20 @@ use rows::{Row, Rows};
 const GOLD: Color32 = Color32::from_rgb(242, 193, 78);
 
 // Controller cycling, pointer hit targets and stage matching share the same order.
-const ARENA_TABS: &[(&str, &str)] =
-    &[("ALL", ""), ("T4", "t4:"), ("TAG", "ttt:"), ("T3", "t3:"), ("VF4", "vf4:"), ("DOA2", "doa2:"), ("SC2", "sc2:"), ("TOBAL 2", "tobal2:"), ("BR1", "br1:"), ("BR2", "br2:"), ("BR3", "br3:")];
+const ARENA_TABS: &[(&str, &str)] = &[
+    ("ALL", ""),
+    ("T4", "t4:"),
+    ("TAG", "ttt:"),
+    ("T3", "t3:"),
+    ("VF4", "vf4:"),
+    ("DOA2", "doa2:"),
+    ("SC2", "sc2:"),
+    ("TOBAL 2", "tobal2:"),
+    ("BR1", "br1:"),
+    ("BR2", "br2:"),
+    ("BR3", "br3:"),
+    ("MKD", "mkd:"),
+];
 const PER_PAGE: usize = 10;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Field {

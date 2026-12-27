@@ -49,6 +49,10 @@ impl Loader<'_> {
                 let skin = sc2::view::Player::load_guest(renderer, &dir, &guest.actor, outfit - 1)?;
                 Ok((Fighter::Soul(Box::new(guest)), Body::Soul(Box::new(skin)), names[id].clone()))
             }
+            Title::Mkd => {
+                let (guest, body, label) = mkd::player(renderer, &dir, name)?;
+                Ok((Fighter::Mkd(Box::new(guest)), Body::Mkd(body), label.into()))
+            }
             Title::Tobal2 => {
                 use tobal2_pak::rules::fight::{catalog, guest::Guest, Pick};
                 let (who, outfit) = name.split_once(':').unwrap_or((name, "1"));
@@ -211,6 +215,8 @@ impl Runtime {
                 "doa2:stage36".into()
             } else if picks.iter().any(|p| p.title == Title::Sc2) {
                 "sc2:20".into()
+            } else if picks.iter().any(|p| p.title == Title::Mkd) {
+                "mkd:beetlelair".into()
             } else if picks.iter().any(|p| p.title == Title::Tobal2) {
                 "tobal2:632".into()
             } else if installed(root, Title::Ttt) {
@@ -272,6 +278,10 @@ impl Runtime {
                 soul_ground = Some(Arc::new(ground));
                 soul_arena = Some(Box::new(sc2::view::Preview::load(&dir, &renderer, stage, true)?));
                 (None, None, format!("Soulcalibur II · {stage}"))
+            }
+            Title::Mkd => {
+                let (scene, label) = mkd::arena(&renderer, &assets(root, title_id), stage_name)?;
+                (Some(scene), None, format!("MKD · {label}"))
             }
             Title::Tobal2 => {
                 let scene = super::tobal2::arena(&renderer, &assets(root, title_id), stage_name.parse()?)?;
@@ -379,6 +389,9 @@ impl Runtime {
             game.ring = Some(ring);
             arena
         });
+        if title_id == Title::Mkd {
+            game.enclosed_radius = Some(4.6);
+        }
         if title_id == Title::Tobal2 {
             game.ring_half_width = Some(tobal2_pak::rules::fight::EDGE * tobal2_pak::rules::fight::guest::UNIT);
         }
@@ -521,6 +534,9 @@ impl Runtime {
                     Ok((rate, samples)) => kumite_sdk::music(rate, Some(0), 1., &samples),
                     Err(e) => log::warn!("Bloody Roar music unavailable: {e:#}"),
                 }
+            } else if title_id == Title::Mkd {
+                a.music(None);
+                mkd::music(root, stage_name);
             } else if title_id == Title::Tobal2 {
                 a.music(None);
                 super::tobal2::play_song(&assets(root, title_id), stage_name.parse()?).unwrap_or_else(|e| log::warn!("Tobal 2 music unavailable: {e:#}"));

@@ -915,7 +915,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crossfight_pak"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
@@ -923,6 +923,7 @@ dependencies = [
  "egui",
  "glam",
  "image",
+ "kumite_assets",
  "kumite_audio",
  "kumite_fs",
  "kumite_net",
@@ -2926,7 +2927,7 @@ dependencies = [
 
 [[package]]
 name = "ok_crossfight_pak_builder"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "anyhow",
  "doa2_pak",
@@ -2935,6 +2936,7 @@ dependencies = [
  "ok_converter_common",
  "ok_doa2_converter",
  "ok_doa2_pak_builder",
+ "ok_mk_deception_converter",
  "ok_pak_common",
  "ok_soulcalibur2_converter",
  "ok_soulcalibur2_pak_builder",
@@ -2985,6 +2987,18 @@ dependencies = [
  "png",
  "serde_json",
  "sha2 0.11.1",
+]
+
+[[package]]
+name = "ok_mk_deception_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_mk_deception_converter?branch=main#3aeaa3ba09f845bfeb0eb00454f2e14f509bb794"
+dependencies = [
+ "anyhow",
+ "libm",
+ "ok_converter_common",
+ "png",
+ "serde_json",
 ]
 
 [[package]]

@@ -23,10 +23,46 @@ actual stature, inspect the standing body, footwear, hair, scale and bone
 offsets together. Cross-fight shows a fighter as tall as the first number of
 the row, so a corrected figure changes the size and reach in the game. See [Fighter size](crossover.md#fighter-size).
 
-The local pack check covered 357 entries and 725 costume choices across
-ten games. Of these entries, 107 have a height from the same game, 36 have
-a reference from another game only and 214 have no verified number. A
+The table covers 381 entries and 773 costume choices across eleven games.
+Of these entries, 107 have a height from the same game, 36 have a reference
+from another game only and 238 have no verified number. A
 combined slot counts once even if only one character has a published figure.
+
+## Mortal Kombat: Deception
+
+The [US PS2 manual transcription][mkd-us] covers fighter selection and
+alternate outfits. I found no numerical character heights there. These
+measurements use the first stance of both outfits on the USA disc
+(SLUS-20881), with the converted skeleton at its original scale.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `mkd` | ASHRAH | — | — | 129.8 | [US PS2 manual][mkd-us] |
+| `mkd` | BARAKA | — | — | 138.3–142.2 | [US PS2 manual][mkd-us] |
+| `mkd` | BO RAI CHO | — | — | 146.5 | [US PS2 manual][mkd-us] |
+| `mkd` | DAIROU | — | — | 145.9 | [US PS2 manual][mkd-us] |
+| `mkd` | DARRIUS | — | — | 146.7 | [US PS2 manual][mkd-us] |
+| `mkd` | ERMAC | — | — | 124.2 | [US PS2 manual][mkd-us] |
+| `mkd` | HAVIK | — | — | 127.7 | [US PS2 manual][mkd-us] |
+| `mkd` | HOTARU | — | — | 152.9 | [US PS2 manual][mkd-us] |
+| `mkd` | JADE | — | — | 124.8 | [US PS2 manual][mkd-us] |
+| `mkd` | KABAL | — | — | 136.4 | [US PS2 manual][mkd-us] |
+| `mkd` | KENSHI | — | — | 149.4 | [US PS2 manual][mkd-us] |
+| `mkd` | KIRA | — | — | 143.7 | [US PS2 manual][mkd-us] |
+| `mkd` | KOBRA | — | — | 146.7 | [US PS2 manual][mkd-us] |
+| `mkd` | LI MEI | — | — | 135.7–135.8 | [US PS2 manual][mkd-us] |
+| `mkd` | LIU KANG | — | — | 142.6 | [US PS2 manual][mkd-us] |
+| `mkd` | MILEENA | — | — | 132.6 | [US PS2 manual][mkd-us] |
+| `mkd` | NIGHTWOLF | — | — | 148.5 | [US PS2 manual][mkd-us] |
+| `mkd` | RAIDEN | — | — | 143.1 | [US PS2 manual][mkd-us] |
+| `mkd` | SCORPION | — | — | 140.0–144.2 | [US PS2 manual][mkd-us] |
+| `mkd` | SHUJINKO | — | — | 126.1–126.2 | [US PS2 manual][mkd-us] |
+| `mkd` | SINDEL | — | — | 134.7 | [US PS2 manual][mkd-us] |
+| `mkd` | NOOB SMOKE | — | — | 129.3–136.3 | [US PS2 manual][mkd-us] |
+| `mkd` | SUB ZERO | — | — | 151.1 | [US PS2 manual][mkd-us] |
+| `mkd` | TANYA | — | — | 120.3 | [US PS2 manual][mkd-us] |
+
+[mkd-us]: https://retro.gold/game/43626/mortal-kombat-deception_playstation_2_US
 
 ## Soulcalibur II
 

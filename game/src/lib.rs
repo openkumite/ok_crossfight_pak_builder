@@ -12,6 +12,9 @@ mod framing;
 mod hitboxes;
 mod hud;
 mod load;
+mod mkd;
+#[path = "../../mkd_catalog.rs"]
+mod mkd_catalog;
 mod network;
 mod overlay;
 mod party;
@@ -161,6 +164,7 @@ fn soul_light(cam: &mut Camera, stage: &sc2::view::Preview<Renderer>, tick: usiz
 enum Body {
     Soul(Box<sc2::view::Player<Renderer>>),
     Tobal(Box<SkinnedModel>),
+    Mkd(mkd::Body),
     Tekken(Box<SkinnedModel>),
     Virtua(Box<vf4front::SoloBody>),
     Doa(Box<Doa2Body>),
@@ -440,10 +444,20 @@ impl Runtime {
                 }
             }
         }
+        for &(seat, _) in &g.landings {
+            if actor(seat).title() == Title::Mkd {
+                self.sound_count += u64::from(mkd::effect(3308, 0.75));
+            }
+        }
         if g.phase != CrossPhase::Over {
             let events = Self::hit_events(g, self.party.as_deref());
             for i in 0..n {
                 match actor(i) {
+                    Fighter::Mkd(f) if g.phase == CrossPhase::Fight => {
+                        if let Some(kick) = f.swing() {
+                            self.sound_count += u64::from(mkd::effect(if kick { 3320 } else { 3310 }, 0.38));
+                        }
+                    }
                     Fighter::Tekken4(t) => {
                         for sound in &t.sounds {
                             audio.sound(sound);
@@ -476,6 +490,11 @@ impl Runtime {
             // A mixed BR3 pair can resolve hits directly from GAME10 even
             // with no Tekken HUD or Tag sound pack installed.
             for (index, h) in events.iter().enumerate() {
+                if actor(h.attacker).title() == Title::Mkd {
+                    let c = self.party.as_ref().map_or_else(|| &g.displayed_hits()[index], |p| &p.hits[index].2);
+                    self.sound_count += u64::from(mkd::impact(c.blocked, c.attack.limb));
+                    continue;
+                }
                 if actor(h.attacker).title() == Title::Ttt || (self.party.is_none() && [h.attacker, h.victim].iter().any(|&seat| actor(seat).title() == Title::T4)) {
                     continue;
                 }
@@ -634,7 +653,8 @@ impl Runtime {
     fn effects(&mut self, vf_landed: bool) {
         let g = &self.game;
         self.hitboxes.step(g, self.party.as_deref(), &self.feet);
-        if (g.phase == CrossPhase::Ready && g.phase_frame <= 1) || (matches!(g.phase, CrossPhase::Intro | CrossPhase::Replay | CrossPhase::Result) && g.phase_frame == 0) {
+        let reset = (g.phase == CrossPhase::Ready && g.phase_frame <= 1) || (matches!(g.phase, CrossPhase::Intro | CrossPhase::Replay | CrossPhase::Result) && g.phase_frame == 0);
+        if reset {
             self.vfx.clear();
         }
         // The KO replay displays two ticks per recorded sample. Keep the
@@ -642,7 +662,21 @@ impl Runtime {
         if g.phase == CrossPhase::Replay && g.phase_frame > 1 && g.phase_frame % 2 == 1 {
             return;
         }
-        let events = Self::hit_events(g, self.party.as_deref());
+        let mut events = Self::hit_events(g, self.party.as_deref());
+        let mut mkd_active = false;
+        for (i, model) in self.bodies.iter_mut().chain(self.guests.iter_mut().map(|g| &mut g.0)).enumerate() {
+            if let Body::Mkd(body) = model {
+                body.advance(reset);
+                events.retain(|hit| {
+                    if hit.attacker != i {
+                        return true;
+                    }
+                    body.hit(hit.point * 0.001, hit.blocked);
+                    false
+                });
+                mkd_active |= body.active();
+            }
+        }
         let fighters: [Option<&Fighter>; MAX] = std::array::from_fn(|i| {
             if i >= self.guests.len() + 2 {
                 return None;
@@ -678,7 +712,7 @@ impl Runtime {
         if vf_landed && let Some(i) = g.seat(Title::Vf4) {
             self.vfx.burst_at(3, g.views[i].position, None, false, 0.0);
         }
-        if !self.vfx.sprites().is_empty() || g.beast().is_some_and(|(_, b)| b.change_frame().is_some() || !b.attack_effects().is_empty()) {
+        if mkd_active || !self.vfx.sprites().is_empty() || g.beast().is_some_and(|(_, b)| b.change_frame().is_some() || !b.attack_effects().is_empty()) {
             self.effect_frames += 1;
         }
     }
@@ -866,6 +900,14 @@ impl Runtime {
                     b.meshes(&mut souls);
                     models.extend(self.casters[i].iter().map(soul::Caster::model));
                 }
+                (Body::Mkd(body), Fighter::Mkd(f)) => {
+                    let pose = paired.map_or_else(|| f.matrices(), <[_]>::to_vec);
+                    let bones = pose.into_iter().zip(f.inverse_bind()).map(|(m, ib)| grow * m * *ib).collect::<Vec<_>>();
+                    for m in &body.parts {
+                        r.update_bones(m, &bones);
+                        models.push(m);
+                    }
+                }
                 (Body::Tobal(m), Fighter::Tobal(f)) => {
                     let pose = paired.map_or_else(|| f.matrices(), <[_]>::to_vec);
                     r.update_bones(m, &pose.into_iter().map(|m| grow * m).collect::<Vec<_>>());
@@ -962,6 +1004,11 @@ impl Runtime {
             }
         });
         let (mut alpha, mut add, mut soft, mut sheets) = (vec![], vec![], vec![], vec![]);
+        for body in self.bodies.iter().chain(self.guests.iter().map(|g| &g.0)) {
+            if let Body::Mkd(m) = body {
+                m.draw(&cam, &mut sheets);
+            }
+        }
         let sprites = self.vfx.sprites();
         let atlas = sprites.iter().filter(|s| s.sheet == 0).copied().collect::<Vec<_>>();
         effect_quads(&atlas, 1.0, self.vfx.atlas(), &cam, &mut alpha, &mut add, &mut soft);
