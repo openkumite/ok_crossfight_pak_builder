@@ -24,6 +24,7 @@ pub(super) enum Op {
     Count(usize),
     Cpu,
     Teams,
+    Training,
     Swap,
     Settings,
     Join,
@@ -48,6 +49,8 @@ pub(super) struct Picker {
     pub ready: [bool; MAX],
     pub pads: [bool; MAX],
     pub teams: bool,
+    /// One player and a dummy.
+    pub training: bool,
     pub list: bool,
     pub titles: [Option<usize>; MAX],
     pub settings: Option<usize>,
@@ -408,6 +411,7 @@ impl Menu {
                 rows.push((if self.picker.teams { "2 VS 2" } else { "FREE FOR ALL" }.into(), Op::Teams))
             }
             if self.count() == 2 {
+                rows.push((format!("TRAINING: {}", if self.picker.training { "ON" } else { "OFF" }), Op::Training));
                 rows.push(("TEXT MENU".into(), Op::List))
             }
         }
@@ -502,6 +506,10 @@ impl Menu {
                 }
                 Teams => {
                     self.picker.teams ^= true;
+                    continue;
+                }
+                Training if self.count() == 2 => {
+                    self.picker.training ^= true;
                     continue;
                 }
                 List if self.count() == 2 => {

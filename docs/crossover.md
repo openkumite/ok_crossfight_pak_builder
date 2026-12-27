@@ -341,6 +341,24 @@ BR3 supplies the camera for its throws and linked Beast Drives. Cross-fight
 keeps its own effects. The original cinematic effects and full voice scripting
 remain in the main Bloody Roar 3 game.
 
+### Seeing the hit volumes
+
+`--hitboxes`, or HITBOXES in the training menu, draws what the fight is decided by:
+
+- green: where a fighter can be hit; blue: the same while he guards; grey: while nothing can hit him,
+- red: a blow while it can land, with its name, level and damage; yellow: a grab,
+- a white cross where a blow landed, and the volumes it met in orange.
+
+With `--report` the match also ends with a line `hitboxes P1: {...}` for each fighter. Distances are in centimetres:
+joints drawn outside every volume (`bare_cm`: share of the frames in percent, greatest distance), frames with the
+volumes collapsed or away from the body, blows drawn away from their volumes (`stray_cm`), hits far from the drawn body
+(`far_hits_cm`), blows that went through a body without a hit (`ghosts`) and high blows over a standing fighter
+(`over_cm`).
+
+Some games leave a part uncovered themselves: Dead or Alive 2 takes a fighter's arms in and out by what he is doing.
+A fighter much taller than the other bows from the hips as he strikes, volumes and picture alike, so that his jab meets
+a small opponent.
+
 ### Checking the disc timing
 
 These observations come from Jenny in her first costume in the European PS2 game's Practice
@@ -691,7 +709,7 @@ For every new fighter, costume or scale change, check the original public
 profile and the converted standing skeleton. Update the [height table and
 source links](fighter-heights.md) and run the full picker check below. Keep
 other editions and missing figures explicit. The profile helps spot unit
-and identity errors. Gameplay keeps the original rig.
+and identity errors.
 
 The adapters share metres. TTT simulation positions are divided by 1000;
 VF4 converted models, rig and motion channels already use metres. T4 needs
@@ -705,19 +723,19 @@ crown, excluding the separate alpha hair layer) and 1.799978 m for Akira
 (sole to the top of `o_face`). This agrees within 3 mm with their profiles;
 their body-height ratio is 1.0372 versus the reference 1.0389.
 
-Do not normalize a fighting-pose bounding box to the profile height: that would
-enlarge bent-knee fighters and change their reach. At the initial neutral pose,
-the full mesh tops are 1.813 m for Paul and 1.667 m for Akira. Paul's hair layer,
-Akira's headband and their different knee/spine poses make that silhouette gap
-larger than their 7 cm profile difference. The owned-pack test checks the standing
-body measurements and live skeleton scale across movement and strikes. It does
-not claim that every fighter/costume has been calibrated.
+Side by side, the games draw their people by different measures: one gives
+all but two of its fighters the same bones. So `rules/size.rs` shows each
+fighter as tall as the published height in the height table: its own game's,
+else another game's of the series. The factor is that height divided by the
+standing height of the skeleton: hips to head, thighs, shins and 37 cm for
+crown and soles. It never comes from a fighting pose, which would enlarge
+bent-knee fighters. A fighter without a published height keeps the size of
+its game, corrected as the others of that game are.
 
-T4 Hwoarang exposed a separate mismatch: his standing head-to-ankle span is
-1.524220 m at the old conversion, versus 1.442000 m for the same TTT fighter.
-The crossover now derives a fixed ratio from these bind skeleton landmarks
-(head and both ankles): 0.946058 for Hwoarang, about a 5.4% reduction. This
-excludes hair and shoes and never resizes a fighter according to a crouched pose.
+The match grows or shrinks what a fighter sends out, about the feet: skin,
+hit volumes, camera points and effects. The fighter's own game still runs in
+its own units. T4 is calibrated first by the bind skeleton (head and both
+ankles) against the same TTT fighter, then resized the same way.
 The launcher applies the same calibration before uploading either seat's
 vertices. The shared Tag reference spans are measured in metres and checked
 against the converted packs. They are independent of which packs a peer has

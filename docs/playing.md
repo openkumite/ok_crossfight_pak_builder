@@ -25,6 +25,7 @@ With three or four fighters, play a free-for-all. Four players can also choose *
 throughout the match. **Menu** has independent switches for selection music, sound effects
 and visual effects. On desktop, `openkumite --cross-fight-menu` opens the picker directly.
 See [controls and local match rules](crossover.md#local-play).
+The training menu can show the [hit volumes](crossover.md#seeing-the-hit-volumes).
 For [two-player rollback](crossover.md#two-player-netplay), select **Online** on the arena
 screen on both devices. Enter the same Matchbox server and room code, then host as P1 or join as P2.
 

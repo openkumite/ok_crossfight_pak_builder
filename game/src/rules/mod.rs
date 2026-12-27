@@ -25,6 +25,10 @@ pub use camera::ActionCamera;
 mod grapple;
 mod intro;
 mod participants;
+mod reaction;
+pub mod size;
+pub mod training;
+pub use reaction::Reaction;
 pub mod party;
 pub mod registry;
 mod rollback;
@@ -37,6 +41,7 @@ pub mod sparring;
 pub use ok_pak_common::versus::Phase;
 
 mod arena;
+mod fall;
 mod replay;
 mod title;
 pub use participants::{action_pad, actions, Fighter, Virtua};
@@ -45,6 +50,9 @@ pub use title::Title;
 
 pub struct Match {
     pub fighters: [Fighter; 2],
+    /// Who of them is struck, and moves as Tekken 4 has it.
+    pub reactions: [Reaction; 2],
+    pub training: Option<training::Training>,
     // A VF arena needs its own fence state when neither player is from VF4.
     arena_vf: Option<Box<Virtua>>,
     state: RoundState,
@@ -92,9 +100,14 @@ pub struct RoundState {
     pub wall_contacts: [u32; 2],
     pub floor: Option<Arc<Floor>>,
     pub walls: Option<Arc<Walls>>,
-    pub doa2_cage: Option<doa2::ground::Cage>,
+    /// Dead or Alive 2's stage: its walls, edges and floors, one under another.
+    pub floors: Option<doa2::action::floors::Floors>,
+    after_floors: Option<doa2::action::floors::Floors>,
+    fall: Option<fall::Fall>,
+    unseen: u8,
+    /// Who came down where this frame.
+    pub landings: Vec<(usize, Vec3)>,
     pub sc2_ground: Option<Arc<soulcalibur2_pak::rules::arena::Arena>>,
-    pub doa2_ground: Option<Arc<doa2::ground::Ground>>,
     pub ring_half_width: Option<f32>,
     pub vf4_walls: bool,
     enclosed: bool,
@@ -149,6 +162,8 @@ impl Match {
         let enclosed = vf4_walls && vf.is_some_and(|v| v.enclosed);
         let mut m = Self {
             fighters,
+            reactions: Default::default(),
+            training: None,
             arena_vf,
             state: RoundState {
                 views: Default::default(),
@@ -175,9 +190,12 @@ impl Match {
                 wall_contacts: [0; 2],
                 floor: None,
                 walls: None,
-                doa2_cage: None,
+                floors: None,
+                after_floors: None,
+                fall: None,
+                unseen: 0,
+                landings: vec![],
                 sc2_ground: None,
-                doa2_ground: None,
                 ring_half_width: None,
                 vf4_walls,
                 enclosed,
@@ -240,6 +258,11 @@ impl Match {
         self.state.fence_break_window = [0; 2];
         self.state.fence_rebound = [false; 2];
         self.state.after_fences = None;
+        self.state.after_floors = None;
+        (self.state.fall, self.state.unseen) = (None, 0);
+        if let Some(f) = &mut self.state.floors {
+            f.reset();
+        }
         self.state.out_drop = [0.0; 2];
         self.state.out_speed = [0.0; 2];
         self.state.screen_right = (self.state.spawn[1] - self.state.spawn[0]).with_y(0.).normalize_or(Vec3::X);
@@ -249,8 +272,11 @@ impl Match {
     }
     pub fn reset_round(&mut self) {
         self.reset_arena();
+        self.reactions.iter_mut().for_each(Reaction::end);
+        self.raise_walls(None);
         for (i, f) in self.fighters.iter_mut().enumerate() {
             f.reset(self.state.spawn[i], self.state.spawn[1 - i], self.state.wins == [0, 0]);
+            self.reactions[i].fence(f);
         }
         self.refresh();
     }
@@ -286,6 +312,7 @@ impl Match {
         self.state.frame += 1;
         self.state.phase_frame += 1;
         self.state.hits.clear();
+        self.state.landings.clear();
         // START is a one-frame edge carried by the existing rollback input.
         // Ignore it during preparation, gameplay, knockouts and match over.
         let skip = pads.iter().any(|p| p.start);
@@ -319,7 +346,11 @@ impl Match {
             return;
         }
         let active = self.state.phase == Phase::Fight;
-        let pads = if active { pads } else { [Pad::default(); 2] };
+        if let Some(t) = &self.training {
+            // (a dummy gets up by itself)
+            self.reactions[1].cpu = t.dummy != training::Dummy::Player;
+        }
+        let pads = if active && self.state.fall.is_none() { self.training_pads(pads) } else { [Pad::default(); 2] };
         let before = self.state.views.each_ref().map(|v| v.position);
         let paired = if self.state.pair.is_some() {
             self.step_grapple(pads);
@@ -334,7 +365,8 @@ impl Match {
         self.constrain(before);
         self.stage_boundaries(before);
         self.step_ringout_drop();
-        let axis = (self.fighters[1].position() - self.fighters[0].position()).with_y(0.0).normalize_or(self.state.screen_right);
+        self.step_fall(None);
+        let axis = (self.root(1) - self.root(0)).with_y(0.0).normalize_or(self.state.screen_right);
         // Crossing fighters exchange screen sides; the normal camera must
         // not orbit 180 degrees just to keep the same seat on the left.
         let axis = if axis.dot(self.state.screen_right) < 0.0 { -axis } else { axis };
@@ -356,10 +388,11 @@ impl Match {
                     seen.insert(a.name.clone());
                 }
             }
-            if !paired {
+            if !paired && self.state.fall.is_none() {
                 for (view, old) in self.state.views.iter_mut().zip(previous) {
                     view.sweep_from(&old);
                 }
+                self.training_guard();
                 self.state.hits = contacts([&self.state.views[0], &self.state.views[1]]);
                 if let Some(i) = self.seat(Title::Ttt)
                     && self.seat(Title::Br3).is_some()
@@ -381,7 +414,7 @@ impl Match {
                     } else {
                         self.state.hit_count[h.attacker] += 1;
                     }
-                    log::info!("crossover frame {} P{} {} {}", self.state.frame, h.attacker + 1, h.attack.name, if h.blocked { "blocked" } else { "hit" });
+                    log::info!("crossover frame {} P{} {} {} {}", self.state.frame, h.attacker + 1, h.attack.name, if h.blocked { "blocked" } else { "hit" }, h.attack.damage);
                 }
                 self.impact_sounds();
                 if !self.state.hits.is_empty() {
@@ -390,7 +423,8 @@ impl Match {
                 }
                 self.try_grab();
             }
-            self.state.clock = self.state.clock.saturating_sub(1);
+            self.training_step();
+            self.state.clock = self.state.clock.saturating_sub(u32::from(self.training.is_none() && self.state.fall.is_none()));
             if self.state.clock == 0 || self.state.views.iter().any(|v| v.health <= 0) {
                 self.state.winner = match self.state.views[0].health.cmp(&self.state.views[1].health) {
                     std::cmp::Ordering::Greater => Some(0),
@@ -418,18 +452,25 @@ impl Match {
             }
         }
         self.grapple_pose();
+        self.reaction_pose();
         self.step_fight_camera();
         self.step_grapple_camera();
         self.record();
+        // (only a ring-out ends anything in training)
+        if self.training.is_some() && self.state.phase == Phase::Ko && self.state.phase_frame >= 90 {
+            self.training_reset();
+            return;
+        }
         // Tekken 3: 90 live KO frames, a half-speed replay, then the winner pose.
         // A knockout can land early in a Beast Drive. Finish both roles
         // before starting the replay and choosing the victory form.
-        if self.state.phase == Phase::Ko && self.state.phase_frame >= 90 && !linked {
+        if self.state.phase == Phase::Ko && self.state.phase_frame >= 90 && !linked && self.state.fall.is_none() {
             if self.state.clock == 0 || self.state.replay.len() < 2 {
                 self.begin_result();
             } else {
                 self.state.after_replay = Some(self.fighters.each_ref().map(Presentation::capture));
                 self.state.after_fences = self.fences();
+                self.state.after_floors = self.state.floors.clone();
                 let frames = (self.state.ko_move_frames + 30 + self.state.phase_frame).max(150) as usize;
                 self.state.replay_start = self.state.replay.len().saturating_sub(frames);
                 self.state.phase = Phase::Replay;

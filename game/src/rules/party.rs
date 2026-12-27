@@ -37,6 +37,7 @@ impl Rules {
 
 struct Guest {
     fighter: Fighter,
+    reaction: Reaction,
     view: View,
     pose: Option<Vec<glam::Mat4>>,
 }
@@ -61,7 +62,7 @@ impl Party {
         ensure!((1..=MAX - 2).contains(&fighters.len()), "expected three or four fighters");
         ensure!(rules == Rules::Free || fighters.len() == 2, "2v2 requires four fighters");
         let mut p = Self {
-            guests: fighters.into_iter().map(|fighter| Guest { view: fighter.view(), fighter, pose: None }).collect(),
+            guests: fighters.into_iter().map(|fighter| Guest { view: fighter.view(), fighter, reaction: Reaction::default(), pose: None }).collect(),
             links: vec![],
             drivers: Default::default(),
             rules,
@@ -92,6 +93,40 @@ impl Party {
             &mut self.guests[i - 2].fighter
         }
     }
+    /// As [`Match::set_world`], for every seat.
+    pub fn set_world(&mut self, game: &mut Match, body: Option<&tekken::t4::T4Fight>, walls: &[tekken_sim::t4::Wall]) {
+        game.set_world(body, walls);
+        for g in &mut self.guests {
+            g.reaction = Match::reaction(&mut g.fighter, body, walls, g.reaction.grown());
+        }
+        self.reset(game);
+    }
+    pub fn grow(&mut self, game: &mut Match, i: usize, k: f32) {
+        self.seat_mut(game, i).1.grow(k);
+    }
+    pub(crate) fn seat<'a>(&'a self, game: &'a Match, i: usize) -> (&'a Fighter, &'a Reaction) {
+        if i < 2 {
+            (&game.fighters[i], &game.reactions[i])
+        } else {
+            (&self.guests[i - 2].fighter, &self.guests[i - 2].reaction)
+        }
+    }
+    pub(super) fn seat_mut<'a>(&'a mut self, game: &'a mut Match, i: usize) -> (&'a mut Fighter, &'a mut Reaction) {
+        if i < 2 {
+            (&mut game.fighters[i], &mut game.reactions[i])
+        } else {
+            let g = &mut self.guests[i - 2];
+            (&mut g.fighter, &mut g.reaction)
+        }
+    }
+    fn root(&self, game: &Match, i: usize) -> Vec3 {
+        let (f, r) = self.seat(game, i);
+        r.position(f)
+    }
+    fn seen(&self, game: &Match, i: usize) -> View {
+        let (f, r) = self.seat(game, i);
+        r.view(f)
+    }
     pub fn view<'a>(&'a self, game: &'a Match, i: usize) -> &'a View {
         if i < 2 {
             &game.views[i]
@@ -112,6 +147,10 @@ impl Party {
         } else {
             self.guests[i - 2].pose.as_deref()
         }
+    }
+    /// Whether seat `i` throws somebody or is thrown.
+    pub fn throwing(&self, i: usize) -> bool {
+        self.links.iter().any(|l| l.seats.contains(&i))
     }
     pub fn health(&self, game: &Match, i: usize) -> i32 {
         if self.out[i] || self.knockout[i] != 0 {
@@ -142,12 +181,16 @@ impl Party {
             let p = game.bound_position(origin, layout[i]).0;
             p.with_y(game.ground_height(p, i % 2))
         });
+        game.raise_walls(Some(self));
         for i in 0..self.count() {
             let j = if i == 2 && self.count() == 3 { 0 } else { i ^ 1 };
             self.targets[i] = j;
             let first = self.wins == [0; MAX];
-            self.fighter_mut(game, i).reset(spawn[i], spawn[j], first);
-            let v = self.fighter(game, i).view();
+            let (f, r) = self.seat_mut(game, i);
+            f.reset(spawn[i], spawn[j], first);
+            r.end();
+            r.fence(f);
+            let v = self.seen(game, i);
             self.put(game, i, v);
         }
         for g in &mut self.guests {
@@ -164,11 +207,13 @@ impl Party {
         }
         if b < 2 {
             game.fighters.swap(a, b);
+            game.reactions.swap(a, b);
             game.views.swap(a, b);
             game.pose_override.swap(a, b);
         } else {
             let guest = &mut self.guests[b - 2];
             std::mem::swap(&mut game.fighters[a], &mut guest.fighter);
+            std::mem::swap(&mut game.reactions[a], &mut guest.reaction);
             std::mem::swap(&mut game.views[a], &mut guest.view);
             std::mem::swap(&mut game.pose_override[a], &mut guest.pose);
         }
@@ -191,7 +236,6 @@ impl Party {
         })
     }
     fn advance(&mut self, game: &mut Match, mut pads: [Pad; MAX], ai: [bool; MAX], busy: &[bool; MAX]) {
-        let axis = game.screen_right;
         let phase = game.phase;
         for i in 0..self.count() {
             if busy[i] || self.out[i] {
@@ -200,23 +244,31 @@ impl Party {
             let Some(j) = self.target(game, i) else { continue };
             self.targets[i] = j;
             let auto = ai[i] && phase == Phase::Fight && self.health(game, i) > 0;
-            let assist = self.fighter_mut(game, i).set_cpu(auto, phase == Phase::Fight);
+            let (f, r) = self.seat_mut(game, i);
+            r.cpu = auto;
+            let assist = f.set_cpu(auto, phase == Phase::Fight);
             if assist {
                 let mut brain = std::mem::take(&mut self.drivers[i]);
                 pads[i] = self.together(game, [i, j], |g| brain.pads(g, [true, false])[0]);
                 self.drivers[i] = brain;
             }
-            if self.health(game, i) == 0 || phase != Phase::Fight {
+            if self.health(game, i) == 0 || phase != Phase::Fight || game.falling() {
                 pads[i] = Pad::default()
             }
-            self.together(game, [i, j], |g| g.fighters[0].advance(pads[i], &g.state.views[1], axis, phase));
+            self.together(game, [i, j], |g| g.advance_seat(0, pads[i]));
         }
     }
 
     fn place(&mut self, game: &mut Match, before: [Vec3; MAX], busy: &[bool; MAX]) {
         let mut delta = [Vec3::ZERO; MAX];
         let n = self.count();
-        let bodies: Vec<_> = (0..n).map(|i| self.fighter(game, i).body()).collect();
+        let bodies: Vec<_> = {
+            let volumes = |i| {
+                let (f, r) = self.seat(game, i);
+                r.volumes(f)
+            };
+            (0..n).map(volumes).collect()
+        };
         for i in 0..n {
             if busy[i] || self.health(game, i) == 0 {
                 continue;
@@ -225,7 +277,7 @@ impl Party {
                 if busy[j] || self.health(game, j) == 0 {
                     continue;
                 }
-                let gap = (self.fighter(game, j).position() - self.fighter(game, i).position()).with_y(0.);
+                let gap = (self.root(game, j) - self.root(game, i)).with_y(0.);
                 let axis = gap.normalize_or(game.screen_right);
                 let overlap = tekken_sim::crossover::body_overlap(&bodies[i], &bodies[j], axis);
                 let push = axis * (0.72 - gap.length()).max((overlap * 0.5).min(0.2)).max(0.) * 0.5;
@@ -237,22 +289,28 @@ impl Party {
             if busy[i] || self.out[i] {
                 continue;
             }
-            let old = self.fighter(game, i).position();
+            let old = self.root(game, i);
+            if game.over_edge(i, &self.seen(game, i), before[i], old + delta[i]) || game.falling() {
+                self.put(game, i, self.seen(game, i));
+                continue;
+            }
+            self.out[i] |= game.off_ring(&self.seen(game, i), before[i], old + delta[i]);
             let (p, _) = game.bound_position(before[i], old + delta[i]);
-            let floor = game.ground_height(p, i % 2);
-            let terrain = game.doa2_ground.is_some();
-            let f = self.fighter_mut(game, i);
-            f.shift(p - old);
-            f.floor(floor, terrain);
-            let mut v = f.view();
+            let floor = game.ground_height(p, i);
+            let terrain = game.floors.is_some();
+            let (f, r) = self.seat_mut(game, i);
+            r.shift(f, p - old);
+            r.floor(f, floor, terrain);
+            let mut v = r.view(f);
             if game.vf4_walls && !game.enclosed {
                 if let Some(arena) = game.vf_mut() {
                     let offset = v.position - before[i];
                     let body: Vec<_> = v.hurt.iter().map(|b| tekken_sim::crossover::Sweep { from: b.to - offset, ..*b }).collect();
                     let (push, _) = arena.fight.crossover_external_walls(&arena.setup, &body, false);
                     if push.length_squared() > 1e-8 {
-                        self.fighter_mut(game, i).shift(push);
-                        v = self.fighter(game, i).view()
+                        let (f, r) = self.seat_mut(game, i);
+                        r.shift(f, push);
+                        v = r.view(f)
                     }
                 }
                 if game.phase == Phase::Fight && game.vf().is_some_and(|a| a.setup.stage.crossover_ringout(&v.hurt)) {
@@ -285,20 +343,21 @@ impl Party {
             }
         }
         for (a, _, h) in &mut pending {
-            self.fighter_mut(game, *a).confirm(h)
+            let (f, r) = self.seat_mut(game, *a);
+            r.confirm(f, h)
         }
         for (a, b, h) in &pending {
             self.together(game, [*a, *b], |g| {
                 if let Fighter::Tekken4(t) = &mut g.fighters[0] {
                     t.crossover_hit(1, h)
                 }
-                g.fighters[1].receive(h, &g.state.views[0])
+                g.receive(1, h)
             });
         }
         if !pending.is_empty() {
             for (i, &locked) in busy.iter().enumerate().take(self.count()) {
                 if !locked {
-                    self.put(game, i, self.fighter(game, i).view())
+                    self.put(game, i, self.seen(game, i))
                 }
             }
         }
@@ -350,7 +409,8 @@ impl Party {
         game.frame += 1;
         game.phase_frame += 1;
         self.hits.clear();
-        if game.phase == Phase::Ko && game.phase_frame >= 120 && self.links.is_empty() {
+        game.state.landings.clear();
+        if game.phase == Phase::Ko && game.phase_frame >= 120 && self.links.is_empty() && !game.falling() {
             if self.wins.iter().any(|&v| v >= game.rounds) {
                 game.phase = Phase::Over
             } else {
@@ -385,7 +445,13 @@ impl Party {
         }
         self.advance(game, pads, ai, &busy);
         self.place(game, before, &busy);
-        if game.phase == Phase::Fight {
+        if game.falling() {
+            game.step_fall(Some(self));
+            for i in (0..self.count()).filter(|&i| !busy[i]) {
+                self.put(game, i, self.seen(game, i));
+            }
+        }
+        if game.phase == Phase::Fight && !game.falling() {
             self.strikes(game, &busy);
             self.throws(game, &mut busy);
             game.clock = game.clock.saturating_sub(1);
@@ -397,6 +463,15 @@ impl Party {
                 }
                 game.phase = Phase::Ko;
                 game.phase_frame = 0;
+            }
+        }
+        for i in (0..self.count()).filter(|&i| !busy[i]) {
+            let (f, r) = self.seat_mut(game, i);
+            let pose = r.pose(f);
+            if i < 2 {
+                game.pose_override[i] = pose
+            } else {
+                self.guests[i - 2].pose = pose
             }
         }
         // Native controllers can recover into a standing loop when their

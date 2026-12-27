@@ -506,6 +506,19 @@ fn t4_crossover_preserves_native_command_timing() {
 }
 
 #[test]
+#[ignore = "requires converted Tekken 4; run with OK_CROSSOVER_ROOT"]
+fn a_body_just_placed_has_its_volumes_there() {
+    let root = std::path::PathBuf::from(std::env::var_os("OK_CROSSOVER_ROOT").expect("OK_CROSSOVER_ROOT"));
+    let mut t = tekken::t4::T4Fight::load(&root.join("packs/t4/assets"), [6, 6], [1, 1], None, std::sync::Arc::new(vec![])).unwrap();
+    let at = Vec3::new(-5.0, 0.0, 2.0);
+    let near = |t: &tekken::t4::T4Fight| t.crossover_view(0).hurt.iter().all(|s| s.to.distance(at) < 2.2);
+    t.crossover_reset(at, 0x4000);
+    assert!(near(&t), "struck");
+    t.crossover_release(at, Vec3::X, 10000, true);
+    assert!(near(&t), "thrown down");
+}
+
+#[test]
 #[ignore = "requires converted TTT, T4 and VF4 packs; run with OK_CROSSOVER_ROOT"]
 fn t4_nina_sarah_on_a_raised_vf4_arena() {
     use crossfight_pak::rules::sparring::Sparring;
@@ -984,12 +997,11 @@ fn entrances_animate_before_clock_inputs_and_contacts() {
             let eye = if seat == 1 {
                 let f = &m.vf().unwrap().fight.f[0];
                 assert!(f.mot.name.contains("TOJYO"), "{vf}: {}", f.mot.name);
-                let info = m.vf().unwrap().setup.info(0, &f.mot.name).unwrap();
                 m.vf()
                     .unwrap()
                     .setup
                     .cameras
-                    .intro(m.vf().unwrap().setup.fighters[0].char_id, info.id, f.mot.f, m.vf().unwrap().setup.model_transform(0, f), f.mot.mirror)
+                    .intro(m.vf().unwrap().setup.fighters[0].char_id, 0, f.mot.f, m.vf().unwrap().setup.model_transform(0, f), f.mot.mirror, &m.vf().unwrap().setup.stage)
                     .expect("authored VF4 entrance camera")
                     .0
             } else if let Some(t) = m.t4() {
@@ -1573,15 +1585,13 @@ fn goh_ko_settles_without_flipping_his_grounded_body() {
     let mut previous: Option<(Vec3, Vec3)> = None;
     let mut grounded = 0;
     let mut falls = 0;
-    // (the fight begins 7 frames late: a fight of the two CPUs that Hwoarang wins a round of)
-    let mut late = 7;
     for _ in 0..6000 {
-        let pads = if m.phase == Phase::Fight && late > 0 {
-            late -= 1;
-            Default::default()
-        } else {
-            ai.step(&m)
-        };
+        // (Goh fights with little life, so that Hwoarang wins)
+        if m.phase == Phase::Fight {
+            let hp = &mut m.vf_mut().unwrap().fight.f[0].hp;
+            *hp = (*hp).min(20);
+        }
+        let pads = ai.step(&m);
         m.step(pads);
         let f = &m.vf().unwrap().fight.f[0];
         if m.phase == Phase::Ko && m.winner == Some(0) {
@@ -1788,7 +1798,8 @@ fn t4_jin_and_doa2_kasumi_fight_a_match_on_a_vf4_arena() {
     let (mut kos, mut acting, mut ko_down, mut ko_up, mut fell) = (0, 0, 0, 0, false);
     // her mouth's weights as each replay shows them (her voices' faces play back with her), the most in one
     let (mut replay_mouths, mut mouths_moved) = (std::collections::BTreeSet::new(), 0);
-    for _ in 0..20000 {
+    // (nine rounds, should they be level)
+    for _ in 0..30000 {
         let pads = ai.step(&m);
         m.t4_mut().unwrap().fight.cpu_control = m.phase == Phase::Fight;
         // (her frame reads Jin's head as the match saw it before this step)

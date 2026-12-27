@@ -59,6 +59,9 @@ fn fingerprint(root: &Path, lineup: &Lineup, game: &Match) -> Result<u64> {
             _ => {}
         }
     }
+    for r in &game.reactions {
+        key.push_str(&format!("|size={}", r.grown().unwrap_or(1.).to_bits()));
+    }
     for part in lineup.packs() {
         if part == crate::rules::Title::Sc2 {
             let mut fighters = Vec::new();

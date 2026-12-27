@@ -57,7 +57,7 @@ pub(super) struct Body {
     forms: [Vec<SkinnedModel>; 2],
     imported: Option<Imported>,
 }
-fn upload(r: &Renderer, m: &ModelData) -> Result<Vec<SkinnedModel>> {
+fn upload(r: &Renderer, m: &ModelData, size: f32) -> Result<Vec<SkinnedModel>> {
     // BR2 shares each wrist between two hand meshes. The converted
     // alternate group gets a separate palette slot to hide just one mesh.
     let joint = |j: u32| match j {
@@ -65,7 +65,7 @@ fn upload(r: &Renderer, m: &ModelData) -> Result<Vec<SkinnedModel>> {
         0x110 => m.joints.len() as u16 + 1,
         _ => (j & 255) as u16,
     };
-    let vertices: Vec<_> = m.vertices.iter().map(|v| SkinVertex { pos: v.pos, normal: v.normal, uv: v.uv, joints: v.joints.map(joint), weights: v.weights, look: [0.; 4] }).collect();
+    let vertices: Vec<_> = m.vertices.iter().map(|v| SkinVertex { pos: v.pos, normal: v.normal.map(|n| n / size), uv: v.uv, joints: v.joints.map(joint), weights: v.weights, look: [0.; 4] }).collect();
     let textures: Vec<_> = m.images.iter().map(|i| r.texture(i.width, i.height, &i.rgba)).collect();
     let white = r.texture(1, 1, &[255; 4]);
     let mut parts = Vec::new();
@@ -102,14 +102,16 @@ impl Body {
         let std::task::Poll::Ready(data) = std::future::Future::poll(load.as_mut(), &mut std::task::Context::from_waker(std::task::Waker::noop())) else { anyhow::bail!("match data is not mounted") };
         let data = data.map_err(|e| anyhow!(e))?;
         let models = &data.fighters[0].models;
-        let forms = [upload(r, &models[0])?, upload(r, &models[1])?];
+        let name = f["name"].as_str().unwrap_or(code).to_uppercase();
+        let size = crate::rules::size::of(game, &name, Some(crate::rules::retarget::psx(&models[0], game)));
+        let forms = [upload(r, &models[0], size)?, upload(r, &models[1], size)?];
         let imported = data.br1_res(0).map(|res| {
             let chr = br1_anm::CHARACTERS.iter().position(|c| *c == res.code).unwrap_or(0) as u8;
             Imported { rigs: models.each_ref().map(Rig::new), anchors: models.each_ref().map(attachment_anchors), chains: RefCell::new([0, 1].map(|k| Chains::new(res, k, chr))), chr }
         });
-        Ok((Self { forms, imported }, Guest::new(game, data)?, f["name"].as_str().unwrap_or(code).to_uppercase()))
+        Ok((Self { forms, imported }, Guest::new(game, data)?, name))
     }
-    pub fn draw(&self, r: &Renderer, g: &Guest, paired: Option<&[Mat4]>) -> Vec<&SkinnedModel> {
+    pub fn draw(&self, r: &Renderer, g: &Guest, paired: Option<&[Mat4]>, grow: Mat4) -> Vec<&SkinnedModel> {
         let form = g.form();
         let m = g.model();
         let face = &g.sim.fighters[0];
@@ -164,6 +166,8 @@ impl Body {
         for (i, bone) in bones.iter_mut().enumerate() {
             if i < 32 && hidden & (1 << i) != 0 {
                 *bone = Mat4::ZERO;
+            } else {
+                *bone = grow * *bone;
             }
         }
         self.forms[form].iter().inspect(|m| r.update_bones(m, &bones)).collect()

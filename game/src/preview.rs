@@ -25,9 +25,9 @@ impl Backdrop {
                 (Stage::Soul(Box::new(sc2::view::Preview::load(&dir, r, n, true)?)), Vec3::ZERO)
             }
             Title::Tobal2 => (Stage::Tekken(Box::new(super::tobal2::arena(r, &dir, id.name.parse()?)?)), Vec3::ZERO),
-            Title::Ttt | Title::T4 => {
+            Title::T3 | Title::Ttt | Title::T4 => {
                 let n = id.name.parse()?;
-                let scene = load::load_scene(r, &dir, n);
+                let scene = load::load_scene(r, id.title, &dir, n);
                 ensure!(!scene.sky.is_empty() || !scene.statics.is_empty(), "missing arena geometry");
                 let mut center = if id.title == Title::T4 { load::t4_spawn(&dir, n)?.map_or(Vec3::ZERO, |[a, b]| a.midpoint(b)) } else { Vec3::ZERO };
                 if let Some(floor) = &scene.floor {
@@ -104,7 +104,7 @@ impl Preview {
             Stage::Tekken(s) => {
                 stage_view(&mut cam, s, pair, false);
                 scene_lighting(&mut cam, s);
-                cam.cutaway = Some((pair, 0.35));
+                cam.cutaway = Some((pair.map(|p| p + Vec3::Y * 0.5), 0.35));
                 cam.cutaway_all = true;
                 // Resolve debris visibility and camera-facing scenery even on
                 // the first frame and when the user has turned off motion.
@@ -116,8 +116,8 @@ impl Preview {
                 (s.sky.iter().collect::<Vec<_>>(), s.statics.iter().collect::<Vec<_>>())
             }
             Stage::Doa(s) => {
-                s.camera(&mut cam, pair, scene.center + Vec3::Y * 0.95);
-                (vec![], s.meshes(r, &cam, ["", ""], None))
+                s.camera(&mut cam, pair, scene.center + Vec3::Y * 0.95, None);
+                (vec![], s.meshes(r, ["", ""]))
             }
             Stage::Virtua(s) => {
                 for _ in scene.ticks..ticks {

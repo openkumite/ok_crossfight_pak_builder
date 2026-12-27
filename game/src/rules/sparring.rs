@@ -215,7 +215,14 @@ pub struct Decisions {
     pub tag_inputs: u32,
 }
 
+/// Lying longer than this is a stance (Doctor B.'s), not a knockdown to wait out.
+const STANCE: u32 = 150;
+
 struct Driver {
+    /// How long each side has been lying: this fighter, then the other one.
+    lying: [u32; 2],
+    /// Struck, and not yet back in command of himself.
+    shaken: bool,
     pending: Option<(usize, u32)>,
     approach: Option<(usize, u32)>,
     wait: u32,
@@ -239,6 +246,8 @@ struct Driver {
 impl Driver {
     fn new(seed: u32) -> Self {
         Self {
+            lying: [0; 2],
+            shaken: false,
             pending: None,
             approach: None,
             wait: 0,
@@ -260,6 +269,14 @@ impl Driver {
         }
     }
 
+    /// Whether each side is down, not just fighting from the floor.
+    fn downed(&mut self, down: [bool; 2]) -> [bool; 2] {
+        for (n, d) in self.lying.iter_mut().zip(down) {
+            *n = if d { *n + 1 } else { 0 };
+        }
+        self.lying.map(|n| (1..=STANCE).contains(&n))
+    }
+
     fn random(&mut self, limit: u32) -> u32 {
         self.rng ^= self.rng << 13;
         self.rng ^= self.rng >> 17;
@@ -268,6 +285,8 @@ impl Driver {
     }
 
     fn reset(&mut self) {
+        self.lying = [0; 2];
+        self.shaken = false;
         self.pending = None;
         self.approach = None;
         self.wait = 0;
@@ -640,6 +659,7 @@ impl Sparring {
             let (me, other) = (&game.views[k], &game.views[1 - k]);
             let toward = (other.position - me.position).with_y(0.0);
             let right = toward.dot(game.screen_right) > 0.0;
+            let [me_down, other_down] = d.downed([me.down, other.down]);
             let seen = d.observe(Observation {
                 gap: toward.length(),
                 guarded: game.hits.iter().any(|h| h.attacker == k && h.blocked),
@@ -649,7 +669,7 @@ impl Sparring {
                 guarding: other.guard,
                 crouching: other.crouch,
                 airborne: other.air,
-                down: other.down,
+                down: other_down,
                 back: other.forward.dot(-toward) < 0.0,
                 blocked: game.hits.iter().any(|h| h.attacker == 1 - k && h.blocked),
                 hit: game.hits.iter().any(|h| h.attacker == k && !h.blocked),
@@ -663,17 +683,19 @@ impl Sparring {
             d.guard = d.guard.saturating_sub(1);
             d.punish = d.punish.saturating_sub(1);
             let struck = game.hits.iter().any(|h| h.attacker == 1 - k);
-            let stunned = match controller {
-                Fighter::Tekken(_, t) => t.fight.fighters[0].stun_timer > 0,
-                Fighter::Tekken4(t) => t.fight.p[0].struck_now(),
-                Fighter::Soul(b) => !b.free(),
-                Fighter::Tobal(b) => !b.free(),
-                Fighter::Psx(b) => b.sim.fighters[0].o_c2 > 0,
-                Fighter::BloodyRoar(b) => b.stunned(),
-                Fighter::Doa(x, _) => (8..=0xD).contains(&x.f.sides[0].state),
-                Fighter::Virtua(v) => matches!(v.fight.f[0].state, State::Hitstun | State::Blockstun | State::Rising),
-            };
-            if me.down || (me.air && !me.attacking) || struck || stunned {
+            let stunned = game.reactions[k].active()
+                || match controller {
+                    Fighter::Tekken(_, t) => t.fight.fighters[0].stun_timer > 0,
+                    Fighter::Tekken4(t) => t.fight.p[0].struck_now(),
+                    Fighter::Soul(b) => !b.free(),
+                    Fighter::Tobal(b) => !b.free(),
+                    Fighter::Psx(b) => b.sim.fighters[0].o_c2 > 0,
+                    Fighter::BloodyRoar(b) => b.stunned(),
+                    Fighter::Doa(x, _) => (8..=0xD).contains(&x.f.sides[0].state),
+                    Fighter::Virtua(v) => matches!(v.fight.f[0].state, State::Hitstun | State::Blockstun | State::Rising),
+                };
+            d.shaken |= struck && !me.guard;
+            if me_down || (me.air && !me.attacking) || struck || stunned {
                 d.was_ready = false;
                 d.pending = None;
                 d.approach = None;
@@ -682,7 +704,7 @@ impl Sparring {
                     d.confirm = 0;
                     d.pressure = 0;
                 }
-                if me.down {
+                if me_down {
                     if tekken {
                         out[k] = pads(8, 0, right).0;
                     } else {
@@ -737,17 +759,24 @@ impl Sparring {
                 d.stats.guards += 1;
                 d.hold = controller.title() == Title::Doa2 && d.random(100) < 45;
             }
+            // Whoever hit him moves first: striking back at once only loses that race again and again.
+            if ready && std::mem::take(&mut d.shaken) && !yoshi && d.random(100) < 60 {
+                (d.pending, d.approach) = (None, None);
+                d.guard = 36 + d.random(28);
+                d.guard_low = d.random(100) < 25;
+                d.stats.guards += 1;
+            }
             d.was_ready = ready;
             if d.guard > 0 && seen.low {
                 d.guard_low = true;
             }
             // VF4's converted forward-tap sequence selects VFX_TA_DTURN when
             // back-facing. Guard alone intentionally preserves a rear stance.
-            let turn = ready && me.forward.dot(toward.normalize_or_zero()) < 0.25;
+            let turn = ready && !me.down && me.forward.dot(toward.normalize_or_zero()) < 0.25;
             let retreat_to = me.position - toward.normalize_or_zero() * 0.7;
             let retreat_safe = game.vf().and_then(|v| v.setup.stage.ring).is_none_or(|[x0, x1, z0, z1]| retreat_to.x > x0 && retreat_to.x < x1 && retreat_to.z > z0 && retreat_to.z < z1)
                 && game.walls.as_ref().is_none_or(|walls| !walls.blocked(retreat_to * 1000.0))
-                && game.cage_position(retreat_to).distance_squared(retreat_to) < 1e-8;
+                && game.floor_position(retreat_to, 0.35).distance_squared(retreat_to) < 1e-8;
             let chain = if let Fighter::Tekken(Title::Ttt, t) = controller
                 && yoshi
                 && !ready
@@ -836,7 +865,9 @@ impl Sparring {
                 if let Some((index, age)) = d.approach {
                     d.approach = Some((index, age + 1));
                     let t = &profiles[k][index];
-                    if seen.gap > t.distance(!tekken, styles[k]) {
+                    // Two giants' bodies meet before they are as near as that.
+                    let met = age > 12 && closing.abs() < 0.02 && seen.gap < 2.6;
+                    if seen.gap > t.distance(!tekken, styles[k]) && !met {
                         if tekken {
                             // A single release between forward taps starts the native dash.
                             let dash = yoshi && age == 2 && seen.gap > 1.85 && !seen.attacking;
@@ -982,5 +1013,14 @@ mod tests {
             let seen = Observation { gap: 0.8 + (frame % 7) as f32 * 0.1, guarding: frame % 3 == 0, airborne: frame % 11 == 0, ..Default::default() };
             assert_eq!(a.choose(HWOARANG, seen, false, Style::Kicker), b.choose(HWOARANG, seen, false, Style::Kicker));
         }
+    }
+
+    #[test]
+    fn a_fighter_who_never_stands_up_is_fought_as_he_lies() {
+        let mut d = Driver::new(1);
+        assert!((0..STANCE).all(|_| d.downed([false, true]) == [false, true]));
+        assert_eq!(d.downed([false, true]), [false, false]);
+        d.downed([false, false]);
+        assert_eq!(d.downed([true, true]), [true, true]);
     }
 }

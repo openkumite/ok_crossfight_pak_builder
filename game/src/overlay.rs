@@ -2,7 +2,7 @@
 use super::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Rect};
 pub(super) enum Overlay {
-    Classic(Box<(hud::Bars, art::Art, hud::HudInfo)>),
+    Classic(Box<(hud::Bars, art::Art)>),
     Standard(Option<hud::beast::Gauge>),
 }
 
@@ -15,7 +15,7 @@ impl Overlay {
             Self::Standard(_) => "openkumite",
         }
     }
-    pub fn load(ctx: &egui::Context, root: &Path, args: &[String], names: &[String; 2], beast: bool) -> Result<(Self, Option<tekken::sound::SoundData>)> {
+    pub fn load(ctx: &egui::Context, root: &Path, args: &[String], names: &[String], beast: bool) -> Result<(Self, Option<tekken::sound::SoundData>)> {
         // A missing or incomplete optional presentation pack must not prevent
         // a match between fighters from other games.
         let bars = hud::beast::Gauge::load(ctx, &root.join("packs/br3"));
@@ -38,31 +38,37 @@ impl Overlay {
                 .find_map(|p| classic(&p).ok())
         };
         let Some((art, mut data, announcer)) = media else { return Ok((Self::Standard(gauge), None)) };
-        let info = hud::HudInfo { models: [usize::MAX - 1, usize::MAX], names: names.clone(), humans: [true, true], ..Default::default() };
-        for (model, name) in info.models.into_iter().zip(names) {
-            data.extra_names.insert(model, name.clone());
+        for (seat, name) in names.iter().enumerate() {
+            data.extra_names.insert(hud::plate(seat), name.clone());
         }
         let mut hud = hud::Hud::new(data);
-        hud.reset(&info);
-        let hud = hud::Bars { hud, beast: gauge };
-        Ok((Self::Classic(Box::new((hud, art, info))), Some(announcer)))
+        hud.reset(&hud::HudInfo { humans: [true, true], ..Default::default() });
+        let hud = hud::Bars { wins_at_start: Default::default(), hud, beast: gauge };
+        Ok((Self::Classic(Box::new((hud, art))), Some(announcer)))
     }
-    pub fn step(&mut self, g: &Match) {
+    pub fn step(&mut self, g: &hud::Board) {
         match self {
             Self::Classic(c) => c.0.step(g),
             Self::Standard(Some(gauge)) => gauge.step(g),
             Self::Standard(None) => {}
         }
     }
-    pub fn draw(&self, ctx: &egui::Context, g: &Match, names: &[String; 2], paused: bool) {
-        if matches!(g.phase, CrossPhase::Fight | CrossPhase::Ready | CrossPhase::Ko) {
+    pub fn draw(&self, ctx: &egui::Context, board: &hud::Board, paused: bool) {
+        let g = board.game;
+        if matches!(board.phase(), CrossPhase::Fight | CrossPhase::Ready | CrossPhase::Ko) {
             let area = hud::play_area(ctx);
             let scale = (area.width() / 640.).min(area.height() / 360.);
             let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("psx_gauge")));
-            for (i, fighter) in g.fighters.iter().enumerate() {
-                let Fighter::Psx(b) = fighter else { continue };
+            for seat in 0..board.count() {
+                let Fighter::Psx(b) = board.fighter(seat) else { continue };
+                let i = seat % 2;
                 let sign = if i == 0 { 1. } else { -1. };
-                let y = if hud::touch_controls() { area.top() + 91. * scale } else { area.bottom() - 32. * scale };
+                let y = if hud::touch_controls() {
+                    // (under all the rows of life bars)
+                    area.top() + (91. + 44. * (board.count().div_ceil(2) - 1) as f32 + 24. * (seat / 2) as f32) * scale
+                } else {
+                    area.bottom() - (32. + hud::beast::GAUGE_ROW * board.gauges_under(seat) as f32) * scale
+                };
                 let edge = pos2(if i == 0 { area.left() } else { area.right() } + sign * 32. * scale, y);
                 let rect = |part: f32| Rect::from_two_pos(edge, edge + vec2(sign * 146. * part, 8.) * scale);
                 p.rect_filled(rect(1.).expand(scale), 1., Color32::from_black_alpha(210));
@@ -81,7 +87,7 @@ impl Overlay {
             }
         }
         let gauge = match self {
-            Self::Classic(c) => return c.0.draw(ctx, &c.1, g, &c.2, paused),
+            Self::Classic(c) => return c.0.draw(ctx, &c.1, board, paused),
             Self::Standard(gauge) => gauge,
         };
         let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("cross_hud")));
@@ -95,38 +101,43 @@ impl Overlay {
             p.text(at + vec2(scale, scale), align, text, font.clone(), Color32::BLACK);
             p.text(at, align, text, font, white);
         };
-        if !matches!(g.phase, CrossPhase::Intro | CrossPhase::Result | CrossPhase::Over | CrossPhase::Replay) {
+        let phase = board.phase();
+        if !matches!(phase, CrossPhase::Intro | CrossPhase::Result | CrossPhase::Over | CrossPhase::Replay) {
             if let Some(gauge) = gauge {
-                gauge.draw(&p, g, names);
+                gauge.draw(&p, board);
             } else {
-                for (i, name) in names.iter().enumerate() {
+                for (seat, name) in board.names.iter().enumerate() {
+                    let i = seat % 2;
                     let sign = if i == 0 { -1. } else { 1. };
-                    let edge = pos2(mid + sign * 30. * scale, y);
+                    let edge = pos2(mid + sign * 30. * scale, y + 38. * scale * (seat / 2) as f32);
                     let width = (area.width() * 0.5 - 56. * scale).max(0.);
                     let rect = |t: f32| Rect::from_two_pos(edge, edge + vec2(width * t * sign, 13. * scale));
                     p.rect_filled(rect(1.), 2., Color32::from_black_alpha(210));
-                    let hp = g.views[i].health.clamp(0, 10000) as f32 / 10000.;
+                    let hp = board.health(seat) as f32 / 10000.;
                     p.rect_filled(rect(hp).shrink(scale), 1., if hp < 0.25 { Color32::from_rgb(255, 80, 62) } else { Color32::from_rgb(39, 215, 173) });
                     label(edge + vec2(sign * width, 16. * scale), if i == 0 { Align2::LEFT_TOP } else { Align2::RIGHT_TOP }, name, 13.);
+                    let Some(wins) = board.wins(seat) else { continue };
                     for w in 0..g.rounds {
                         let pos = edge + vec2(sign * (5. + 11. * w as f32), 22.) * scale;
-                        p.circle_filled(pos, 3.8 * scale, if w < g.wins[i] { Color32::GOLD } else { Color32::from_black_alpha(170) });
+                        p.circle_filled(pos, 3.8 * scale, if w < wins { Color32::GOLD } else { Color32::from_black_alpha(170) });
                     }
                 }
-                label(pos2(mid, y + 6. * scale), Align2::CENTER_CENTER, &g.clock.div_ceil(60).to_string(), 24.);
+                if g.training.is_none() {
+                    label(pos2(mid, y + 6. * scale), Align2::CENTER_CENTER, &g.clock.div_ceil(60).to_string(), 24.);
+                }
             }
         }
         let call = if paused {
             "PAUSE".into()
         } else {
-            match g.phase {
+            match phase {
                 CrossPhase::Ready => "READY".into(),
                 CrossPhase::Fight if g.phase_frame < 25 => "FIGHT".into(),
                 CrossPhase::Ko if g.clock == 0 => "TIME UP".into(),
                 CrossPhase::Ko if g.ring_out.is_some() => "RING OUT".into(),
                 CrossPhase::Ko => "K.O.".into(),
                 CrossPhase::Replay => "REPLAY".into(),
-                CrossPhase::Result | CrossPhase::Over => g.winner.map_or_else(|| "DRAW".into(), |i| format!("{} WINS", names[i])),
+                CrossPhase::Result | CrossPhase::Over => board.winner().map_or_else(|| "DRAW".into(), |name| format!("{name} WINS")),
                 _ => String::new(),
             }
         };

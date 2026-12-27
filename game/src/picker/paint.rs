@@ -432,6 +432,9 @@ impl Menu {
             for n in 2..=4 {
                 c.button(grid(counts, n - 2, 3, 1), &format!("{n}P"), 0, Op::Count(n), if self.count() == n { GOLD } else { PANEL })
             }
+            if self.count() == 2 && !thin {
+                c.button(rect(r, 0.68, 0.22, 0.10, 0.56), "TRAINING", 0, Op::Training, if self.picker.training { GOLD } else { PANEL })
+            }
             if self.count() == 4 && !thin {
                 c.button(rect(r, 0.68, 0.22, 0.10, 0.56), if self.picker.teams { "2 VS 2" } else { "FREE FOR ALL" }, 0, Op::Teams, PANEL)
             }
@@ -457,7 +460,7 @@ impl Menu {
                 },
                 tag,
             ),
-            Phase::Arena => ("LB  RB   Game      LT  RT   Page      Y   Random", "A    FIGHT  >"),
+            Phase::Arena => ("LB  RB   Game      LT  RT   Page      Y   Random", if self.count() == 2 && self.picker.training { "A    TRAIN  >" } else { "A    FIGHT  >" }),
         };
         if self.picker.phase == Phase::Fighters {
             c.text(rect(r, 0.036, 0., 0.66, 1.), text, DIM, -16. * c.unit, Align2::LEFT_CENTER);

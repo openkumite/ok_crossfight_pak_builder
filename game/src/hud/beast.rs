@@ -1,7 +1,8 @@
 //! Cross-fight bars from BR3's GAGE.TI. Only the presentation is local.
 //! Health, round wins, time and Beast energy all come from the match.
 use crate::rules::br3::{Fighter, FULL, READY};
-use crate::rules::{Match, Phase};
+use crate::rules::party::MAX;
+use crate::rules::Phase;
 use anyhow::{ensure, Context, Result};
 use egui::{pos2, vec2, Color32, Painter, Rect, TextureHandle};
 use std::path::Path;
@@ -39,8 +40,12 @@ impl Life {
 pub struct Gauge {
     sheet: TextureHandle,
     letters: Option<TextureHandle>,
-    life: [Life; 2],
+    life: [Life; MAX],
 }
+
+/// From a side's bar to its partner's, and from a Beast gauge to the one above it.
+const ROW: f32 = 44.;
+pub const GAUGE_ROW: f32 = 46.;
 
 fn texture(ctx: &egui::Context, path: &Path, size: [usize; 2]) -> Result<TextureHandle> {
     let bytes = kumite_fs::read(path).with_context(|| format!("missing BR3 HUD artwork {}", path.display()))?;
@@ -64,12 +69,12 @@ impl Gauge {
         let dir = root.join("game/image00/ISSHIKI");
         let sheet = texture(ctx, &dir.join("GAGE.TI"), [256, 256])?;
         let letters = texture(ctx, &dir.join("CMN.TI"), [384, 256]).ok();
-        Ok(Self { sheet, letters, life: [Life::default(); 2] })
+        Ok(Self { sheet, letters, life: Default::default() })
     }
 
-    pub fn step(&mut self, game: &Match) {
-        for (bar, view) in self.life.iter_mut().zip(&game.views) {
-            bar.step(view.health, game.phase == Phase::Ready);
+    pub fn step(&mut self, board: &super::Board) {
+        for (i, bar) in self.life.iter_mut().enumerate().take(board.count()) {
+            bar.step(board.health(i), board.game.phase == Phase::Ready);
         }
     }
 
@@ -92,7 +97,8 @@ impl Gauge {
         }
     }
 
-    pub fn draw(&self, p: &Painter, game: &Match, names: &[String; 2]) {
+    pub fn draw(&self, p: &Painter, board: &super::Board) {
+        let game = board.game;
         let area = super::play_area(p.ctx());
         let p = p.with_clip_rect(area);
         let scale = (area.width() / 640.).min(area.height() / 360.);
@@ -102,42 +108,46 @@ impl Gauge {
             let uv = Rect::from_min_max(pos2(u / 256., v / 256.), pos2((u + du) / 256., (v + dv) / 256.));
             p.image(self.sheet.id(), dst, uv, color);
         };
-        for (i, name) in names.iter().enumerate() {
+        for (seat, name) in board.names.iter().enumerate() {
+            let (i, down) = (seat % 2, ROW * (seat / 2) as f32);
             // Mirror the frame and the cropped texture together. The end
             // facing the timer stays fixed as damage eats into the outside.
-            let side = |x: f32, y, w: f32, h, u: f32, v, color| {
+            let side = |x: f32, y: f32, w: f32, h, u: f32, v, color| {
                 if i == 0 {
-                    sprite(x, y, w, h, [u, v, w, h], color);
+                    sprite(x, y + down, w, h, [u, v, w, h], color);
                 } else {
-                    sprite(640. - x - w, y, w, h, [u + w, v, -w, h], color);
+                    sprite(640. - x - w, y + down, w, h, [u + w, v, -w, h], color);
                 }
             };
             side(16., 22., 256., 32., 0., 0., Color32::WHITE);
-            let life = self.life[i];
+            let life = self.life[seat];
             for (value, tint) in [(life.trail, Color32::from_rgb(255, 53, 32)), (life.current as f32, Color32::from_rgb(255, 241, 78))] {
                 let width = (242. * value / 10000.).floor();
                 if width > 0. {
                     side(265. - width, 26., width, 13., 249. - width, 86., tint);
                 }
             }
-            self.name(&p, origin + vec2(if i == 0 { 64. } else { 576. }, 44.) * scale, scale, name);
+            self.name(&p, origin + vec2(if i == 0 { 64. } else { 576. }, 44. + down) * scale, scale, name);
+            let Some(wins) = board.wins(seat) else { continue };
             for mark in 0..game.rounds {
                 let dx = 54. + 16. * mark as f32;
-                let u = if mark < game.wins[i] { 192. } else { 160. };
-                sprite(312. + if i == 0 { -dx } else { dx }, 48., 16., 16., [u, 32., 32., 32.], Color32::WHITE);
+                let u = if mark < wins { 192. } else { 160. };
+                sprite(312. + if i == 0 { -dx } else { dx }, 48. + down, 16., 16., [u, 32., 32., 32.], Color32::WHITE);
             }
         }
         sprite(272., 12., 96., 48., [160., 208., 96., 48.], Color32::WHITE);
         let seconds = game.clock.div_ceil(60).min(99);
-        for (x, digit) in [(288., seconds / 10), (320., seconds % 10)] {
+        for (x, digit) in [(288., seconds / 10), (320., seconds % 10)].into_iter().filter(|_| game.training.is_none()) {
             sprite(x, 20., 32., 32., [(digit % 8) as f32 * 32., 120. + (digit / 8) as f32 * 32., 32., 32.], Color32::WHITE);
         }
-        if let Some((seat, fighter)) = game.beast() {
-            self.energy(&p, fighter, seat);
+        for seat in 0..board.count() {
+            if let crate::rules::Fighter::BloodyRoar(fighter) = board.fighter(seat) {
+                self.energy(&p, fighter, seat, board);
+            }
         }
     }
 
-    fn energy(&self, painter: &Painter, fighter: &Fighter, seat: usize) {
+    fn energy(&self, painter: &Painter, fighter: &Fighter, seat: usize, board: &super::Board) {
         // 0x146ae8 hides the strip at the Hyper burst and leaves it
         // hidden when the fighter returns with the spent gauge.
         if fighter.spent() || (fighter.hyper() && fighter.gauge_beast()) {
@@ -147,17 +157,25 @@ impl Gauge {
         let area = painter.clip_rect();
         // Keep the original proportions on both 4:3 and wide screens.
         let scale = (area.width() / 640.).min(area.height() / 360.);
-        // Cross-fight has at most one Beast strip. Leave the two lower
+        // A duel has at most one Beast strip. Leave the two lower
         // corners for the touch pad and the last line for connection status.
         let touch = super::touch_controls();
         let scale = if touch { scale * 0.83 } else { scale };
         let origin = if touch {
-            area.center_bottom() + vec2(-55., -62.) * scale
-        } else if seat == 0 {
+            // (a group's sides stand beside each other)
+            let aside = if board.party.is_none() {
+                0.
+            } else if seat.is_multiple_of(2) {
+                -105.
+            } else {
+                105.
+            };
+            area.center_bottom() + vec2(aside - 55., -62.) * scale
+        } else if seat.is_multiple_of(2) {
             area.left_bottom() + vec2(60., -38.) * scale
         } else {
             area.right_bottom() - vec2(196., 38.) * scale
-        };
+        } - vec2(0., GAUGE_ROW * board.gauges_under(seat) as f32) * scale;
         let sprite = |x, y, [u, v, w, h]: [f32; 4], flip, color| {
             let dst = Rect::from_min_size(origin + vec2(x, y) * scale, vec2(w, h) * scale);
             let (left, right) = if flip { (u + w, u) } else { (u, u + w) };

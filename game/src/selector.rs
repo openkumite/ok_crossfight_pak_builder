@@ -61,12 +61,14 @@ pub(crate) fn menu(root: &Path) -> Menu {
                         add(&c.name, (1..=c.costumes.len()).map(|n| format!("{id}:{}:{n}", c.id)).collect());
                     }
                 }
-                if title == Title::Ttt {
-                    let index = read(&dir.join("stages/index.json"));
-                    for s in index.as_array().into_iter().flatten() {
-                        if let (Some(n), Some(name)) = (s["id"].as_u64(), s["name"].as_str()) {
-                            stages.push((format!("TAG · {name}"), format!("ttt:{n}")));
-                        }
+                let index = read(&dir.join("stages/index.json"));
+                for s in index.as_array().into_iter().flatten() {
+                    // (Tekken 3's without a backdrop: Tekken Force's streets, no arenas)
+                    if title == Title::T3 && s["backdrop"] != true {
+                        continue;
+                    }
+                    if let (Some(n), Some(name)) = (s["id"].as_u64(), s["name"].as_str()) {
+                        stages.push((format!("{} · {name}", if title == Title::T3 { "T3" } else { "TAG" }), format!("{id}:{n}")));
                     }
                 }
             }
@@ -111,11 +113,7 @@ pub(crate) fn menu(root: &Path) -> Menu {
                         .collect();
                     add(display, choices);
                 }
-                for (n, name) in [(44, "NIGHT RIG"), (38, "SUNSET RIG"), (36, "CAGE")] {
-                    if kumite_fs::exists(&dir.join(format!("models/stage/stage{n}.glb"))) && (n == 36 || cage::night_rig_available(&dir)) {
-                        stages.push((format!("DOA2 · {name}"), format!("doa2:stage{n}")));
-                    }
-                }
+                stages.extend(cage::offered(&dir).into_iter().map(|n| (format!("DOA2 · {}", cage::name(n)), format!("doa2:stage{n:02}"))));
             }
             Title::Br3 => {
                 for f in manifest["fighters"].as_array().into_iter().flatten() {
@@ -159,7 +157,7 @@ fn crossover_picker_installed_packs() {
     }
     println!("{} arenas", menu.stages.len());
     assert_eq!(menu.games.len(), crate::rules::registry::titles().count());
-    for game in [Title::T4, Title::Ttt, Title::Vf4, Title::Doa2, Title::Tobal2, Title::Sc2] {
+    for game in [Title::T4, Title::T3, Title::Ttt, Title::Vf4, Title::Doa2, Title::Tobal2, Title::Sc2] {
         assert!(menu.stages.iter().any(|s| Choice::parse(&s.1).unwrap().title == game), "{game:?}");
     }
 }

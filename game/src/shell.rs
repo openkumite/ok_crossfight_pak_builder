@@ -233,6 +233,20 @@ impl Crossfight {
         match code {
             KeyCode::Escape | KeyCode::BrowserBack => self.leave(None),
             KeyCode::Space => r.pause(!r.paused),
+            _ if r.paused && r.game.training.is_some() => {
+                use kumite_settings::Key;
+                let key = match code {
+                    KeyCode::KeyW | KeyCode::ArrowUp => Key::Up,
+                    KeyCode::KeyS | KeyCode::ArrowDown => Key::Down,
+                    KeyCode::KeyA | KeyCode::ArrowLeft => Key::Left,
+                    KeyCode::KeyD | KeyCode::ArrowRight => Key::Right,
+                    KeyCode::Enter | KeyCode::NumpadEnter => Key::Button(0),
+                    _ => return,
+                };
+                if r.training_key(key) {
+                    self.leave(None);
+                }
+            }
             KeyCode::Enter | KeyCode::NumpadEnter => {
                 r.request_skip();
             }
@@ -245,6 +259,16 @@ impl Crossfight {
         use kumite_settings::Key;
         for (_, _, key) in self.pads.poll() {
             let Some(r) = &mut self.run else { return Ok(()) };
+            if r.paused
+                && r.game.training.is_some()
+                && let Some(key) = key.filter(|k| !matches!(k, Key::Start | Key::Back))
+            {
+                if r.training_key(key) {
+                    self.leave(None);
+                    return Ok(());
+                }
+                continue;
+            }
             match key {
                 Some(Key::Back) => {
                     self.leave(None);

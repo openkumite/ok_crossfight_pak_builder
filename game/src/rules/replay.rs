@@ -75,6 +75,8 @@ pub(super) struct ReplayFrame {
     axis: Vec3,
     air_and_down: [(bool, bool); 2],
     fences: Option<[bool; 24]>,
+    floors: Option<doa2::action::floors::Floors>,
+    unseen: u8,
     pose_override: [Option<Vec<glam::Mat4>>; 2],
     camera: Option<ActionCamera>,
     fight_camera: Option<ActionCamera>,
@@ -100,6 +102,8 @@ impl Match {
             axis: self.state.screen_right,
             air_and_down: self.state.views.each_ref().map(|v| (v.air, v.down)),
             fences: self.fences(),
+            floors: self.state.floors.clone(),
+            unseen: self.state.unseen,
             pose_override: self.state.pose_override.clone(),
             camera: self.state.action_camera,
             fight_camera: self.state.fight_camera,
@@ -108,7 +112,9 @@ impl Match {
     pub(super) fn display_frame(&mut self, index: usize) {
         self.restore_fences(self.state.replay[index].fences);
         let (a, b) = (&self.state.replay[index], &self.state.replay[index + 1]);
-        let half = self.state.phase_frame % 2 == 1;
+        // (not halfway between two floors)
+        let one = a.floors.as_ref().map(|f| f.stage()) == b.floors.as_ref().map(|f| f.stage()) && a.positions.iter().zip(&b.positions).all(|(a, b)| a.distance_squared(*b) < 4.);
+        let half = self.state.phase_frame % 2 == 1 && one;
         for i in 0..2 {
             let position = if half { a.positions[i].midpoint(b.positions[i]) } else { a.positions[i] };
             self.state.views[i].position = position;
@@ -119,10 +125,16 @@ impl Match {
         self.state.action_camera = a.camera;
         self.state.fight_camera = a.fight_camera;
         self.state.screen_right = a.axis;
+        self.state.floors.clone_from(&a.floors);
+        self.state.unseen = a.unseen;
     }
     pub(super) fn finish_replay(&mut self) {
         let fences = self.state.after_fences.take();
         self.restore_fences(fences);
+        self.state.unseen = 0;
+        if let Some(floors) = self.state.after_floors.take() {
+            self.state.floors = Some(floors);
+        }
         if let Some(last) = self.state.after_replay.take() {
             for (f, s) in self.fighters.iter_mut().zip(last) {
                 if let Fighter::Tekken(_, g) = f {
