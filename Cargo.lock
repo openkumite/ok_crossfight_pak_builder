@@ -2244,7 +2244,7 @@ dependencies = [
 [[package]]
 name = "kumite_assets"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#e3c044acbb500c925745d929474ea91cc55b87a7"
+source = "git+https://github.com/openkumite/openkumite?branch=main#e5502b7e8f6e0d5658d585f263a12271fbabda15"
 dependencies = [
  "bytemuck",
  "glam",
@@ -2275,7 +2275,7 @@ dependencies = [
 [[package]]
 name = "kumite_fs"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#e3c044acbb500c925745d929474ea91cc55b87a7"
+source = "git+https://github.com/openkumite/openkumite?branch=main#e5502b7e8f6e0d5658d585f263a12271fbabda15"
 dependencies = [
  "wasm-bindgen",
  "web-sys",
@@ -2284,7 +2284,7 @@ dependencies = [
 [[package]]
 name = "kumite_net"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#e3c044acbb500c925745d929474ea91cc55b87a7"
+source = "git+https://github.com/openkumite/openkumite?branch=main#e5502b7e8f6e0d5658d585f263a12271fbabda15"
 dependencies = [
  "anyhow",
  "async-compat",
@@ -2306,7 +2306,7 @@ dependencies = [
 [[package]]
 name = "kumite_pak"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#e3c044acbb500c925745d929474ea91cc55b87a7"
+source = "git+https://github.com/openkumite/openkumite?branch=main#e5502b7e8f6e0d5658d585f263a12271fbabda15"
 dependencies = [
  "anyhow",
  "serde",
@@ -2317,7 +2317,7 @@ dependencies = [
 [[package]]
 name = "kumite_sdk"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#e3c044acbb500c925745d929474ea91cc55b87a7"
+source = "git+https://github.com/openkumite/openkumite?branch=main#e5502b7e8f6e0d5658d585f263a12271fbabda15"
 dependencies = [
  "bytemuck",
  "ecolor",
@@ -2345,7 +2345,7 @@ dependencies = [
 [[package]]
 name = "kumite_view"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#e3c044acbb500c925745d929474ea91cc55b87a7"
+source = "git+https://github.com/openkumite/openkumite?branch=main#e5502b7e8f6e0d5658d585f263a12271fbabda15"
 dependencies = [
  "bytemuck",
  "glam",
@@ -3060,7 +3060,7 @@ dependencies = [
 [[package]]
 name = "ok_soulcalibur2_pak_builder"
 version = "0.1.3"
-source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#139a5246e128685c5f48215dea261bb25433eddd"
+source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#39fdd56e33e6848f5edc3275324d25329838193d"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -4282,7 +4282,7 @@ dependencies = [
 [[package]]
 name = "soulcalibur2_pak"
 version = "0.1.3"
-source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#139a5246e128685c5f48215dea261bb25433eddd"
+source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#39fdd56e33e6848f5edc3275324d25329838193d"
 dependencies = [
  "anyhow",
  "bytemuck",
