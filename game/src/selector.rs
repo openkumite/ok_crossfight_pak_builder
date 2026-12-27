@@ -116,6 +116,7 @@ pub(crate) fn menu(root: &Path) -> Menu {
                 stages.extend(cage::offered(&dir).into_iter().map(|n| (format!("DOA2 · {}", cage::name(n)), format!("doa2:stage{n:02}"))));
             }
             Title::Br3 => {
+                stages.extend(beast_arena::offered(&dir, title).into_iter().map(|(c, n)| (format!("BR3 · {n}"), format!("br3:{c}"))));
                 for f in manifest["fighters"].as_array().into_iter().flatten() {
                     if let Some(code) = f["code"].as_str() {
                         add(f["name"].as_str().unwrap_or(code), (1..=3).map(|n| format!("br3:{code}:{n}")).collect());
@@ -126,6 +127,7 @@ pub(crate) fn menu(root: &Path) -> Menu {
                 if !kumite_fs::exists(&assets(root, Title::Br2).join("engine/tables.okt")) {
                     continue;
                 }
+                stages.extend(beast_arena::offered(&dir, title).into_iter().map(|(c, n)| (format!("{} · {n}", id.to_uppercase()), format!("{id}:{c}"))));
                 let list = if title == Title::Br1 { "fighters" } else { "characters" };
                 for f in manifest[list].as_array().into_iter().flatten() {
                     if let Some(code) = f["code"].as_str() {
@@ -157,7 +159,7 @@ fn crossover_picker_installed_packs() {
     }
     println!("{} arenas", menu.stages.len());
     assert_eq!(menu.games.len(), crate::rules::registry::titles().count());
-    for game in [Title::T4, Title::T3, Title::Ttt, Title::Vf4, Title::Doa2, Title::Tobal2, Title::Sc2] {
+    for game in crate::rules::registry::titles() {
         assert!(menu.stages.iter().any(|s| Choice::parse(&s.1).unwrap().title == game), "{game:?}");
     }
 }

@@ -7,6 +7,7 @@ enum Stage {
     Tekken(Box<Scene>),
     Virtua(Box<vf4front::Arena>),
     Doa(Box<cage::Arena>),
+    Beast(Box<beast_arena::Arena>),
 }
 struct Backdrop {
     stage: Stage,
@@ -45,7 +46,7 @@ impl Backdrop {
                 let floor = arena.preview_floor();
                 (Stage::Doa(arena), Vec3::Y * floor)
             }
-            _ => bail!("unsupported preview"),
+            Title::Br1 | Title::Br2 | Title::Br3 => (Stage::Beast(Box::new(beast_arena::Arena::load(r, root, id.title, &id.name)?.0)), Vec3::ZERO),
         };
         Ok(Self { stage, center, ticks: 0 })
     }
@@ -118,6 +119,11 @@ impl Preview {
             Stage::Doa(s) => {
                 s.camera(&mut cam, pair, scene.center + Vec3::Y * 0.95, None);
                 (vec![], s.meshes(r, ["", ""]))
+            }
+            Stage::Beast(s) => {
+                s.camera(&mut cam);
+                s.update(r, &cam, ticks, None, [false; 4]);
+                (s.sky(), s.meshes())
             }
             Stage::Virtua(s) => {
                 for _ in scene.ticks..ticks {

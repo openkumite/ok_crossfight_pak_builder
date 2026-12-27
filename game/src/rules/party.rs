@@ -159,6 +159,14 @@ impl Party {
             self.view(game, i).health.clamp(0, 10000)
         }
     }
+    /// Who is thrown into a wall this frame, and where.
+    pub fn walled(&self, game: &Match) -> Vec<(usize, Vec3)> {
+        let hit = |&i: &usize| {
+            let (f, r) = self.seat(game, i);
+            r.walled(f)
+        };
+        (0..self.count()).filter(hit).map(|i| (i, self.view(game, i).position)).collect()
+    }
     pub fn restart(&mut self, game: &mut Match) {
         self.wins = [0; MAX];
         self.reset(game)
@@ -295,9 +303,15 @@ impl Party {
                 continue;
             }
             self.out[i] |= game.off_ring(&self.seen(game, i), before[i], old + delta[i]);
-            let (p, _) = game.bound_position(before[i], old + delta[i]);
+            let to = old + delta[i];
+            if self.wins.iter().any(|&w| w >= game.rounds) && self.winner != Some(self.rules.side(i)) {
+                let seen = self.seen(game, i);
+                game.break_wall(i, &seen, before[i], to, Some(self));
+            }
+            game.step_ring(i, to);
+            let (p, _) = game.bound_position(before[i], to);
             let floor = game.ground_height(p, i);
-            let terrain = game.floors.is_some();
+            let terrain = game.floors.is_some() || game.ring.is_some();
             let (f, r) = self.seat_mut(game, i);
             r.shift(f, p - old);
             r.floor(f, floor, terrain);

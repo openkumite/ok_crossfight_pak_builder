@@ -218,8 +218,12 @@ The gauge at each player's lower corner marks the transformation threshold at ha
 The controllers run their own input, CPU, forms, animation and hit spheres. The match
 handles displacement, collisions, health, ring-outs and replay. Incoming strikes
 map into native hit reactions. Use punch and kick together (`p+k`) at close range for
-a standing throw. Dedicated PS1 arenas and the original PS1 sound banks are
-outside this mode.
+a standing throw. The original PS1 voice and move banks are outside this mode.
+
+The arenas of all three games are on the arena screen, or `--stage br1:FOX00`, `br2:ST0` and `br3:1` to `br3:9`.
+Their walls hold until the blow that decides the match throws the loser into one. It then breaks, and the loser
+falls to the ground outside. BR2's ring without walls has ring-outs as Soulcalibur II's do. A wall between the camera
+and the fighters is hidden in BR1 and BR2, and seen through in BR3.
 
 ## Bakuryu against Yoshimitsu
 
@@ -474,7 +478,7 @@ Space pauses. Enter skips one entrance, replay or result scene. It has no effect
 Both `--p1` and `--p2` use the selected fighter’s command notation. A match leaves the selected main game
 and progression records unchanged. Use `t3:NAME[:COSTUME]`, `ttt:NAME[:COSTUME]`, `t4:NAME[:BUTTON]`
 or `vf4:CODE`. For example, swap `--player br3:jenny --opponent vf4:JDK` to reverse their positions.
-Arena names or IDs use `t4:NAME`, `t4:ID`, `ttt:NAME/ID`, `doa2:stage36`, `doa2:stage38`, `doa2:stage44` or `vf4:NAME/CODE`.
+Arena names or IDs use `t4:NAME`, `t4:ID`, `ttt:NAME/ID`, `doa2:stage36`, `doa2:stage38`, `doa2:stage44` or `vf4:NAME/CODE`, `br1:CODE`, `br2:CODE` or `br3:NUMBER`.
 
 ```
 openkumite crossfight.pak --player ttt:jin \
