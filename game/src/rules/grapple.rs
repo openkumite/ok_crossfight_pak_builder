@@ -286,7 +286,7 @@ impl Match {
         if self.state.vf4_walls
             && !self.state.enclosed
             && self.state.phase == Phase::Fight
-            && let Some(loser) = (0..2).find(|&i| self.vf().is_some_and(|v| v.setup.stage.crossover_ringout(&self.state.views[i].hurt)))
+            && let Some(loser) = (0..2).find(|&i| self.off_vf4_ring(&self.state.views[i]))
         {
             self.grapple_pose();
             self.release_grapple();

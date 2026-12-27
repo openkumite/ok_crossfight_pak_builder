@@ -208,6 +208,9 @@ impl Reaction {
         (self.active, self.left) = (false, None);
     }
     /// The body itself while it stands in.
+    pub(super) fn has_body(&self) -> bool {
+        self.body.is_some()
+    }
     pub fn body(&self) -> Option<&T4Fight> {
         self.body.as_deref().filter(|_| self.active)
     }
@@ -444,20 +447,20 @@ impl Reaction {
         use Joint::*;
         // (what Tekken 4's fourteen spheres sit on, else its neighbour in rigs without it)
         const AT: [[Joint; 2]; 14] = [
-            [ToeR, FootR],
-            [ToeL, FootL],
-            [CollarR, ArmR],
-            [CollarL, ArmL],
             [FootR, FootR],
             [FootL, FootL],
             [HandR, HandR],
             [HandL, HandL],
-            [Head, Head],
-            [ElbowR, ElbowR],
-            [ElbowL, ElbowL],
-            [Waist, Hips],
             [KneeR, KneeR],
             [KneeL, KneeL],
+            [ElbowR, ElbowR],
+            [ElbowL, ElbowL],
+            [Head, Head],
+            [ArmR, CollarR],
+            [ArmL, CollarL],
+            [Hips, Waist],
+            [ThighR, ThighR],
+            [ThighL, ThighL],
         ];
         let (Some((_, own, size, source)), Some(bones)) = (&self.rig, self.bones()) else { return };
         let (pose, place) = t.crossover_pose(0);
@@ -554,7 +557,27 @@ impl Reaction {
     }
 }
 
+/// `v` as a blow of `foe` meets it. Tekken 4 strikes with thin lines at spheres far wider than the limbs in them; a
+/// blow of another game brings its own width, and has to touch the body.
+fn met(v: &View, f: &Fighter, r: &Reaction, foe: &Fighter) -> View {
+    // (feet, hands, knees, elbows, head, shoulders, hips, thighs: a man's limbs by those spheres)
+    const LIMB: [f32; 14] = [0.6, 0.6, 0.8, 0.8, 0.45, 0.45, 1., 1., 0.65, 0.65, 0.65, 1., 0.5, 0.5];
+    let mut v = v.clone();
+    if (f.title() == Title::T4 || r.active()) && foe.title() != Title::T4 && v.hurt.len() == LIMB.len() {
+        v.hurt.iter_mut().zip(LIMB).for_each(|(s, k)| s.radius *= k);
+    }
+    v
+}
+/// The blows between two seats.
+pub(super) fn contacts([a, b]: [&View; 2], [f, g]: [&Fighter; 2], [r, s]: [&Reaction; 2]) -> Vec<Contact> {
+    tekken_sim::crossover::contacts([&met(a, f, r, g), &met(b, g, s, f)])
+}
+
 impl Match {
+    /// A duellist's view with the volumes his opponent's blows meet.
+    pub fn met(&self, i: usize) -> View {
+        met(&self.views[i], &self.fighters[i], &self.reactions[i], &self.fighters[1 - i])
+    }
     /// Every seat its body (none: a pak without Tekken 4). `walls`: the arena's, in thousandths of a metre.
     pub fn set_world(&mut self, body: Option<&T4Fight>, walls: &[Wall]) {
         for (r, f) in self.reactions.iter_mut().zip(&mut self.fighters) {
@@ -609,6 +632,18 @@ impl Match {
         let spared = self.training.is_some() && f.keeps_health();
         let own = Contact { attack: Attack { damage: if spared { 0 } else { hit.attack.damage }, ..hit.attack.clone() }, ..hit.clone() };
         f.receive(&own, &self.state.views[1 - k]);
+    }
+    /// Knocked off his feet by nobody: his joints and his volumes a moment later.
+    #[cfg(test)]
+    pub(crate) fn tossed(&mut self, k: usize) -> (Vec<(Joint, Vec3)>, Vec<Sweep>) {
+        self.refresh();
+        self.receive(k, &super::fall::tossed(1 - k, self.state.views[k].position, 0));
+        for _ in 0..12 {
+            self.step(Default::default());
+        }
+        assert!(self.reactions[k].active());
+        let pose = self.reactions[k].pose(&self.fighters[k]);
+        (self.drawn_joints(pose.as_deref(), k), self.reactions[k].view(&self.fighters[k]).hurt)
     }
     pub(super) fn reaction_pose(&mut self) {
         if self.state.pair.is_some() {

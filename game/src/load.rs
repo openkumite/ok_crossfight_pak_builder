@@ -547,6 +547,7 @@ impl Runtime {
             beast_stage,
             slam: [false; 4],
             tag_sound: sound,
+            striker: body.map(Box::new),
             effect_sheets,
             effect_root,
             game,

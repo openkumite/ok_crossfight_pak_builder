@@ -108,6 +108,48 @@ fn crossover_roster_stature() -> Result<()> {
     Ok(())
 }
 
+/// Tekken 4's spheres sit on the struck one's own feet, knees, elbows, head and hips, whoever he is.
+#[test]
+#[ignore = "needs all converted packs in OPENKUMITE_ASSETS"]
+fn struck_fighters_carry_their_volumes() -> Result<()> {
+    use ok_pak_common::rig::Joint::*;
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let renderer = Renderer { size: [320., 180.] };
+    let loader = Loader { root: &root, renderer: &renderer, vf_stage: None, floor: None, floor_y: 0., br3: false, cage: false, audio: false };
+    let body = tekken::t4::T4Fight::load(&root.join("packs/t4/assets"), [9, 9], [1, 1], None, Arc::new(vec![]))?;
+    let mut wrong = vec![];
+    for id in ["sc2:15:1", "doa2:kasumi:00", "tobal2:0:1", "t3:3:1", "vf4:AKI:1", "br1:FOX:1", "br3:GAD:1"] {
+        let load = |id| -> Result<_> { Ok(loader.player(&Choice::parse(id)?, false)?.0) };
+        let mut m = Match::new([load(id)?, load("t4:Paul:1")?], None, false);
+        m.set_world(Some(&body), &[]);
+        m.phase = CrossPhase::Fight;
+        let (joints, hurt) = m.tossed(0);
+        for (k, j) in [(0, FootR), (1, FootL), (4, KneeR), (5, KneeL), (6, ElbowR), (7, ElbowL), (8, Head), (11, Hips)] {
+            // (the hips' and the head's sit up to 12 cm over their joints)
+            if let Some((_, p)) = joints.iter().find(|b| b.0 == j)
+                && hurt[k].to.distance(*p) > 0.15
+            {
+                wrong.push(format!("{id} {j:?} {:.2} m", hurt[k].to.distance(*p)));
+            }
+        }
+    }
+    ensure!(wrong.is_empty(), "{wrong:?}");
+    Ok(())
+}
+
+/// His rest pose is made up of his bones: a wrong one would show him larger or smaller than he is.
+#[test]
+#[ignore = "needs the converted Tobal 2 pack in OPENKUMITE_ASSETS"]
+fn chujis_rest_pose_has_his_height() -> Result<()> {
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let renderer = Renderer { size: [320., 180.] };
+    let loader = Loader { root: &root, renderer: &renderer, vf_stage: None, floor: None, floor_y: 0., br3: false, cage: false, audio: false };
+    let fighter = loader.player(&Choice::parse("tobal2:0:1")?, false)?.0;
+    let k = size::of(Title::Tobal2, "CHUJI", fighter.rig(0));
+    ensure!((0.97..1.05).contains(&k), "shown {k} times his own size");
+    Ok(())
+}
+
 /// Every fighter's bones, joint to joint whatever the stance: legs, trunk and neck, beside the published height.
 #[test]
 #[ignore = "needs all converted packs in OPENKUMITE_ASSETS; OK_GAME picks one"]

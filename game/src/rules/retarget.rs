@@ -1,5 +1,5 @@
 //! Each game's skeleton as another's pose can be put on ([`ok_pak_common::rig`]): what its bones are, in metres.
-use glam::{Mat4, Vec3};
+use glam::{Mat3, Mat4, Vec3};
 use ok_pak_assets::Character;
 use ok_pak_common::rig::{Joint, Rig};
 
@@ -142,10 +142,38 @@ pub fn soul(b: &soulcalibur2_pak::rules::guest::Guest) -> Rig {
     .to_vec();
     Rig::new(bind, parent, kind, 1., None)
 }
+/// Tobal 2 has no bind pose: its parts upright, looking along +Z, arms and legs hanging. Each part's axes as Tobal's own
+/// `rig::solve` lays them (a limb along +X, its bend towards +Y), so that no stance is taken for the rest.
+fn tobal_rest(d: &ok_tobal2_converter::geometry::Dimensions) -> [Mat4; 65] {
+    let len = |i: usize| d[i][0] as f32;
+    let of = |i: usize| Vec3::from_array(d[i].map(|x| x as f32));
+    let at = |p: Vec3, r: Mat3| Mat4::from_translation(p) * Mat4::from_mat3(r);
+    let hang = Mat3::from_cols(Vec3::NEG_Y, Vec3::Z, Vec3::NEG_X);
+    // (the chest's bone points up, the pelvis's down)
+    let chest = Mat3::from_cols(Vec3::Y, Vec3::NEG_Z, Vec3::NEG_X);
+    let sole = Mat3::from_cols(Vec3::Z, Vec3::Y, Vec3::NEG_X);
+    let mut out = [at(Vec3::ZERO, hang); 65];
+    out[45] = at(Vec3::Y * len(11), hang);
+    out[46] = out[45];
+    for (i, sign) in [-1., 1.].into_iter().enumerate() {
+        let (leg, arm) = (2 + i * 4, 12 + i * 4);
+        let hip = hang * of(leg);
+        let knee = hip - Vec3::Y * len(leg + 1);
+        let ankle = knee - Vec3::Y * len(leg + 2);
+        let toe = ankle + sole * of(leg + 3);
+        let parts = [at(hip, hang), at(hip, hang), at(knee, hang), at(knee, hang), at(ankle, hang), at(ankle, sole), at(toe, sole), at(toe, sole)];
+        out[5 + i * 8..][..8].copy_from_slice(&parts);
+        let shoulder = chest * of(arm) + hang.z_axis * sign * len(arm + 1);
+        let elbow = shoulder - Vec3::Y * len(arm + 2);
+        let wrist = elbow - Vec3::Y * len(arm + 3);
+        out[33 + i * 6..][..6].copy_from_slice(&[shoulder, shoulder, elbow, elbow, wrist, wrist].map(|p| at(p, hang)));
+    }
+    out
+}
 pub fn tobal(b: &tobal2_pak::rules::fight::guest::Guest) -> Rig {
     use Joint::*;
     let units = tobal2_pak::rules::fight::guest::UNIT;
-    let bind = b.matrices().into_iter().map(|m| m * Mat4::from_scale(Vec3::splat(1. / units))).collect::<Vec<_>>();
+    let mut bind = tobal_rest(&b.dimensions).map(|m| Mat4::from_translation(m.w_axis.truncate() * (units - 1.)) * m).to_vec();
     let mut parent = vec![Some(1); bind.len()];
     parent[1] = None;
     let mut kind = vec![None; bind.len()];
@@ -172,11 +200,16 @@ pub fn tobal(b: &tobal2_pak::rules::fight::guest::Guest) -> Rig {
     ] {
         kind[i] = Some(j);
     }
-    for chain in
-        [&[1, 4, 45, 46][..], &[1, 5, 6, 7, 8, 9, 10, 11, 12], &[1, 13, 14, 15, 16, 17, 18, 19, 20], &[4, 33, 34, 35, 36, 37, 38], &[4, 39, 40, 41, 42, 43, 44], &[4, 58], &[10, 63], &[18, 64]]
-    {
+    for chain in [&[1, 4, 45, 46][..], &[1, 5, 6, 7, 8, 9, 10, 11, 12], &[1, 13, 14, 15, 16, 17, 18, 19, 20], &[4, 33, 34, 35, 36, 37, 38], &[4, 39, 40, 41, 42, 43, 44], &[4, 58]] {
         for pair in chain.windows(2) {
             parent[pair[1]] = Some(pair[0]);
+        }
+    }
+    // (shoulder caps, jaw, ears, tail and paws: where they are on him now)
+    let now = b.matrices();
+    for (part, on) in [(47..52, 46), (52..56, 4), (63..65, 46), (21..33, 1), (56..58, 1)] {
+        for i in part {
+            (parent[i], bind[i]) = (Some(on), bind[on] * (now[on].inverse() * now[i]));
         }
     }
     Rig::new(bind, parent, kind, units, None)
@@ -289,4 +322,23 @@ fn paired_ps1_rigs_keep_their_native_scale_about_the_hips() {
         assert!((leg - 0.5 * scale).abs() < 0.00001);
         assert!((mapped[6].x_axis.length() - scale).abs() < 0.00001);
     }
+}
+
+#[test]
+fn tobals_rest_is_a_man_standing_upright() {
+    let mut d = [[0; 3]; 38];
+    // (hip offsets, thighs, shins and feet; the neck; shoulders, upper arms and forearms)
+    for (i, side) in [(0, -1), (1, 1)] {
+        let (leg, arm) = (2 + i * 4, 12 + i * 4);
+        (d[leg], d[leg + 1], d[leg + 2], d[leg + 3]) = ([170, 0, side * 100], [400, 0, 0], [400, 0, 0], [120, -60, 0]);
+        (d[arm], d[arm + 1], d[arm + 2], d[arm + 3]) = ([300, 0, side * 100], [140, 0, 0], [280, 0, 0], [250, 0, 0]);
+    }
+    d[11] = [360, 0, 0];
+    let m = tobal_rest(&d);
+    let at = |i: usize| m[i].w_axis.truncate();
+    assert!(m.iter().all(|m| (m.determinant() - 1.).abs() < 1e-4), "no part is mirrored");
+    // the soles level, the head over the hips, the hands beside them, the toes ahead
+    assert_eq!((m[11].y_axis.truncate(), at(46)), (Vec3::Y, Vec3::Y * 360.));
+    assert!(at(6) == Vec3::new(100., -170., 0.) && at(10).y == -970. && at(12).y == -1030. && at(12).z == 120.);
+    assert!(at(38) == Vec3::new(240., -230., 0.) && at(44) == Vec3::new(-240., -230., 0.));
 }

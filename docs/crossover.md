@@ -734,7 +734,9 @@ else another game's of the series. The factor is that height divided by the
 standing height of the skeleton: hips to head, thighs, shins and 37 cm for
 crown and soles. It never comes from a fighting pose, which would enlarge
 bent-knee fighters. A fighter without a published height keeps the size of
-its game, corrected as the others of that game are.
+its game, corrected as the others of that game are. Dead or Alive 2 fighters
+are never shown smaller than that game draws them: it draws half of them
+taller than its manual says, and stands them low.
 
 The match grows or shrinks what a fighter sends out, about the feet: skin,
 hit volumes, camera points and effects. The fighter's own game still runs in

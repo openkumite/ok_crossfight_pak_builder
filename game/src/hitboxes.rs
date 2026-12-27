@@ -200,7 +200,8 @@ impl Hitboxes {
             if party.map_or_else(|| g.grappling().is_some(), |p| p.out[i] || p.throwing(i)) {
                 continue;
             }
-            let v = party.map_or_else(|| &g.views[i], |p| p.view(g, i));
+            // shortcut: with four players Tekken 4's spheres are drawn whole, as they have a foe each to be measured by.
+            let v = party.map_or_else(|| g.met(i), |p| p.view(g, i).clone());
             let colour = if v.invulnerable {
                 UNTOUCHABLE
             } else if v.guard {

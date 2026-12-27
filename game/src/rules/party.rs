@@ -327,7 +327,7 @@ impl Party {
                         v = r.view(f)
                     }
                 }
-                if game.phase == Phase::Fight && game.vf().is_some_and(|a| a.setup.stage.crossover_ringout(&v.hurt)) {
+                if game.phase == Phase::Fight && game.off_vf4_ring(&v) {
                     self.out[i] = true;
                 }
             }
@@ -350,7 +350,8 @@ impl Party {
                 if locked || self.health(game, j) == 0 || self.rules.side(i) == self.rules.side(j) {
                     continue;
                 }
-                for h in contacts([self.view(game, i), self.view(game, j)]) {
+                let ((f, r), (g, s)) = (self.seat(game, i), self.seat(game, j));
+                for h in reaction::contacts([self.view(game, i), self.view(game, j)], [f, g], [r, s]) {
                     let (a, b) = if h.attacker == 0 { (i, j) } else { (j, i) };
                     pending.push((a, b, h))
                 }
