@@ -259,6 +259,7 @@ impl Runtime {
         let mut spawn = None;
         let mut cage_number = None;
         let mut soul_arena = None;
+        let mut beast = None;
         let mut soul_ground = None;
         let (scene, mut track, title) = match title_id {
             Title::Sc2 => {
@@ -341,7 +342,12 @@ impl Runtime {
 
                 (Some(scene), track, title)
             }
-            _ => bail!("unsupported stage"),
+            Title::Br1 | Title::Br2 | Title::Br3 => {
+                let (arena, ring) = beast_arena::Arena::load(&renderer, root, title_id, stage_name)?;
+                beast = Some((arena, ring));
+                let shadow = kumite_sdk::gpu::Shadow { toward: kumite_sdk::gpu::DEFAULT_LIGHT, floor: 0., colour: Vec3::ZERO, alpha: Some(0.42), around: None };
+                (Some(Scene::empty(&renderer, &assets(root, title_id), None, Some(shadow))), None, format!("{} · {stage_name}", title_id.name()))
+            }
         };
         let loader = Loader {
             root,
@@ -369,6 +375,10 @@ impl Runtime {
         let mut game = Match::new([f0, f1], vf_arena, vf_code.is_some());
         game.floor = loader.floor;
         game.sc2_ground = soul_ground;
+        let beast_stage = beast.map(|(arena, ring)| {
+            game.ring = Some(ring);
+            arena
+        });
         if title_id == Title::Tobal2 {
             game.ring_half_width = Some(tobal2_pak::rules::fight::EDGE * tobal2_pak::rules::fight::guest::UNIT);
         }
@@ -505,6 +515,12 @@ impl Runtime {
                     }
                     Err(e) => log::warn!("Soulcalibur II music unavailable: {e:#}"),
                 }
+            } else if beast_stage.is_some() {
+                a.music(None);
+                match beast_arena::song(&assets(root, title_id), title_id, stage_name) {
+                    Ok((rate, samples)) => kumite_sdk::music(rate, Some(0), 1., &samples),
+                    Err(e) => log::warn!("Bloody Roar music unavailable: {e:#}"),
+                }
             } else if title_id == Title::Tobal2 {
                 a.music(None);
                 super::tobal2::play_song(&assets(root, title_id), stage_name.parse()?).unwrap_or_else(|e| log::warn!("Tobal 2 music unavailable: {e:#}"));
@@ -526,6 +542,8 @@ impl Runtime {
             net,
             scene,
             soul_arena,
+            beast_stage,
+            slam: [false; 4],
             tag_sound: sound,
             effect_sheets,
             effect_root,

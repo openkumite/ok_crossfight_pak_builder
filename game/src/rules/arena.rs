@@ -8,6 +8,9 @@ impl Match {
         if let Some(f) = &self.state.floors {
             return f.ground().height(p.x, p.z);
         }
+        if let Some(r) = &self.state.ring {
+            return self.state.spawn[0].y + r.below(seat);
+        }
         if let Some(ground) = &self.state.sc2_ground
             && let Some(y) = ground.height(p)
         {
@@ -30,7 +33,8 @@ impl Match {
 
     /// Soulcalibur II's ring-out: knocked past an open edge of its ring. One on his feet stops there.
     pub(super) fn off_ring(&self, seen: &View, from: Vec3, mut to: Vec3) -> bool {
-        self.state.phase == Phase::Fight && (seen.air || seen.down) && self.state.sc2_ground.as_ref().is_some_and(|g| g.constrain(from, &mut to).is_none())
+        let out = self.state.ring.as_ref().is_some_and(|r| r.off(to)) || self.state.sc2_ground.as_ref().is_some_and(|g| g.constrain(from, &mut to).is_none());
+        self.state.phase == Phase::Fight && (seen.air || seen.down) && out
     }
 
     /// Whether a wall of Soulcalibur II's ring stands between two places.
@@ -44,6 +48,11 @@ impl Match {
 
     pub(super) fn bound_position(&self, from: Vec3, mut to: Vec3) -> (Vec3, bool) {
         let mut contact = false;
+        if let Some(r) = &self.state.ring {
+            let goal = to;
+            to = r.bound(to, self.state.phase != Phase::Fight);
+            contact = goal.distance_squared(to) > 1e-8;
+        }
         if let Some(ground) = &self.state.sc2_ground {
             let goal = to;
             if ground.constrain(from, &mut to).is_none() {
@@ -130,13 +139,17 @@ impl Match {
                 self.award_ringout(k);
                 return;
             }
+            if self.state.winner == Some(1 - k) && self.state.wins[1 - k] >= self.state.rounds {
+                self.break_wall(k, &seen, before[k], now[k], None);
+            }
+            self.step_ring(k, now[k]);
             let (p, hit) = self.bound_position(before[k], now[k]);
             self.state.wall_contacts[k] += u32::from(hit);
             now[k] = p;
             let old = self.root(k);
             self.shift(k, now[k] - old);
             let floor = self.ground_height(now[k], k);
-            self.set_floor(k, floor, self.state.floors.is_some());
+            self.set_floor(k, floor, self.state.floors.is_some() || self.state.ring.is_some());
         }
     }
     pub(super) fn outside_square(&self, at: Vec3) -> bool {
@@ -245,6 +258,15 @@ impl Match {
             self.state.out_speed[k] += fall::GRAVITY;
             self.state.out_drop[k] = (self.state.out_drop[k] - self.state.out_speed[k]).max(-10.);
             let floor = self.state.spawn[k].y + self.state.out_drop[k];
+            self.set_floor(k, floor, true);
+            return;
+        }
+        if let (Some(k), true) = (self.state.ring_out, self.state.ring.is_some()) {
+            let at = self.state.views[k].position;
+            let out = (at - self.state.views[1 - k].position).with_y(0.).normalize_or(self.state.screen_right);
+            self.shift(k, out * 0.018);
+            self.step_ring(k, at);
+            let floor = self.ground_height(at, k);
             self.set_floor(k, floor, true);
             return;
         }

@@ -111,6 +111,12 @@ impl Match {
             add(f.stage().into());
             add(f.fallen().into());
         }
+        if let Some(r) = &self.ring {
+            for i in 0..4 {
+                add(r.stands(i).into());
+                add(r.below(i).to_bits().into());
+            }
+        }
         if let Some(f) = &self.fall {
             for i in 0..4 {
                 add(f.floor(i).map_or(0, |y| y.to_bits().into()));

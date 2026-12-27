@@ -15,13 +15,13 @@ const OUT: f32 = 0.045;
 
 /// A floor under someone in the air: how high it is and how fast it sinks.
 #[derive(Clone, Copy, Debug, Default)]
-struct Sinking {
-    y: f32,
+pub(super) struct Sinking {
+    pub(super) y: f32,
     speed: f32,
 }
 impl Sinking {
     /// False once it is as low as `floor`.
-    fn step(&mut self, floor: f32) -> bool {
+    pub(super) fn step(&mut self, floor: f32) -> bool {
         self.speed += GRAVITY;
         self.y = (self.y - self.speed).max(floor);
         self.y > floor
@@ -244,15 +244,18 @@ impl Match {
 
     /// The walls of the floor the fight is on, for whoever moves as Tekken 4 has it.
     pub(super) fn raise_walls(&mut self, mut party: Option<&mut Party>) {
-        let Some(floors) = &self.state.floors else { return };
-        let ground = floors.ground();
-        let walls: Vec<tekken_sim::t4::Wall> = floors
-            .walls()
+        let (sides, floors) = match (&self.state.floors, &self.state.ring) {
+            (Some(f), _) => (f.walls(), Some(f)),
+            (_, Some(r)) => (r.walls(), None),
+            _ => return,
+        };
+        let height = |p: glam::Vec2| floors.map_or(self.state.spawn[0].y, |f| f.ground().height(p.x, p.y));
+        let walls: Vec<tekken_sim::t4::Wall> = sides
             .into_iter()
             .map(|([a, b], n)| {
                 // (Tekken 4's quads run along the way their inside has on its right)
                 let [a, b] = if (b - a).dot(glam::Vec2::new(-n.y, n.x)) > 0. { [a, b] } else { [b, a] };
-                let at = |p: glam::Vec2, up: f32| [p.x * 1000., (ground.height(p.x, p.y) + up) * 1000., p.y * 1000.];
+                let at = |p: glam::Vec2, up: f32| [p.x * 1000., (height(p) + up) * 1000., p.y * 1000.];
                 ([at(a, -0.5), at(b, -0.5), at(b, 4.), at(a, 4.)], [n.x, 0., n.y])
             })
             .collect();

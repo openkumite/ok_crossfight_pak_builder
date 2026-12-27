@@ -37,9 +37,7 @@ impl Lineup {
         Ok(Self { players, stage })
     }
     pub fn arena(stage: &str) -> Result<Choice> {
-        let stage = Choice::parse(stage)?;
-        ensure!(matches!(stage.title, Title::T3 | Title::Ttt | Title::T4 | Title::Vf4 | Title::Doa2 | Title::Tobal2 | Title::Sc2), "unsupported crossover arena {stage:?}");
-        Ok(stage)
+        Choice::parse(stage)
     }
     pub fn party(players: &[Choice], stage: &str) -> Result<Self> {
         ensure!((3..=super::party::MAX).contains(&players.len()), "expected three or four fighters");

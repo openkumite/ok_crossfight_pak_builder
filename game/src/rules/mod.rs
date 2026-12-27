@@ -43,6 +43,7 @@ pub use ok_pak_common::versus::Phase;
 mod arena;
 mod fall;
 mod replay;
+pub mod ring;
 mod title;
 pub use participants::{action_pad, actions, Fighter, Virtua};
 use replay::{Presentation, ReplayFrame};
@@ -109,6 +110,8 @@ pub struct RoundState {
     pub landings: Vec<(usize, Vec3)>,
     pub sc2_ground: Option<Arc<soulcalibur2_pak::rules::arena::Arena>>,
     pub ring_half_width: Option<f32>,
+    /// Bloody Roar's walls.
+    pub ring: Option<ring::Ring>,
     pub vf4_walls: bool,
     enclosed: bool,
     /// Loser of a ring-out, independent of remaining health.
@@ -197,6 +200,7 @@ impl Match {
                 landings: vec![],
                 sc2_ground: None,
                 ring_half_width: None,
+                ring: None,
                 vf4_walls,
                 enclosed,
                 ring_out: None,
@@ -262,6 +266,9 @@ impl Match {
         (self.state.fall, self.state.unseen) = (None, 0);
         if let Some(f) = &mut self.state.floors {
             f.reset();
+        }
+        if let Some(r) = &mut self.state.ring {
+            r.reset();
         }
         self.state.out_drop = [0.0; 2];
         self.state.out_speed = [0.0; 2];

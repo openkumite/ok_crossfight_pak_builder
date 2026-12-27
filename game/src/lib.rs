@@ -3,6 +3,8 @@
 #![cfg_attr(not(target_os = "wasi"), allow(dead_code))]
 use doa2_pak::rules as doa2;
 use tekken_pak::rules as tekken;
+mod beast_arena;
+mod beast_show;
 mod br3;
 mod cage;
 mod embu_show;
@@ -169,6 +171,9 @@ struct Runtime {
     net: Option<network::Network>,
     scene: Option<Scene>,
     soul_arena: Option<Box<sc2::view::Preview<Renderer>>>,
+    beast_stage: Option<beast_arena::Arena>,
+    /// The ring's walls hit since the last picture.
+    slam: [bool; 4],
     tag_sound: Option<tekken::sound::SoundData>,
     effect_sheets: HashMap<String, Option<Arc<gpu::Texture>>>,
     effect_root: PathBuf,
@@ -341,6 +346,17 @@ impl Runtime {
             stage.step(&self.game, &self.feet);
             if let Some(audio) = &mut self.audio {
                 stage.heard.iter().for_each(|s| audio.sound(s));
+            }
+        } else if let (Some(stage), Some(ring)) = (&mut self.beast_stage, &self.game.ring) {
+            for (k, at) in self.party.as_ref().map_or_else(|| self.game.walled(), |p| p.walled(&self.game)) {
+                log::debug!("crossover P{} into the ring's wall", k + 1);
+                self.slam[ring.nearest(at)] = true;
+            }
+            for pcm in stage.heard.drain(..) {
+                if let Some(audio) = &mut self.audio {
+                    audio.pcm(&pcm);
+                    self.sound_count += 1;
+                }
             }
         } else if let Some(scene) = &mut self.scene {
             scene.frame += 1;
@@ -658,7 +674,7 @@ impl Runtime {
         let game = &self.game;
         let mut scene = self.scene.as_mut();
         // (who falls ten metres off a Soulcalibur ring drops out of the picture, which stays with the ring)
-        let lowest = if self.soul_arena.is_some() { game.spawn[0].y - 1.2 } else { f32::MIN };
+        let lowest = if self.soul_arena.is_some() || self.beast_stage.is_some() { game.spawn[0].y - 1.2 } else { f32::MIN };
         let pair = game.views.each_ref().map(|v| v.position.with_y(v.position.y.max(lowest)));
         let mid = (pair[0] + pair[1]) * 0.5;
         let distance = pair[0].distance(pair[1]);
@@ -681,6 +697,13 @@ impl Runtime {
             stage.camera(&mut cam, pair, v.setup.stage.floor_y);
         } else if let Some(stage) = &self.soul_arena {
             soul_light(&mut cam, stage, game.frame as usize);
+        }
+        if let Some(stage) = &self.beast_stage {
+            stage.camera(&mut cam);
+        }
+        // (Soulcalibur's bodies are black without a light: as bright as the others are where the arena has none)
+        if cam.light.is_none() && self.bodies.iter().chain(self.guests.iter().map(|g| &g.0)).any(|b| matches!(b, Body::Soul(_))) {
+            cam.light = Some(gpu::StageLight { ambient: Vec3::splat(0.6), key: Vec3::splat(0.5), toward: gpu::DEFAULT_LIGHT, material: Vec3::ONE, fill: Vec3::ZERO, pulse: None, more: None });
         }
         if let Some(shot) = &game.action_camera {
             let shot = shot.blend_from(cam.eye, cam.target, cam.fov_y);
@@ -875,6 +898,9 @@ impl Runtime {
             cam.cutaway_all = false;
         }
         self.eye = cam.eye;
+        if let Some(stage) = &mut self.beast_stage {
+            stage.update(r, &cam, game.frame, game.ring.as_ref(), std::mem::take(&mut self.slam));
+        }
         if let Some(scene) = scene.as_deref_mut() {
             scene.eye = cam.eye;
             scene.view_proj = cam.projection(r.aspect()) * cam.view();
@@ -936,9 +962,19 @@ impl Runtime {
                 }
             }
         }
+        if let Some(stage) = &self.beast_stage {
+            // shortcut: a game that does not say where the head is has it at the height of a standing one
+            let heads: Vec<_> = (0..self.party.as_ref().map_or(2, |p| p.count()))
+                .map(|i| self.party.as_ref().map_or(&game.views[i.min(1)], |p| p.view(game, i)))
+                .map(|v| (v.head.unwrap_or(v.position + Vec3::Y * 1.6) + v.forward * 0.12, v.forward))
+                .collect();
+            stage.sprites(&cam, &heads, &mut sheets);
+        }
         let particles = gpu::Particles { texture: &self.effect_texture, alpha: &alpha, additive: &add, flat_alpha: &[], flat_add: &[], soft_alpha: &soft, soft_add: &[], sheets: &sheets, under: &[] };
         let (sky, mut statics) = if let Some(stage) = &self.soul_arena {
             (vec![], stage.meshes())
+        } else if let Some(stage) = &self.beast_stage {
+            (stage.sky(), stage.meshes())
         } else if let Some(stage) = &mut self.doa_stage {
             (vec![], stage.meshes(r, self.names.each_ref().map(String::as_str)))
         } else if let Some(stage) = &mut self.vf_stage {
