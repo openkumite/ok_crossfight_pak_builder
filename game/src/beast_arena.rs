@@ -243,8 +243,8 @@ pub(super) fn song(dir: &Path, title: Title, code: &str) -> Result<(u32, Vec<i16
             let track = fight_data::music_tracks(true, 0, number(offered(dir, title))?).0;
             music::decode(kumite_fs::read(&dir.join(format!("audio/music/BR2_MC{:02}_ch{}.xa", track / 8 + 1, track % 8)))?)
         }
-        // shortcut: the song of the arena's number; which one its program asks for has not been measured
-        _ => adp::decode(&kumite_fs::read(&dir.join(format!("audio/music/M{:02}.adp", number(offered(dir, title))? + 1)))?).ok(),
+        // (its first song is the menus')
+        _ => adp::decode(&kumite_fs::read(&dir.join(format!("audio/music/M{:02}.adp", number(offered(dir, title))? + 2)))?).ok(),
     };
     let music = music.context("the song does not decode")?;
     Ok((music.rate, music.pcm))
