@@ -135,6 +135,7 @@ impl Fighter {
         match self {
             Self::Tekken(_, g) => {
                 g.fight.screen_right = axis;
+                g.head_live = phase == Phase::Fight;
                 g.crossover_step(pad, other);
             }
             Self::Tekken4(g) => g.crossover_step(pad, other, axis),
@@ -186,7 +187,7 @@ impl Fighter {
             Self::BloodyRoar(g) => g.state.position,
         }
     }
-    pub(super) fn shift(&mut self, delta: Vec3) {
+    pub(crate) fn shift(&mut self, delta: Vec3) {
         match self {
             Self::Tekken(_, g) => g.fight.fighters[0].position += delta * tekken::UNITS,
             Self::Tekken4(g) => g.crossover_shift(0, delta),
@@ -215,7 +216,7 @@ impl Fighter {
             }
             Self::Doa(g, _) => g.set_floor(height),
             Self::Soul(g) => g.actor.elevation = height,
-            Self::Mkd(g) => g.pos.y = height,
+            Self::Mkd(g) => g.set_floor(height),
             Self::Tobal(g) => g.y = height,
             Self::Psx(g) => g.place.position.y = height,
             Self::BloodyRoar(g) => g.state.position.y = height,
@@ -311,5 +312,6 @@ impl Match {
             self.receive(1 - h.attacker, h);
         }
         self.state.hits = hits;
+        (0..2).for_each(|k| self.seize(k));
     }
 }

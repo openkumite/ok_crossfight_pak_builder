@@ -26,6 +26,7 @@ kumite_sdk = { git = "https://github.com/openkumite/openkumite", branch = "main"
 kumite_settings = { git = "https://github.com/openkumite/openkumite", branch = "main" }
 log = "0.4"
 ok_pak_common.workspace = true
+mk_deception_pak = { git = "https://github.com/openkumite/ok_mk_deception_pak_builder", branch = "main", default-features = false }
 ok_soulcalibur2_converter = { git = "https://github.com/openkumite/ok_soulcalibur2_converter", branch = "main", default-features = false }
 ok_tobal2_converter = { git = "https://github.com/openkumite/ok_tobal2_converter", branch = "main", default-features = false }
 serde = { version = "1", features = ["derive", "rc"] }

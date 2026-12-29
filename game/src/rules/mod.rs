@@ -24,7 +24,7 @@ pub mod psx;
 pub use camera::ActionCamera;
 mod grapple;
 mod intro;
-pub mod mkd;
+pub use mk_deception_pak::guest as mkd;
 mod participants;
 mod reaction;
 pub mod size;

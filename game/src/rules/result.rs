@@ -110,7 +110,7 @@ impl Match {
             Fighter::Soul(b) => b.pose(origin, self.state.screen_right.cross(Vec3::Y), true),
             Fighter::Mkd(b) => {
                 b.pose(origin, self.state.screen_right.cross(Vec3::Y), true);
-                60
+                b.celebrates()
             }
             Fighter::Tobal(b) => {
                 b.pose(origin, self.state.screen_right.cross(Vec3::Y), true);
@@ -220,6 +220,7 @@ impl Match {
                 }
             }
             Fighter::Tekken(_, t) => {
+                t.head_live = false;
                 let f = &t.fight.fighters[0];
                 if self.state.winner.is_none() || f.frame + 1 < f.current_move(&t.fight.data).frames {
                     t.crossover_step(Pad::default(), other);

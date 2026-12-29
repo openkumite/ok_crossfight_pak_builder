@@ -51,7 +51,7 @@ impl Loader<'_> {
             }
             Title::Mkd => {
                 let (guest, body, label) = mkd::player(renderer, &dir, name)?;
-                Ok((Fighter::Mkd(Box::new(guest)), Body::Mkd(body), label.into()))
+                Ok((Fighter::Mkd(Box::new(guest)), Body::Mkd(Box::new(body)), label.into()))
             }
             Title::Tobal2 => {
                 use tobal2_pak::rules::fight::{catalog, guest::Guest, Pick};
@@ -267,6 +267,7 @@ impl Runtime {
         let mut soul_arena = None;
         let mut beast = None;
         let mut soul_ground = None;
+        let mut weather = None;
         let (scene, mut track, title) = match title_id {
             Title::Sc2 => {
                 let dir = assets(root, title_id);
@@ -280,7 +281,8 @@ impl Runtime {
                 (None, None, format!("Soulcalibur II · {stage}"))
             }
             Title::Mkd => {
-                let (scene, label) = mkd::arena(&renderer, &assets(root, title_id), stage_name)?;
+                let (scene, sky, label) = mkd::arena(&renderer, &assets(root, title_id), stage_name)?;
+                weather = Some(sky);
                 (Some(scene), None, format!("MKD · {label}"))
             }
             Title::Tobal2 => {
@@ -556,6 +558,7 @@ impl Runtime {
         let net = if group { None } else { network::open(args, root, &lineup, &game, [ai[0], ai[1]])? };
         Ok(Self {
             net,
+            weather,
             scene,
             soul_ground: soul_arena.as_ref().map(|a| soul::ground(&renderer, a.ground())),
             casters: Default::default(),
@@ -595,6 +598,7 @@ impl Runtime {
             vfx,
             effect_texture,
             eye: Vec3::new(0.0, 1.5, 4.5),
+            target: Vec3::Y,
             effect_frames: 0,
             feet: Default::default(),
             sway: Default::default(),
@@ -1046,5 +1050,111 @@ fn uranus_chain_and_devil_tail_on_castle() -> Result<()> {
     }
     eprintln!("Uranus actions {actions:?}, {fx} effect frames, Devil tail displacement {motion}");
     ensure!(motion > 0.04 && fx > 0);
+    Ok(())
+}
+
+/// How far (degrees) each game's face points from the other's head: sideways, and up or down.
+#[cfg(test)]
+#[test]
+#[ignore = "needs converted packs in OPENKUMITE_ASSETS"]
+fn heads_follow_the_opponent() -> Result<()> {
+    use ok_pak_common::rig::Joint::*;
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let renderer = Renderer { size: [320., 180.] };
+    let everybody = ["t3:paul", "ttt:jin", "t4:Paul", "vf4:JDK", "sc2:Mitsurugi", "tobal2:0", "br1:fox", "br2:yugo", "br3:jenny", "mkd:scorpion:1"];
+    let mut lost = vec![];
+    for id in everybody {
+        let loader = Loader { root: &root, renderer: &renderer, vf_stage: None, floor: None, floor_y: 0., br3: id.starts_with("br3"), cage: false, audio: false };
+        let load = |id| -> Result<_> { Ok(loader.player(&Choice::parse(id)?, false)?.0) };
+        let (Ok(me), Ok(foe)) = (load(id), load(if id.starts_with("t4") { "mkd:scorpion:1" } else { "t4:Paul" })) else {
+            eprintln!("{id}: not in the pack");
+            continue;
+        };
+        let mut m = Match::new([me, foe], None, false);
+        m.spawn = [Vec3::X * -0.9, Vec3::X * 0.9];
+        for (what, pad) in [("stands", Pad::default()), ("crouches", Pad { down: true, ..Pad::default() }), ("jumps", Pad { up: true, ..Pad::default() }), ("circles", Pad::default())] {
+            m.reset_round();
+            m.phase = CrossPhase::Fight;
+            let (mut side, mut up, mut n) = (0f32, 0f32, 0);
+            let mut front = None;
+            let mut worst = 0f32;
+            for t in 0..150 {
+                m.step_pads([Pad::default(), if t > 30 { pad } else { Pad::default() }]);
+                if what == "circles" && t > 30 {
+                    m.fighters[1].shift(Vec3::Z * 0.02);
+                }
+                let rig = m.fighters[0].rig(0).context("no rig")?;
+                let slot = |j| rig.slot(j).context("no joint");
+                let head = slot(Head)?;
+                let pose = m.drawn_pose(None, 0, m.pose_override[0].as_deref());
+                let turn = |i: usize| (pose[i] * rig.bind[i].inverse()).to_scale_rotation_translation().1;
+                let foe = m.fighters[1].rig(0).context("no rig")?;
+                let theirs = m.drawn_pose(None, 1, m.pose_override[1].as_deref())[foe.slot(Head).context("no head")?].w_axis.truncate();
+                let to = (theirs - pose[head].w_axis.truncate()).normalize();
+                if t < 30 {
+                    front = Some(turn(head).inverse() * to);
+                }
+                let face = turn(head) * front.context("no face")?;
+                if t > 60 {
+                    let flat = |v: Vec3| v.with_y(0.).normalize();
+                    // (no neck turns further)
+                    let around = flat(to).angle_between(m.views[0].forward).to_degrees();
+                    if around > 50. {
+                        continue;
+                    }
+                    worst = worst.max(around);
+                    side += flat(face).angle_between(flat(to)).to_degrees();
+                    up += (face.y.asin() - to.y.asin()).to_degrees();
+                    n += 1;
+                }
+            }
+            let (side, up) = (side / n as f32, up / n as f32);
+            eprintln!("{id:16} {what:9} off {side:5.1}  up {up:6.1}  over {n:3} ticks, foe up to {worst:3.0} aside of the body");
+            // (a head still on its way tells nothing; Virtua Fighter 4's necks stop at 79 degrees from the chest)
+            if n > 20 && (side > 20. || up.abs() > 15.) {
+                lost.push(format!("{id} {what}: {side:.0} aside, {up:.0} up"));
+            }
+        }
+    }
+    ensure!(lost.is_empty(), "{}", lost.join("\n"));
+    Ok(())
+}
+
+/// The soles of a fighter of Deception are on the ground, whoever it is and in either style.
+#[cfg(test)]
+#[test]
+#[ignore = "needs converted packs in OPENKUMITE_ASSETS"]
+fn deceptions_fighters_stand_on_the_ground() -> Result<()> {
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let renderer = Renderer { size: [320., 180.] };
+    let loader = Loader { root: &root, renderer: &renderer, vf_stage: None, floor: None, floor_y: 0., br3: false, cage: false, audio: false };
+    let load = |id: &str| -> Result<_> { loader.player(&Choice::parse(id)?, false) };
+    let mut off = vec![];
+    for (id, ..) in crate::mkd_catalog::FIGHTERS {
+        for style in 0..3 {
+            let (me, Body::Mkd(body), _) = load(&format!("mkd:{id}:1"))? else { bail!("not of Deception") };
+            let mut m = Match::new([me, load("t4:Paul:1")?.0], None, false);
+            m.spawn = [Vec3::X * -1.2, Vec3::X * 1.2];
+            m.reset_round();
+            m.phase = CrossPhase::Fight;
+            let change = |t: i32| t >= 5 && t < 5 + 20 * style && (t - 5) % 20 < 2;
+            let mut low = (f32::MAX, f32::MIN);
+            for t in 0..200 {
+                m.step_pads([Pad { buttons: if change(t) { 12 } else { 0 }, ..Pad::default() }, Pad::default()]);
+                if t > 110 {
+                    let pose = m.drawn_pose(None, 0, m.pose_override[0].as_deref());
+                    let Fighter::Mkd(g) = &m.fighters[0] else { unreachable!() };
+                    let y = body.sole(g, &pose) - m.ground_height(m.views[0].position, 0);
+                    low = (low.0.min(y), low.1.max(y));
+                }
+            }
+            eprintln!("{id:12} style {style}: soles {:.3}..{:.3}", low.0, low.1);
+            // (Bo' Rai Cho sways on his feet, drunk)
+            if low.0 < -0.02 || low.1 > 0.06 {
+                off.push(format!("{id} {style}: {low:.3?}"));
+            }
+        }
+    }
+    ensure!(off.is_empty(), "{}", off.join("\n"));
     Ok(())
 }

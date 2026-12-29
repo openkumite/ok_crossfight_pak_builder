@@ -369,6 +369,12 @@ impl Party {
                 g.receive(1, h)
             });
         }
+        for i in (0..self.count()).filter(|&i| !busy[i]) {
+            let victim = pending.iter().find(|h| h.0 == i).map_or(self.targets[i], |h| h.1);
+            if victim != i && !busy[victim] {
+                self.together(game, [i, victim], |g| g.seize(0));
+            }
+        }
         if !pending.is_empty() {
             for (i, &locked) in busy.iter().enumerate().take(self.count()) {
                 if !locked {

@@ -56,11 +56,13 @@ The **MKD** tab offers 22 arenas. The roster has 24 fighters, each with two outf
 | Two punches | U or I | J or K |
 | Two kicks | O or P | L or H |
 | Guard | U + I or hold back | J + K or hold back |
-| Change unarmed style | O + P | L + H |
+| Special move | I + P, alone or with a direction | K + H, alone or with a direction |
+| Throw | U + O | J + L |
+| Change style | O + P | L + H |
 
-Hold down for crouching attacks or low guard. Tap up or down-forward to sidestep. On a controller, buttons 1 + 2 guard and 3 + 4 change style. Tag also changes style.
+Hold down for crouching attacks or low guard. Tap up or down-forward to sidestep. On a controller, buttons 1 + 2 guard, 2 + 4 do a special move, 1 + 3 throw and 3 + 4 change style. Tag also changes style.
 
-Cross-fight uses its own camera, round rules, damage and stun. The guest measures strike timing from the animated hands and feet. It can receive throws. Weapon styles, special moves, initiating throws, finishers and interactive stage hazards are outside this first version. Arenas use static scenery and a shared boundary.
+Cross-fight uses its own camera, round rules, damage and stun. The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_mk_deception_pak_builder): two unarmed styles and a weapon, strings, special moves with their effects and sounds, and throws. Fatalities, combo breakers and interactive stage hazards are left out. Arenas use static scenery and a shared boundary.
 
 The [MKD converter](https://github.com/openkumite/ok_mk_deception_converter) reads the fighter models, animations, portraits and scenery. Music, combat sounds, block flashes and the six-frame hit effect come from the same disc. The MS2/MS4 decoder and numbered music assignments follow the [standalone builder](https://github.com/openkumite/ok_mk_deception_pak_builder). Some numbered tracks have provisional arena assignments. Cross-fight omits movies.
 
@@ -917,7 +919,7 @@ supported. Mapping the Evolution field lets forward taps select the converted
 
 ### Throws, cameras and foot placement
 
-All eleven games can receive standing throws. Nine can initiate them. Tobal 2 and MKD currently only receive throws. Once a throw connects,
+All eleven games can receive standing throws. Ten can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
 one controller advances both roles on its own clock and supplies the damage
 events. The other fighter follows the partner's motion on their own skeleton.
 The adapter matches the hip sockets and limb directions while preserving bone

@@ -48,6 +48,15 @@ impl Left {
     }
 }
 
+/// A blow holds him whatever he would do: for so many ticks more, and draws him so many metres nearer.
+#[derive(Clone)]
+struct Stuck {
+    ticks: u32,
+    pull: f32,
+    /// In ice he stays as he was, and only comes down to the floor.
+    still: Option<Left>,
+}
+
 /// How far (radians) to bow for a hand at `hand` from the hips to come down to `height` over them.
 fn stoop_angle(hand: Vec3, forward: Vec3, height: f32) -> f32 {
     let (ahead, up) = (hand.dot(forward), hand.y);
@@ -71,6 +80,7 @@ pub struct Reaction {
     /// The struck fighter's bones by its form, and how large he is beside the body.
     rig: Option<(usize, Arc<Rig>, f32, Arc<Rig>)>,
     left: Option<Left>,
+    stuck: Option<Stuck>,
     /// His volumes as he came out of a reaction, for that frame: his own game poses him only in the next.
     held: Arc<[Sweep]>,
     /// How much larger than in his own game he is shown ([`size::of`]); none: as he is.
@@ -195,17 +205,18 @@ impl Reaction {
         }
     }
     pub fn active(&self) -> bool {
-        self.active
+        self.active || self.stuck.is_some()
     }
     /// Does a blow still hold `f`? None: only his own game knows.
     pub(super) fn holds(&self, f: &Fighter) -> Option<bool> {
         match f {
+            _ if self.stuck.is_some() => Some(true),
             Fighter::Tekken4(t) => Some(!self.free.contains(&t.fight.p[0].mv)),
             _ => self.body.is_some().then_some(self.active),
         }
     }
     pub fn end(&mut self) {
-        (self.active, self.left) = (false, None);
+        (self.active, self.left, self.stuck) = (false, None, None);
     }
     /// The body itself while it stands in.
     pub(super) fn has_body(&self) -> bool {
@@ -301,7 +312,7 @@ impl Reaction {
         } else if falls {
             tekken_pad(pad, f.tekken_buttons())
         } else {
-            back_from(t, other, axis, true)
+            back_from(t, other, axis, self.stuck.is_none())
         };
         t.crossover_step(pad, other, axis);
         let at = t.crossover_position();
@@ -311,14 +322,57 @@ impl Reaction {
 
     /// He goes on by himself, from the pose the body left him in.
     pub(super) fn leave(&mut self, f: &mut Fighter, phase: Phase) {
-        let shown = self.bones();
+        let shown = self.still(f).or_else(|| self.bones());
         let v = self.view(f);
-        self.active = false;
+        (self.active, self.stuck) = (false, None);
         self.held = v.hurt.clone().into();
         f.release(&View { down: false, air: false, ..v.clone() });
         if phase == Phase::Fight {
             self.left = shown.map(|pose| Left { pose, root: v.position, frame: 0, frames: BACK });
         }
+    }
+
+    /// Held where he stands, in the pose he is `shown` in or stunned as Tekken 4 has him.
+    fn seize(&mut self, f: &Fighter, shown: Vec<Mat4>, hold: super::mkd::Hold) {
+        let still = hold.still.then(|| Left { pose: shown, root: self.position(f), frame: 0, frames: 0 });
+        self.stuck = Some(Stuck { ticks: hold.ticks, pull: hold.pull, still });
+    }
+    /// One frame of it. His own controller runs on unseen, for its sounds and its clocks.
+    fn bear(&mut self, f: &mut Fighter, other: &View, axis: Vec3, phase: Phase) {
+        let at = self.position(f);
+        let Some(s) = &mut self.stuck else { return };
+        s.ticks = s.ticks.saturating_sub(1);
+        let step = s.pull * 0.18;
+        s.pull -= step;
+        let (over, frozen) = (s.ticks == 0, s.still.is_some());
+        if let Some(still) = &mut s.still {
+            still.frame += 1;
+        }
+        if self.active && !frozen {
+            self.step(f, Pad::default(), other, axis, phase);
+        } else {
+            f.set_cpu(false, false);
+            f.advance(Pad::default(), other, axis, phase);
+        }
+        // (as far as the fighters of Tekken stand from each other when they touch)
+        let between = (other.position - at).with_y(0.);
+        let to = between.normalize_or_zero() * step.min((between.length() - 0.95).max(0.));
+        let back = if frozen { (at - self.position(f)).with_y(0.) } else { Vec3::ZERO };
+        self.shift(f, back + to);
+        if over && (self.active || frozen) {
+            self.leave(f, phase);
+            self.fence(f);
+        } else if over {
+            self.stuck = None;
+        }
+    }
+    /// The pose the ice keeps, on its way down to the floor.
+    fn still(&self, f: &Fighter) -> Option<Vec<Mat4>> {
+        let s = self.stuck.as_ref()?.still.as_ref()?;
+        let lowest = s.pose.iter().map(|m| m.w_axis.y).fold(f32::MAX, f32::min);
+        let fallen = 4.9 * (s.frame as f32 / 60.).powi(2);
+        let by = (self.position(f) - s.root).with_y(0.) - Vec3::Y * fallen.min((lowest - s.root.y - 0.08).max(0.));
+        Some(s.pose.iter().map(|m| Mat4::from_translation(by) * *m).collect())
     }
 
     pub fn grow(&mut self, k: f32) {
@@ -425,6 +479,14 @@ impl Reaction {
         size::sweeps(v, root, self.size());
     }
     pub(super) fn view(&self, f: &Fighter) -> View {
+        let mut v = self.moving(f);
+        if let Some(s) = &self.stuck {
+            (v.attack, v.windup, v.attacking, v.guard) = (None, None, false, false);
+            v.air &= s.still.is_none();
+        }
+        v
+    }
+    fn moving(&self, f: &Fighter) -> View {
         let mut own = f.view();
         let Some(t) = self.body() else {
             if let Some(k) = self.grown {
@@ -532,6 +594,10 @@ impl Reaction {
     }
     /// What is drawn in the place of his own pose, if anything.
     pub(super) fn pose(&mut self, f: &Fighter) -> Option<Vec<Mat4>> {
+        if let Some(mut pose) = self.still(f) {
+            f.finish_paired_skin(&mut pose);
+            return Some(pose);
+        }
         if !self.active && self.left.is_none() && self.lean == 0. {
             return None;
         }
@@ -549,7 +615,7 @@ impl Reaction {
         Self { body: self.body.clone().filter(|_| self.active), ..self.clone_without_body() }
     }
     fn clone_without_body(&self) -> Self {
-        Self { body: None, walls: self.walls.clone(), free: self.free.clone(), rig: self.rig.clone(), left: self.left.clone(), held: self.held.clone(), ..*self }
+        Self { body: None, walls: self.walls.clone(), free: self.free.clone(), rig: self.rig.clone(), left: self.left.clone(), stuck: self.stuck.clone(), held: self.held.clone(), ..*self }
     }
     pub(super) fn rewind(&mut self, s: &Self) {
         let body = s.body.clone().or_else(|| self.body.take());
@@ -563,7 +629,7 @@ fn met(v: &View, f: &Fighter, r: &Reaction, foe: &Fighter) -> View {
     // (feet, hands, knees, elbows, head, shoulders, hips, thighs: a man's limbs by those spheres)
     const LIMB: [f32; 14] = [0.6, 0.6, 0.8, 0.8, 0.45, 0.45, 1., 1., 0.65, 0.65, 0.65, 1., 0.5, 0.5];
     let mut v = v.clone();
-    if (f.title() == Title::T4 || r.active()) && foe.title() != Title::T4 && v.hurt.len() == LIMB.len() {
+    if (f.title() == Title::T4 || r.active) && foe.title() != Title::T4 && v.hurt.len() == LIMB.len() {
         v.hurt.iter_mut().zip(LIMB).for_each(|(s, k)| s.radius *= k);
     }
     v
@@ -611,7 +677,9 @@ impl Match {
         let (axis, phase) = (self.state.screen_right, self.state.phase);
         let other = &self.state.views[1 - k];
         let (r, f) = (&mut self.reactions[k], &mut self.fighters[k]);
-        if !r.active {
+        if r.stuck.is_some() {
+            r.bear(f, other, axis, phase);
+        } else if !r.active {
             r.held = Arc::default();
             r.advance(f, pad, other, axis, phase);
             r.aim(f, other);
@@ -628,10 +696,35 @@ impl Match {
         let floor = self.ground_height(self.state.views[k].position, k);
         let (r, f, seen) = (&mut self.reactions[k], &mut self.fighters[k], &self.state.views[k]);
         let shown = self.state.pose_override[k].clone().unwrap_or_else(|| r.own_pose(f, 0));
+        // (whoever strikes him breaks the ice)
+        r.stuck = None;
         r.strike(f, seen, floor, || shown, hit);
         let spared = self.training.is_some() && f.keeps_health();
         let own = Contact { attack: Attack { damage: if spared { 0 } else { hit.attack.damage }, ..hit.attack.clone() }, ..hit.clone() };
         f.receive(&own, &self.state.views[1 - k]);
+    }
+    /// Whoever fighter `k`'s game holds after this frame's blows stays held.
+    pub(super) fn seize(&mut self, k: usize) {
+        let v = 1 - k;
+        let Fighter::Mkd(g) = &mut self.fighters[k] else { return };
+        let Some(hold) = g.take_hold() else { return };
+        let (r, f) = (&mut self.reactions[v], &self.fighters[v]);
+        if f.view().health > 0 {
+            // (the pose before the blow, which has begun a reaction already)
+            let before = r.left.as_ref().filter(|l| l.frame == 0).map(|l| l.pose.clone());
+            let shown = before.or_else(|| self.state.pose_override[v].clone()).unwrap_or_else(|| r.own_pose(f, 0));
+            r.seize(f, shown, hold);
+        }
+    }
+    /// Is fighter `k` held by the other's game?
+    #[cfg(test)]
+    pub fn held(&self, k: usize) -> bool {
+        self.reactions[k].stuck.is_some()
+    }
+    /// Seat `i` as it is drawn: `placed`, else in his own pose.
+    pub fn drawn_pose(&self, party: Option<&party::Party>, i: usize, placed: Option<&[Mat4]>) -> Vec<Mat4> {
+        let (f, r) = party.map_or_else(|| (&self.fighters[i], &self.reactions[i]), |p| p.seat(self, i));
+        placed.map_or_else(|| r.own_pose(f, 0), <[_]>::to_vec)
     }
     /// Knocked off his feet by nobody: his joints and his volumes a moment later.
     #[cfg(test)]
