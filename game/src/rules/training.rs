@@ -112,7 +112,7 @@ impl Match {
 impl Fighter {
     /// A guest who keeps his health to himself is spared the damage instead ([`Match::receive`]).
     pub(super) fn keeps_health(&self) -> bool {
-        matches!(self, Self::Soul(_) | Self::Mkd(_) | Self::Tobal(_))
+        matches!(self, Self::Soul(_) | Self::Mkd(_) | Self::Tobal(_) | Self::Bronx(_))
     }
     fn heal(&mut self, seen: &View) {
         match self {
@@ -123,7 +123,7 @@ impl Fighter {
             Self::Psx(b) => b.place.health = 10000,
             Self::BloodyRoar(b) => b.heal(),
             // (Tobal 2's spells cost their caster health)
-            Self::Soul(_) | Self::Mkd(_) | Self::Tobal(_) => {
+            Self::Soul(_) | Self::Mkd(_) | Self::Tobal(_) | Self::Bronx(_) => {
                 if seen.health < 3000 && seen.attack.is_none() && !seen.air {
                     self.release(&View { health: 10000, down: false, ..seen.clone() });
                 }

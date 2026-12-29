@@ -915,7 +915,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crossfight_pak"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
@@ -929,6 +929,7 @@ dependencies = [
  "kumite_net",
  "kumite_sdk",
  "kumite_settings",
+ "lastbronx_pak",
  "log",
  "mk_deception_pak",
  "ok_pak_assets",
@@ -2376,6 +2377,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "lastbronx_pak"
+version = "0.4.1"
+source = "git+https://github.com/openkumite/ok_lastbronx_pak_builder?branch=main#61654759c773ba277d5689f1973ab1baa7b3f048"
+dependencies = [
+ "anyhow",
+ "glam",
+ "image",
+ "kumite_assets",
+ "kumite_sdk",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2944,7 +2960,7 @@ dependencies = [
 
 [[package]]
 name = "ok_crossfight_pak_builder"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "anyhow",
  "doa2_pak",
@@ -2953,6 +2969,7 @@ dependencies = [
  "ok_converter_common",
  "ok_doa2_converter",
  "ok_doa2_pak_builder",
+ "ok_lastbronx_pak_builder",
  "ok_mk_deception_converter",
  "ok_mk_deception_pak_builder",
  "ok_pak_common",
@@ -3005,6 +3022,31 @@ dependencies = [
  "png",
  "serde_json",
  "sha2 0.11.1",
+]
+
+[[package]]
+name = "ok_lastbronx_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_lastbronx_converter?branch=main#713596225d97089304c54b682acbba55b8736244"
+dependencies = [
+ "anyhow",
+ "image",
+ "libm",
+ "ok_converter_common",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_lastbronx_pak_builder"
+version = "0.4.1"
+source = "git+https://github.com/openkumite/ok_lastbronx_pak_builder?branch=main#61654759c773ba277d5689f1973ab1baa7b3f048"
+dependencies = [
+ "anyhow",
+ "image",
+ "ok_converter_common",
+ "ok_lastbronx_converter",
+ "ok_pak_common",
+ "serde_json",
 ]
 
 [[package]]

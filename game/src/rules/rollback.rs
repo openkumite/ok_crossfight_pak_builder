@@ -11,6 +11,7 @@ enum Controller {
     Soul(Box<soulcalibur2_pak::rules::guest::Guest>),
     Mkd(Box<super::mkd::Guest>),
     Tobal(Box<tobal2_pak::rules::fight::guest::Guest>),
+    Bronx(Box<lastbronx_pak::fight::Guest>),
     Psx(Box<sim::Match>, psx::Place),
 }
 pub struct Checkpoint {
@@ -30,6 +31,7 @@ impl Fighter {
             Self::Soul(p) => Controller::Soul(p.clone()),
             Self::Mkd(p) => Controller::Mkd(p.clone()),
             Self::Tobal(p) => Controller::Tobal(p.clone()),
+            Self::Bronx(p) => Controller::Bronx(p.clone()),
             Self::Psx(p) => Controller::Psx(p.sim.clone(), p.place),
         }
     }
@@ -46,6 +48,7 @@ impl Fighter {
             (Self::Soul(g), Controller::Soul(t)) => g.clone_from(t),
             (Self::Mkd(g), Controller::Mkd(t)) => g.clone_from(t),
             (Self::Tobal(g), Controller::Tobal(t)) => g.clone_from(t),
+            (Self::Bronx(g), Controller::Bronx(t)) => g.clone_from(t),
             (Self::Psx(g), Controller::Psx(t, p)) => {
                 g.sim.clone_from(t);
                 g.place = *p;
@@ -107,6 +110,7 @@ impl Match {
                 Fighter::Soul(b) => add(b.tick as u64),
                 Fighter::Mkd(b) => add(b.checksum()),
                 Fighter::Tobal(b) => add(b.tick as u64),
+                Fighter::Bronx(b) => add(b.checksum()),
                 Fighter::Psx(b) => add(b.gauge() as u64),
                 _ => {}
             }

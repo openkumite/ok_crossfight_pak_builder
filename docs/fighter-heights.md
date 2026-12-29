@@ -23,10 +23,34 @@ actual stature, inspect the standing body, footwear, hair, scale and bone
 offsets together. Cross-fight shows a fighter as tall as the first number of
 the row, so a corrected figure changes the size and reach in the game. See [Fighter size](crossover.md#fighter-size).
 
-The table covers 381 entries and 773 costume choices across eleven games.
-Of these entries, 107 have a height from the same game, 36 have a reference
-from another game only and 238 have no verified number. A
+The table covers 390 entries and 800 costume choices across twelve games.
+Of these entries, 115 have a height from the same game, 36 have a reference
+from another game only and 239 have no verified number. A
 combined slot counts once even if only one character has a published figure.
+
+## Last Bronx
+
+[Arcade Quartermaster][lb1] has the profiles of the arcade edition, whose
+fighters these are. It gives Red Eye's height as unknown. The converted
+skeletons are at their original scale.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `lastbronx` | YOKO | 164 | — | 134.8 | [Profile][lb3] |
+| `lastbronx` | JOE | 179 | — | 136.5 | [Profile][lb1] |
+| `lastbronx` | NAGI | 168 | — | 130.1 | [Profile][lb2] |
+| `lastbronx` | KUROSAWA | 178 | — | 144.4 | [Profile][lb4] |
+| `lastbronx` | YUSAKU | 171 | — | 137.5 | [Profile][lb1] |
+| `lastbronx` | TOMMY | 166 | — | 136.7 | [Profile][lb2] |
+| `lastbronx` | LISA | 159 | — | 134.4 | [Profile][lb4] |
+| `lastbronx` | ZAIMOKU | 183 | — | 144.9 | [Profile][lb3] |
+| `lastbronx` | RED EYE | — | — | 126.4 | [Profile][lbb] |
+
+[lb1]: https://www.arcadequartermaster.com/sega/lb_1.html
+[lb2]: https://www.arcadequartermaster.com/sega/lb_2.html
+[lb3]: https://www.arcadequartermaster.com/sega/lb_3.html
+[lb4]: https://www.arcadequartermaster.com/sega/lb_4.html
+[lbb]: https://www.arcadequartermaster.com/sega/lb_bosses.html
 
 ## Mortal Kombat: Deception
 
