@@ -22,6 +22,7 @@ const GOLD: Color32 = Color32::from_rgb(242, 193, 78);
 const ARENA_TABS: &[(&str, &str)] = &[
     ("ALL", ""),
     ("T4", "t4:"),
+    ("T5", "t5:"),
     ("TAG", "ttt:"),
     ("T3", "t3:"),
     ("VF4", "vf4:"),

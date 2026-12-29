@@ -77,10 +77,10 @@ impl native::Pack for Pack {
         let sizes = parts.iter().map(|p| p.shown.len() * 3).collect();
         Ok((scene, Box::new(Stage { pen: Arc::new(pen), parts, sizes }), format!("Garouden · {}", arena.about().0)))
     }
-    fn music(&self, dir: &Path, id: &str) -> Option<(String, f32)> {
+    fn music(&self, dir: &Path, id: &str) -> Option<native::Song> {
         let index = index(dir).ok()?;
         let song = format!("music/m{:02}_", arena(&index, id)?.about().1);
-        Some((index.music.iter().find(|m| m.starts_with(&song))?.clone(), 0.5))
+        Some(native::Song { file: index.music.iter().find(|m| m.starts_with(&song))?.clone(), gain: 0.5, loop_at: 0. })
     }
     fn portrait(&self, dir: &Path, name: &str, costume: usize) -> Option<image::RgbaImage> {
         let index = index(dir).ok()?;

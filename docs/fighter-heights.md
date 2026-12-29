@@ -23,9 +23,9 @@ actual stature, inspect the standing body, footwear, hair, scale and bone
 offsets together. Cross-fight shows a fighter as tall as the first number of
 the row, so a corrected figure changes the size and reach in the game. See [Fighter size](crossover.md#fighter-size).
 
-The table covers 447 entries and 1040 costume choices across fourteen games.
-Of these entries, 115 have a height from the same game, 41 have a reference
-from another game only and 291 have no verified number. A
+The table covers 480 entries and 1120 costume choices across fifteen games.
+Of these entries, 115 have a height from the same game, 63 have a reference
+from another game only and 302 have no verified number. A
 combined slot counts once even if only one character has a published figure.
 
 ## Ehrgeiz
@@ -702,6 +702,50 @@ supply a height for Christie. Kuma’s figure does not apply to Panda.
 | `t4` | Craig Marduk | — | — | 167.1 | [T4 Craig Marduk][t4-craig] |
 | `t4` | Combot | — | — | 133.4 | [T4 Combot][t4-combot] |
 
+## Tekken 5
+
+The [US PS2 manual][t5] introduces twenty fighters on PDF pages 36 to 45 and
+omits their heights. Fan sites give some for the newcomers, without a source
+and not always the same. Earlier profiles below
+are for the same identity. Kuma’s figure does not apply to Panda, nor Jin’s
+to Devil Jin, nor Jack’s earlier models’ to Jack-5. The models are life size.
+
+| Pack | Picker | This game | Other game | Pose | Source checked |
+| --- | --- | ---: | ---: | ---: | --- |
+| `t5` | Paul Phoenix | — | 187 | 137.2 | [TTT PDF 15][ttt15] |
+| `t5` | Marshall Law | — | 179 | 124.1 | [T2 PDF 20][t220] |
+| `t5` | Lei Wulong | — | 175 | 123.9–125.8 | [TTT PDF 16][ttt16] |
+| `t5` | King | — | 200 | 142.3 | [TTT PDF 17][ttt17] |
+| `t5` | Yoshimitsu | — | 178 | 129.6–136.2 | [TTT PDF 18][ttt18] |
+| `t5` | Nina Williams | — | 161 | 135.4 | [TTT PDF 17][ttt17] |
+| `t5` | Hwoarang | — | 181 | 131.8 | [TTT PDF 19][ttt19] |
+| `t5` | Ling Xiaoyu | — | 157 | 113.4 | [TTT PDF 18][ttt18] |
+| `t5` | Christie Monteiro | — | — | 112.9 | [T4 Christie Monteiro][t4-christie] |
+| `t5` | Eddy Gordo | — | 188 | 119.5 | [TTT PDF 19][ttt19] |
+| `t5` | Jin Kazama | — | 180 | 134.5 | [TTT PDF 15][ttt15] |
+| `t5` | Julia Chang | — | 165 | 126.1 | [TTT PDF 20][ttt20] |
+| `t5` | Kuma | — | 280 | 160.5 | [T3 Prima PDF 114][prima114] (Kuma only) |
+| `t5` | Panda | — | — | 160.5 | [T5 manual][t5] |
+| `t5` | Bryan Fury | — | 186 | 136.3 | [TTT PDF 24][ttt24] |
+| `t5` | Heihachi Mishima | — | 179 | 133.8 | [TTT PDF 24][ttt24] |
+| `t5` | Kazuya Mishima | — | 181 | 131.9 | [Tekken PDF 14][t114] |
+| `t5` | Lee Chaolan | — | 178 | 137.5 | [T2 Gamest PDF 5][gamest5] |
+| `t5` | Steve Fox | — | — | 135.5 | [T4 Steve Fox][t4-steve] |
+| `t5` | Craig Marduk | — | — | 158.3 | [T4 Craig Marduk][t4-craig] |
+| `t5` | Mokujin | — | 178 | 131.9 | [T3 Prima PDF 136][prima136] |
+| `t5` | Jack-5 | — | — | 153.4 | [T5 manual][t5] |
+| `t5` | Roger Jr. | — | — | 120.8 | [T5 manual][t5] |
+| `t5` | Anna Williams | — | 163 | 133.1–133.6 | [TTT PDF 22][ttt22] |
+| `t5` | Wang Jinrei | — | 165 | 117.9 | [T2 Gamest PDF 9][gamest9] |
+| `t5` | Ganryu | — | 189 | 119.4 | [TTT PDF 23][ttt23] |
+| `t5` | Asuka Kazama | — | — | 126.7 | [T5 manual][t5] |
+| `t5` | Bruce Irvin | — | 190 | 132.2–132.7 | [T2 Gamest PDF 11][gamest11] |
+| `t5` | Baek Doo San | — | 180 | 138.0 | [TTT PDF 21][ttt21] |
+| `t5` | Devil Jin | — | — | 127.5 | [T5 manual][t5] |
+| `t5` | Raven | — | — | 120.3 | [T5 manual][t5] |
+| `t5` | Feng Wei | — | — | 124.4 | [T5 manual][t5] |
+| `t5` | Jinpachi Mishima | — | — | 136.9–163.1 | [T5 manual][t5] |
+
 ## Recheck a change
 
 1. Verify the profile and form. Add the relevant source even when it omits
@@ -783,6 +827,7 @@ cargo test --locked --release -p crossfight_pak --lib ps1_standing_hips -- --ign
 [t327]: https://www.videogamemanual.com/ps1/Tekken%203%20%28USA%29.pdf#page=27
 [t328]: https://www.videogamemanual.com/ps1/Tekken%203%20%28USA%29.pdf#page=28
 [t329]: https://www.videogamemanual.com/ps1/Tekken%203%20%28USA%29.pdf#page=29
+[t5]: https://www.videogamemanual.com/PS2/Tekken%205%20%28USA%29.pdf
 [t4]: https://www.videogamemanual.com/PS2/Tekken%204%20%28USA%29.pdf
 [t4-christie]: https://bandainamco-am.co.jp/am/vg/tekken4/special/characters/christie.php
 [t4-combot]: https://bandainamco-am.co.jp/am/vg/tekken4/special/characters/combot.php

@@ -942,6 +942,7 @@ dependencies = [
  "serde",
  "serde_json",
  "soulcalibur2_pak",
+ "tekken5_pak",
  "tekken_pak",
  "tekken_sim",
  "tobal2_pak",
@@ -1374,7 +1375,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3006,6 +3007,7 @@ dependencies = [
  "ok_pak_common",
  "ok_soulcalibur2_converter",
  "ok_soulcalibur2_pak_builder",
+ "ok_tekken5_pak_builder",
  "ok_tekken_pak_builder",
  "ok_tobal2_converter",
  "ok_tobal2_pak_builder",
@@ -3303,6 +3305,35 @@ dependencies = [
  "image",
  "ok_converter_common",
  "png",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_tekken5_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_tekken5_converter?branch=main#34a921f01fa636ec35f5de9a3204c842fe6cc2dd"
+dependencies = [
+ "anyhow",
+ "ok_converter_common",
+ "png",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_tekken5_pak_builder"
+version = "0.9.0"
+dependencies = [
+ "anyhow",
+ "glam",
+ "ok_converter_common",
+ "ok_pak_common",
+ "ok_tekken3_converter",
+ "ok_tekken4_converter",
+ "ok_tekken5_converter",
+ "ok_tekken_tag_converter",
+ "png",
+ "postcard",
  "serde",
  "serde_json",
 ]
@@ -4080,7 +4111,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4729,6 +4760,24 @@ checksum = "3f6221d9a6003c78398e3b239969f352578258df48c8eb051caadae0015bc840"
 dependencies = [
  "filetime",
  "libc",
+]
+
+[[package]]
+name = "tekken5_pak"
+version = "0.9.0"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "filmcraft-mpeg2v",
+ "glam",
+ "image",
+ "kumite_assets",
+ "kumite_sdk",
+ "ok_pak_common",
+ "ok_tekken5_converter",
+ "postcard",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -5552,7 +5601,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

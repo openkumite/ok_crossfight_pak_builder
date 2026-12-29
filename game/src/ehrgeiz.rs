@@ -65,8 +65,8 @@ impl native::Pack for Pack {
         let (scene, stage, name) = arena(r, dir, id)?;
         Ok((scene, Box::new(stage), format!("Ehrgeiz · {name}")))
     }
-    fn music(&self, _: &Path, id: &str) -> Option<(String, f32)> {
-        Some((number(id)?.music.into(), 0.42))
+    fn music(&self, _: &Path, id: &str) -> Option<native::Song> {
+        Some(native::Song { file: number(id)?.music.into(), gain: 0.42, loop_at: 0. })
     }
     fn portrait(&self, dir: &Path, name: &str, _: usize) -> Option<image::RgbaImage> {
         let id = ORDER.iter().find(|&&id| norm(FIGHTERS[id].name) == name)?;

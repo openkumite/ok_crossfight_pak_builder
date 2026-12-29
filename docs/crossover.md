@@ -2,7 +2,7 @@
 
 Play a mixed match on desktop, Android or the web. Pick fighters from at least two games.
 All player slots accept Tekken 3, Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution,
-Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz and Garouden Breakblow. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
+Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow and Tekken 5. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
 
 Open [Game data](playing.md) in OpenKumite, or run `openkumite --game-data`.
 Choose **Cross-fight** and add the discs of the games you want in it. For example, a DOA2 fighter
@@ -124,6 +124,25 @@ The four buttons are left punch, right punch, left kick and right kick. Both pun
 Cross-fight uses its own camera, health and rounds. Walls and furniture are the boundary, and what stands between the camera and the fighters is left out of the picture. Cross-fight omits the menus, survival and the motion gallery.
 
 The test command above takes `NATIVE=garouden`.
+
+## Tekken 5
+
+Choose **Tekken 5** and a second game in the builder. Use the USA PlayStation 2 disc. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --t5 "Tekken 5 (USA).iso" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player t5:jinkazama:1 --opponent t4:Paul:1 --stage t5:1 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent t5:jinpachimishima:1 --stage t4:0 --ai 1
+```
+
+All 33 fighters are there, Jinpachi and Devil Jin included. The final number is the costume. The arenas are `t5:1` to `t5:17`, in the order of the game’s own selection, each with its music.
+
+The four buttons are left punch, right punch, left kick and right kick. A punch with the kick of the same side throws at close range. The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_tekken5_pak_builder): its strikes, strings, throws, moving clothes, voices and victory motions. The computer plays the way it does there.
+
+Cross-fight uses its own camera, health and rounds. The arena’s walls are the boundary. Six arenas have none in the game; here they end where their scenery does. The customised costumes, story, Devil Within and the arcade history are left out.
+
+The test command above takes `NATIVE=t5`.
 
 ## Soulcalibur II
 
@@ -976,7 +995,7 @@ supported. Mapping the Evolution field lets forward taps select the converted
 
 ### Throws, cameras and foot placement
 
-All fourteen games can receive standing throws. Thirteen can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
+All fifteen games can receive standing throws. Fourteen can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
 one controller advances both roles on its own clock and supplies the damage
 events. The other fighter follows the partner's motion on their own skeleton.
 The adapter matches the hip sockets and limb directions while preserving bone

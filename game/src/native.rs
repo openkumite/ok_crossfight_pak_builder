@@ -1,10 +1,10 @@
 //! The games that hand over a whole fighter of theirs, who goes on by their own rules. Each has one file here, with what
 //! is asked of it below: a fighter, how they are drawn, an arena and the pictures of the picker.
-use crate::{beast_arena::Sheet, ehrgeiz, garouden, rules::Title};
+use crate::{beast_arena::Sheet, ehrgeiz, garouden, rules::Title, tekken5};
 use anyhow::Result;
 use glam::{Mat4, Vec3};
 use kumite_sdk::{
-    gpu::{Renderer, SkinnedModel},
+    gpu::{Renderer, SkinnedModel, StageLight},
     SoundFile,
 };
 use ok_pak_common::{
@@ -23,16 +23,24 @@ pub trait Pack: Sync {
     /// `choice`: the name, and from 1 the costume. With the name to show.
     fn player(&self, r: &Renderer, dir: &Path, choice: &str) -> Result<(Box<dyn Native>, Box<dyn Drawn>, String)>;
     fn arena(&self, r: &Renderer, dir: &Path, id: &str) -> Result<(Scene, Box<dyn Stage>, String)>;
-    /// A file of the pack, and how loud.
-    fn music(&self, dir: &Path, id: &str) -> Option<(String, f32)>;
+    fn music(&self, dir: &Path, id: &str) -> Option<Song>;
     fn portrait(&self, dir: &Path, name: &str, costume: usize) -> Option<image::RgbaImage>;
     fn arena_card(&self, dir: &Path, id: &str) -> Option<image::RgbaImage>;
+}
+
+pub struct Song {
+    /// Of the pack.
+    pub file: String,
+    pub gain: f32,
+    /// Where it goes on after its end, in seconds.
+    pub loop_at: f64,
 }
 
 pub fn of(title: Title) -> Option<&'static dyn Pack> {
     Some(match title {
         Title::Ehrgeiz => &ehrgeiz::Pack,
         Title::Garouden => &garouden::Pack,
+        Title::T5 => &tekken5::Pack,
         _ => return None,
     })
 }
@@ -62,6 +70,10 @@ pub trait Stage {
     fn pen(&self) -> Arc<dyn Pen>;
     /// Moves what moves, and leaves out what stands before the fighters.
     fn show(&mut self, r: &Renderer, scene: &mut Scene, look: &Look);
+    /// The light on whoever fights there, where it is not what they bring.
+    fn light(&self) -> Option<StageLight> {
+        None
+    }
 }
 
 /// The edge of an arena, in the match's metres: a round starts at the middle, and the screen's right is +X.
@@ -233,6 +245,16 @@ native!(
     }
 );
 
+native!(
+    tekken5_pak::fight::guest::Guest,
+    T5,
+    i32::from(tekken5_pak::fight::LIFE),
+    "{}.flac",
+    fn four_limbs(&self) -> bool {
+        true
+    }
+);
+
 /// A guest as the game it is of knows it.
 pub fn own<T: 'static>(guest: &dyn Native) -> Option<&T> {
     (guest as &dyn Any).downcast_ref()
@@ -249,9 +271,9 @@ pub fn play(guest: &dyn Native) -> u64 {
 }
 
 pub fn music(title: Title, dir: &Path, id: &str) {
-    if let Some((file, gain)) = of(title).and_then(|p| p.music(dir, id)) {
+    if let Some(Song { file, gain, loop_at }) = of(title).and_then(|p| p.music(dir, id)) {
         let path = format!("assets/packs/{}/{file}", title.kind());
-        kumite_sdk::music_file(Some(kumite_sdk::MusicFile { path: &path, looped: true, loop_at: 0., start: 0., gain }));
+        kumite_sdk::music_file(Some(kumite_sdk::MusicFile { path: &path, looped: true, loop_at, start: 0., gain }));
     }
 }
 
@@ -303,7 +325,9 @@ mod tests {
             let (pack, dir) = (of(title).context("pack")?, dir(title)?);
             let (fighters, arenas) = pack.roster(&dir)?;
             for costume in 1..=fighters[i].1 {
-                pack.player(&r, &dir, &format!("{name}:{costume}")).with_context(|| format!("costume {costume}"))?;
+                let (guest, ..) = pack.player(&r, &dir, &format!("{name}:{costume}")).with_context(|| format!("costume {costume}"))?;
+                let tall = crate::rules::size::standing(&guest.rig()).context("no legs or head")?;
+                ensure!((1.0..3.2).contains(&tall), "{tall} metres tall in costume {costume}");
                 ensure!(pack.portrait(&dir, &norm(name), costume).is_some(), "no face in costume {costume}");
             }
             ensure!([0, fighters[i].1 + 1].iter().all(|n| pack.player(&r, &dir, &format!("{name}:{n}")).is_err()));
@@ -315,8 +339,8 @@ mod tests {
                     if pack.arena_card(&dir, &id).is_none() {
                         println!("{} has no picture of {}", title.kind(), arenas[n - 1]);
                     }
-                    let (song, _) = pack.music(&dir, &id).with_context(|| format!("no song of arena {id}"))?;
-                    ensure!(kumite_fs::exists(&dir.join(&song)), "no {song}");
+                    let song = pack.music(&dir, &id).with_context(|| format!("no song of arena {id}"))?;
+                    ensure!(kumite_fs::exists(&dir.join(&song.file)), "no {}", song.file);
                 }
                 ensure!(pack.arena(&r, &dir, "0").is_err() && pack.arena(&r, &dir, &(arenas.len() + 1).to_string()).is_err());
             }
@@ -375,6 +399,7 @@ mod tests {
         everybody(|title, _, name| {
             let throw = match title {
                 Title::Ehrgeiz => 7,
+                Title::T5 => 5,
                 _ => 3,
             };
             for (thrower, buttons) in [(0, throw), (1, 10)] {

@@ -35,6 +35,7 @@ ok_tobal2_converter = { git = "https://github.com/openkumite/ok_tobal2_converter
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json.workspace = true
 soulcalibur2_pak = { git = "https://github.com/openkumite/ok_soulcalibur2_pak_builder", branch = "main", default-features = false }
+tekken5_pak = { git = "https://github.com/openkumite/ok_tekken5_pak_builder", branch = "main", default-features = false }
 tekken_pak = { git = "https://github.com/openkumite/ok_tekken_pak_builder", branch = "main", default-features = false }
 tekken_sim = { git = "https://github.com/openkumite/ok_tekken_pak_builder", branch = "main" }
 tobal2_pak = { git = "https://github.com/openkumite/ok_tobal2_pak_builder", branch = "main", default-features = false }

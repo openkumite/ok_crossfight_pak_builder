@@ -1101,8 +1101,22 @@ fn heads_follow_the_opponent() -> Result<()> {
     use ok_pak_common::rig::Joint::*;
     let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
     let renderer = Renderer { size: [320., 180.] };
-    let everybody =
-        ["t3:paul", "ttt:jin", "t4:Paul", "vf4:JDK", "sc2:Mitsurugi", "tobal2:0", "br1:fox", "br2:yugo", "br3:jenny", "mkd:scorpion:1", "lastbronx:yusaku", "ehrgeiz:cloud", "garouden:bunshichitanba"];
+    let everybody = [
+        "t3:paul",
+        "ttt:jin",
+        "t4:Paul",
+        "vf4:JDK",
+        "sc2:Mitsurugi",
+        "tobal2:0",
+        "br1:fox",
+        "br2:yugo",
+        "br3:jenny",
+        "mkd:scorpion:1",
+        "lastbronx:yusaku",
+        "ehrgeiz:cloud",
+        "garouden:bunshichitanba",
+        "t5:jinkazama",
+    ];
     let mut lost = vec![];
     for id in everybody {
         let loader = Loader { root: &root, renderer: &renderer, vf_stage: None, floor: None, floor_y: 0., br3: id.starts_with("br3"), cage: false, audio: false };

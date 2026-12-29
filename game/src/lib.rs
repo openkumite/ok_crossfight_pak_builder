@@ -29,6 +29,7 @@ pub mod rules;
 mod selector;
 mod shell;
 mod soul;
+mod tekken5;
 mod tobal2;
 mod training;
 use crate::rules::party::{Party, Rules, MAX};
@@ -1012,6 +1013,10 @@ impl Runtime {
                     }
                     r.set_model_shadow(model, Some(shadow));
                 }
+            } else if let Some(light) = self.stage.as_ref().and_then(|s| s.light()).filter(|_| !matches!(body, Body::Doa(_))) {
+                for model in &models[first..] {
+                    r.set_model_light(model, Some(light));
+                }
             }
         }
         if let Some(arena) = &mut self.doa_stage {
@@ -1047,6 +1052,8 @@ impl Runtime {
             let about = if self.party.is_some() { cam.target } else { celebrating.map_or(mid, |i| pair[i]) };
             let fighters: Vec<_> = self.party.as_ref().map_or_else(|| pair.to_vec(), |p| (0..p.count()).filter(|&i| !p.out[i]).map(|i| p.view(game, i).position).collect());
             stage.show(r, scene, &native::Look { eye: cam.eye, target: cam.target, about, fighters: &fighters, tick: game.frame as u32 });
+            // (some of their skies are kilometres away)
+            cam.clip = Some((0.1, 10000.));
             // (`native::HOLES` count only where there is grass: a lawn that never moves)
             cam.grass = Some(gpu::Grass { first: [0.; 2], cell: [1.; 2], row: 2, rows: 2, size: 1., moves: [[0.; 4]; gpu::GRASS] });
         }
