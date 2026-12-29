@@ -121,6 +121,10 @@ impl FootPlacement {
         game.pose_joints(seat, self.pose(game, seat))
     }
 
+    /// Where any seat is placed, if not by its own game.
+    pub fn shown<'a>(&'a self, game: &'a Match, party: Option<&'a Party>, seat: usize) -> Option<&'a [Mat4]> {
+        party.and_then(|p| p.pose(game, seat)).or_else(|| self.pose(game, seat))
+    }
     pub fn pose<'a>(&'a self, game: &'a Match, seat: usize) -> Option<&'a [Mat4]> {
         game.pose_override.get(seat).and_then(Option::as_deref).or(self.poses[seat].as_deref())
     }

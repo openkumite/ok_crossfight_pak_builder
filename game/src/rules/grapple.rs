@@ -71,7 +71,8 @@ impl Fighter {
             Self::Virtua(v) => v.fight.crossover_grab(&v.setup),
             Self::Doa(d, _) => d.grab(other),
             Self::Soul(b) => b.grab(other),
-            Self::Mkd(_) | Self::Tobal(_) | Self::Psx(_) | Self::BloodyRoar(_) => None,
+            Self::Mkd(b) => b.grab(other),
+            Self::Tobal(_) | Self::Psx(_) | Self::BloodyRoar(_) => None,
         }
     }
     pub(super) fn release(&mut self, v: &View) {
@@ -146,6 +147,7 @@ impl Fighter {
             Self::Doa(d, ch) => return doa2_pose(d, role, Some(ch)),
             Self::Soul(b) if role == 1 => return b.partner_pose(),
             Self::Soul(b) => return b.matrices(),
+            Self::Mkd(b) if role == 1 => return b.partner_pose(),
             Self::Mkd(b) => return b.matrices(),
             Self::Tobal(b) => return b.matrices(),
             Self::Psx(b) => return b.role_pose(role),
@@ -283,7 +285,7 @@ impl Match {
                 }
                 Fighter::BloodyRoar(b) => b.state.position.y = height,
                 Fighter::Soul(b) => b.actor.elevation = height,
-                Fighter::Mkd(b) => b.pos.y = height,
+                Fighter::Mkd(b) => b.set_floor(height),
                 Fighter::Tobal(b) => b.y = height,
                 Fighter::Psx(b) => b.place.position.y = height,
             }
@@ -363,7 +365,11 @@ impl Match {
                     b.begin_grab(other);
                     true
                 }
-                Fighter::Mkd(_) | Fighter::Tobal(_) | Fighter::Psx(_) | Fighter::BloodyRoar(_) => continue,
+                Fighter::Mkd(b) => {
+                    b.begin_grab(other);
+                    true
+                }
+                Fighter::Tobal(_) | Fighter::Psx(_) | Fighter::BloodyRoar(_) => continue,
             };
             self.begin_pair(i, g.name, connected);
             break;
@@ -373,6 +379,9 @@ impl Match {
         self.state.pose_fade = None;
         self.state.pose_override = [None, None];
         self.reactions.iter_mut().for_each(Reaction::end);
+        if let Fighter::Mkd(b) = &mut self.fighters[1 - i] {
+            b.hush();
+        }
         let rigs = self.fighters[i].rig(1).zip(self.fighters[1 - i].rig(0));
         if connected {
             self.state.throws[i] += 1;
@@ -404,7 +413,7 @@ impl Match {
                 None => return,
             },
             Fighter::Soul(b) => b.victim(),
-            Fighter::Mkd(b) => b.view(),
+            Fighter::Mkd(b) => b.victim(),
             Fighter::Tobal(b) => b.view(),
             Fighter::Psx(b) => b.partner_view(),
         };
@@ -460,7 +469,7 @@ impl Match {
                 (true, !b.driving())
             }
             Fighter::Soul(b) => (true, b.step_grab(pads[i], dual[1])),
-            Fighter::Mkd(_) => (false, true),
+            Fighter::Mkd(b) => (true, b.step_grab()),
             Fighter::Tobal(_) => (false, true),
             Fighter::Psx(b) => {
                 b.escape(if native { guest.buttons & 3 != 0 } else { guest.buttons & 6 == 6 });

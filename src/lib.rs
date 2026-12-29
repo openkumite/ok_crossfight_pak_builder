@@ -48,7 +48,7 @@ const EXTRAS: [&str; 3] = [T2.id, CS.id, ARCADE.id];
 
 /// What a match never plays: the movies.
 const NEVER: [(&str, &str); 7] = [("t3", "endings"), ("t3", "opening"), ("t3", "movies"), ("ttt", "endings"), ("ttt", "opening"), ("ttt", "movies"), ("t4", "movies")];
-const MOVIES: [&str; 5] = ["video/", "packs/br1/movies/", "packs/br2/video/", "packs/sc2/movie/", "packs/vf4/assets/video/"];
+const MOVIES: [&str; 6] = ["video/", "packs/br1/movies/", "packs/br2/video/", "packs/br3/movies/", "packs/sc2/movie/", "packs/vf4/assets/video/"];
 
 pub struct Crossfight;
 

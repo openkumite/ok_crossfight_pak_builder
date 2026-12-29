@@ -73,6 +73,8 @@ pub const YOSHIMITSU: &[Technique] = &[
     Technique { command: "1", steps: &[(5, 0, 1), (5, 1, 1)] },
 ];
 
+/// Of 0 to 4: the middle rungs of Deception's own ladder.
+const MKD_SKILL: usize = 2;
 const BR3: &[Technique] = &[
     Technique { command: "P", steps: &[(5, 0, 2), (5, 1, 2)] },
     Technique { command: "K", steps: &[(5, 0, 2), (5, 2, 2)] },
@@ -635,8 +637,8 @@ impl Sparring {
                 _ => VF_BASIC,
             },
             Fighter::Doa(..) => KASUMI,
-            Fighter::Mkd(_) => TEKKEN_BASIC,
-            Fighter::Soul(_) | Fighter::Tobal(_) | Fighter::Psx(_) | Fighter::BloodyRoar(_) => BR3,
+            // (his own game's computer plays him)
+            Fighter::Mkd(_) | Fighter::Soul(_) | Fighter::Tobal(_) | Fighter::Psx(_) | Fighter::BloodyRoar(_) => BR3,
         });
         let styles = game.fighters.each_ref().map(|f| match f {
             Fighter::Tekken4(t) if t.lists[0].character == 6 => Style::Kicker,
@@ -654,6 +656,10 @@ impl Sparring {
             let controller = &game.fighters[k];
             let tekken = controller.tekken_buttons();
             if matches!(controller,Fighter::Tekken4(t) if t.fight.cpu.is_some()) {
+                continue;
+            }
+            if let Fighter::Mkd(g) = controller {
+                out[k] = g.computer(MKD_SKILL);
                 continue;
             }
             let yoshi = styles[k] == Style::Yoshimitsu;

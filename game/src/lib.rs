@@ -164,7 +164,7 @@ fn soul_light(cam: &mut Camera, stage: &sc2::view::Preview<Renderer>, tick: usiz
 enum Body {
     Soul(Box<sc2::view::Player<Renderer>>),
     Tobal(Box<SkinnedModel>),
-    Mkd(mkd::Body),
+    Mkd(Box<mkd::Body>),
     Tekken(Box<SkinnedModel>),
     Virtua(Box<vf4front::SoloBody>),
     Doa(Box<Doa2Body>),
@@ -219,6 +219,9 @@ struct Runtime {
     vfx: tekken::vfx::Vfx,
     effect_texture: Arc<gpu::Texture>,
     eye: Vec3,
+    /// ... and what it looks at.
+    target: Vec3,
+    weather: Option<mkd::Weather>,
     effect_frames: u64,
     grapple_camera_frames: [u64; 2],
     preparation_frames: u64,
@@ -374,6 +377,9 @@ impl Runtime {
                 }
             }
         } else if let Some(scene) = &mut self.scene {
+            if let Some(weather) = &mut self.weather {
+                weather.step(self.eye, self.target);
+            }
             scene.frame += 1;
             let positions = self.game.views.each_ref().map(|v| v.position);
             scene.step_actors(true, &positions, &[]);
@@ -446,18 +452,13 @@ impl Runtime {
         }
         for &(seat, _) in &g.landings {
             if actor(seat).title() == Title::Mkd {
-                self.sound_count += u64::from(mkd::effect(3308, 0.75));
+                self.sound_count += mkd::play(mk_deception_pak::sound::Cue::Slam.calls());
             }
         }
         if g.phase != CrossPhase::Over {
             let events = Self::hit_events(g, self.party.as_deref());
             for i in 0..n {
                 match actor(i) {
-                    Fighter::Mkd(f) if g.phase == CrossPhase::Fight => {
-                        if let Some(kick) = f.swing() {
-                            self.sound_count += u64::from(mkd::effect(if kick { 3320 } else { 3310 }, 0.38));
-                        }
-                    }
                     Fighter::Tekken4(t) => {
                         for sound in &t.sounds {
                             audio.sound(sound);
@@ -490,12 +491,8 @@ impl Runtime {
             // A mixed BR3 pair can resolve hits directly from GAME10 even
             // with no Tekken HUD or Tag sound pack installed.
             for (index, h) in events.iter().enumerate() {
-                if actor(h.attacker).title() == Title::Mkd {
-                    let c = self.party.as_ref().map_or_else(|| &g.displayed_hits()[index], |p| &p.hits[index].2);
-                    self.sound_count += u64::from(mkd::impact(c.blocked, c.attack.limb));
-                    continue;
-                }
-                if actor(h.attacker).title() == Title::Ttt || (self.party.is_none() && [h.attacker, h.victim].iter().any(|&seat| actor(seat).title() == Title::T4)) {
+                // (MKD's say so themselves, below)
+                if matches!(actor(h.attacker).title(), Title::Ttt | Title::Mkd) || (self.party.is_none() && [h.attacker, h.victim].iter().any(|&seat| actor(seat).title() == Title::T4)) {
                     continue;
                 }
                 let c = self.party.as_ref().map_or_else(|| &g.displayed_hits()[index], |p| &p.hits[index].2);
@@ -571,6 +568,15 @@ impl Runtime {
         for i in 0..n {
             if focus.is_some_and(|f| f != i) {
                 continue;
+            }
+            if let Fighter::Mkd(guest) = actor(i)
+                && self.party.as_ref().is_none_or(|p| !p.out[i])
+            {
+                self.voice_count[i] += guest.calls().iter().filter(|c| c.voice.is_some()).count() as u64;
+                self.sound_count += mkd::play(guest.calls().iter().cloned());
+                if phase != CrossPhase::Result && g.phase == CrossPhase::Result && g.winner == Some(i) {
+                    self.sound_count += mkd::play(mk_deception_pak::sound::winner(guest.name()));
+                }
             }
             if let (Fighter::Soul(guest), Body::Soul(skin)) = (actor(i), model(i))
                 && let Some(line) = skin.guest_voice(guest, g.phase)
@@ -664,16 +670,20 @@ impl Runtime {
         }
         let mut events = Self::hit_events(g, self.party.as_deref());
         let mut mkd_active = false;
+        let party = self.party.as_deref();
+        let drawn = |i| g.drawn_pose(party, i, self.feet.shown(g, party, i));
         for (i, model) in self.bodies.iter_mut().chain(self.guests.iter_mut().map(|g| &mut g.0)).enumerate() {
-            if let Body::Mkd(body) = model {
-                body.advance(reset);
-                events.retain(|hit| {
-                    if hit.attacker != i {
-                        return true;
-                    }
-                    body.hit(hit.point * 0.001, hit.blocked);
-                    false
-                });
+            let fighter = |i| party.map_or_else(|| &g.fighters[i], |p| p.fighter(g, i));
+            if let (Body::Mkd(body), Fighter::Mkd(guest)) = (model, fighter(i)) {
+                events.retain(|hit| hit.attacker != i);
+                let foe = party.map_or(i ^ 1, |p| p.targets[i]);
+                let (pose, rig) = (drawn(foe), fighter(foe).rig(0));
+                let middle = party.map_or(&g.views[foe.min(1)], |p| p.view(g, foe)).position + Vec3::Y;
+                let joint = |n| {
+                    let slot = rig.as_ref().zip(crate::rules::mkd::joint(n)).and_then(|(r, j)| pose.get(r.slot(j)?));
+                    glam::Mat4::from_translation(slot.map_or(middle, |m| m.w_axis.truncate()))
+                };
+                body.step(guest, drawn(i), &joint, (self.eye, self.target), reset);
                 mkd_active |= body.active();
             }
         }
@@ -756,8 +766,8 @@ impl Runtime {
         if let Some(stage) = &self.beast_stage {
             stage.camera(&mut cam);
         }
-        // (Soulcalibur's bodies are black without a light: as bright as the others are where the arena has none)
-        if cam.light.is_none() && self.bodies.iter().chain(self.guests.iter().map(|g| &g.0)).any(|b| matches!(b, Body::Soul(_))) {
+        // (Soulcalibur's bodies and Noob are black without a light: as bright as the others are where the arena has none)
+        if cam.light.is_none() && self.bodies.iter().chain(self.guests.iter().map(|g| &g.0)).any(|b| matches!(b, Body::Soul(_)) || matches!(b, Body::Mkd(b) if b.shines())) {
             cam.light = Some(gpu::StageLight { ambient: Vec3::splat(0.6), key: Vec3::splat(0.5), toward: gpu::DEFAULT_LIGHT, material: Vec3::ONE, fill: Vec3::ZERO, pulse: None, more: None });
         }
         if let Some(shot) = &game.action_camera {
@@ -784,6 +794,9 @@ impl Runtime {
                 } else {
                     (cam.eye, cam.target, cam.fov_y) = x.camera();
                 }
+            } else if let Fighter::Mkd(g) = &game.fighters[winner] {
+                let shot = mkd::camera(g, pair[winner], game.views[winner].forward);
+                (cam.eye, cam.target, cam.fov_y) = (shot.eye, shot.target, shot.fov_y);
             } else if let Fighter::Tekken4(t4) = &game.fighters[winner] {
                 let (eye, target, fov) = t4.crossover_shot_view().map_or_else(|| t4.crossover_camera(), |(e, t, f)| (e, t, Some(f)));
                 cam.eye = eye;
@@ -876,6 +889,14 @@ impl Runtime {
                 }
             }
         }
+        for (i, body) in self.bodies.iter_mut().chain(self.guests.iter_mut().map(|v| &mut v.0)).enumerate() {
+            let party = self.party.as_deref();
+            if let (Body::Mkd(b), Fighter::Mkd(guest)) = (body, party.map_or_else(|| &game.fighters[i], |p| p.fighter(game, i))) {
+                let foe = party.map_or(i ^ 1, |p| p.targets[i]);
+                let foe = party.map_or(&game.views[foe.min(1)], |p| p.view(game, foe)).position + Vec3::Y;
+                b.prepare(r, guest, game.drawn_pose(party, i, self.feet.shown(game, party, i)), foe, (cam.eye, cam.target), cam.light.map_or(gpu::DEFAULT_LIGHT, |l| l.toward));
+            }
+        }
         let mut souls = Vec::new();
         let mut models = vec![];
         for (i, body) in self.bodies.iter().chain(self.guests.iter().map(|g| &g.0)).enumerate() {
@@ -900,13 +921,9 @@ impl Runtime {
                     b.meshes(&mut souls);
                     models.extend(self.casters[i].iter().map(soul::Caster::model));
                 }
-                (Body::Mkd(body), Fighter::Mkd(f)) => {
-                    let pose = paired.map_or_else(|| f.matrices(), <[_]>::to_vec);
-                    let bones = pose.into_iter().zip(f.inverse_bind()).map(|(m, ib)| grow * m * *ib).collect::<Vec<_>>();
-                    for m in &body.parts {
-                        r.update_bones(m, &bones);
-                        models.push(m);
-                    }
+                (Body::Mkd(b), Fighter::Mkd(_)) => {
+                    b.models(&mut models);
+                    b.meshes(&mut souls);
                 }
                 (Body::Tobal(m), Fighter::Tobal(f)) => {
                     let pose = paired.map_or_else(|| f.matrices(), <[_]>::to_vec);
@@ -978,16 +995,28 @@ impl Runtime {
             cam.cutaway = game.behind_ring_wall(focus, cam.eye).then(|| (pair.map(|p| p + Vec3::Y * 0.5), 0.35));
             cam.cutaway_all = false;
         }
-        self.eye = cam.eye;
+        let seats = self.party.as_ref().map_or(2, |p| p.count());
+        let stood = (0..seats).filter(|&i| self.party.as_ref().is_none_or(|p| !p.out[i])).map(|i| self.party.as_ref().map_or_else(|| game.views[i].position, |p| p.view(game, i).position));
+        if let Some(shadow) = cam.shadow.as_mut().filter(|s| s.alpha.is_some() && s.around.is_none()) {
+            shadow.around = shadow_reach(stood);
+        }
+        (self.eye, self.target) = (cam.eye, cam.target);
         if let Some(stage) = &mut self.beast_stage {
             stage.update(r, &cam, game.frame, game.ring.as_ref(), std::mem::take(&mut self.slam));
+        }
+        let (mut alpha, mut add, mut soft, mut sheets) = (vec![], vec![], vec![], vec![]);
+        if let (Some(weather), Some(scene)) = (&mut self.weather, scene.as_deref_mut())
+            && weather.show(r, scene, cam.eye, cam.target, &mut sheets)
+            && self.audio.is_some()
+        {
+            weather.thunder();
         }
         if let Some(scene) = scene.as_deref_mut() {
             scene.eye = cam.eye;
             scene.view_proj = cam.projection(r.aspect()) * cam.view();
             scene.fighters = if let Some(p) = &self.party { (0..p.count()).map(|i| p.view(game, i).position + Vec3::Y).collect() } else { pair.map(|p| p + Vec3::Y).to_vec() };
             scene.update_ghosts(&pair);
-            scene.place_people(r, Vec3::ZERO, None, None);
+            scene.place_people(r, Vec3::ZERO, None, None, &tekken_pak::floorcells::Crowd::new(&cam, None, r.aspect()));
             scene.animate(r);
         }
         if let Some(scene) = &scene {
@@ -1003,10 +1032,9 @@ impl Runtime {
                 network::draw(net, ctx);
             }
         });
-        let (mut alpha, mut add, mut soft, mut sheets) = (vec![], vec![], vec![], vec![]);
         for body in self.bodies.iter().chain(self.guests.iter().map(|g| &g.0)) {
             if let Body::Mkd(m) = body {
-                m.draw(&cam, &mut sheets);
+                m.sheets(&mut sheets);
             }
         }
         let sprites = self.vfx.sprites();
@@ -1205,4 +1233,25 @@ mod tests {
         assert_eq!([id("law"), id("Marshall"), id("marshall law"), id("marduk"), id("craig"), id("combot"), id("mishima")], [Some(1), Some(1), Some(1), Some(4), Some(4), Some(5), Some(2)]);
         assert_eq!([id("akira"), id(""), id("ph")], [None, None, None]);
     }
+}
+
+/// What the picture of the shadows is laid around, so that nobody's is cut off: the engine reaches 2.9 m past it, and
+/// 1.5 m of that are for a shadow.
+fn shadow_reach(stood: impl Iterator<Item = Vec3>) -> Option<[Vec3; 2]> {
+    let (low, high) = stood.map(|p| (p, p)).reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))?;
+    let half = (high - low) * 0.5;
+    let past = half.with_y(0.).normalize_or_zero() * (half.with_y(0.).length() - 1.4).max(0.);
+    let mid = (low + high) * 0.5;
+    Some([mid - past, mid + past])
+}
+
+#[test]
+fn a_shadow_far_from_the_camera_is_in_the_picture() {
+    let near = shadow_reach([Vec3::X * -0.8, Vec3::X * 0.8].into_iter()).unwrap();
+    assert_eq!(near[0], near[1], "close fighters keep the sharp picture");
+    let all = [Vec3::new(-4., 0., 1.), Vec3::new(5., 0., 0.), Vec3::new(0., 0., -3.)];
+    let [a, b] = shadow_reach(all.into_iter()).unwrap();
+    let (mid, half) = ((a + b) * 0.5, 2.9 + (a - b).length() * 0.5);
+    assert!(all.iter().all(|p| (*p - mid).abs().max_element() + 1.4 <= half));
+    assert!(shadow_reach([].into_iter()).is_none());
 }
