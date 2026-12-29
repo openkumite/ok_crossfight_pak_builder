@@ -7,6 +7,7 @@ mod beast_arena;
 mod beast_show;
 mod br3;
 mod cage;
+mod ehrgeiz;
 mod embu_show;
 mod framing;
 mod hitboxes;
@@ -167,6 +168,7 @@ enum Body {
     Tobal(Box<SkinnedModel>),
     Mkd(Box<mkd::Body>),
     Bronx(Box<lastbronx::Body>),
+    Ehrgeiz(Box<ehrgeiz::Body>),
     Tekken(Box<SkinnedModel>),
     Virtua(Box<vf4front::SoloBody>),
     Doa(Box<Doa2Body>),
@@ -225,6 +227,7 @@ struct Runtime {
     target: Vec3,
     weather: Option<mkd::Weather>,
     rails: Option<lastbronx::Rails>,
+    stage: Option<ehrgeiz::Stage>,
     effect_frames: u64,
     grapple_camera_frames: [u64; 2],
     preparation_frames: u64,
@@ -494,8 +497,8 @@ impl Runtime {
             // A mixed BR3 pair can resolve hits directly from GAME10 even
             // with no Tekken HUD or Tag sound pack installed.
             for (index, h) in events.iter().enumerate() {
-                // (MKD's and Last Bronx's say so themselves, below)
-                if matches!(actor(h.attacker).title(), Title::Ttt | Title::Mkd | Title::LastBronx)
+                // (these say so themselves, below)
+                if matches!(actor(h.attacker).title(), Title::Ttt | Title::Mkd | Title::LastBronx | Title::Ehrgeiz)
                     || (self.party.is_none() && [h.attacker, h.victim].iter().any(|&seat| actor(seat).title() == Title::T4))
                 {
                     continue;
@@ -583,10 +586,12 @@ impl Runtime {
                     self.sound_count += mkd::play(mk_deception_pak::sound::winner(guest.name()));
                 }
             }
-            if let Fighter::Bronx(guest) = actor(i)
-                && self.party.as_ref().is_none_or(|p| !p.out[i])
-            {
-                self.sound_count += lastbronx::play(guest);
+            if self.party.as_ref().is_none_or(|p| !p.out[i]) {
+                self.sound_count += match actor(i) {
+                    Fighter::Bronx(guest) => lastbronx::play(guest),
+                    Fighter::Ehrgeiz(guest) => ehrgeiz::play(guest),
+                    _ => 0,
+                };
             }
             if let (Fighter::Soul(guest), Body::Soul(skin)) = (actor(i), model(i))
                 && let Some(line) = skin.guest_voice(guest, g.phase)
@@ -684,7 +689,7 @@ impl Runtime {
         let drawn = |i| g.drawn_pose(party, i, self.feet.shown(g, party, i));
         for (i, model) in self.bodies.iter_mut().chain(self.guests.iter_mut().map(|g| &mut g.0)).enumerate() {
             let fighter = |i| party.map_or_else(|| &g.fighters[i], |p| p.fighter(g, i));
-            if matches!(fighter(i), Fighter::Bronx(_)) {
+            if matches!(fighter(i), Fighter::Bronx(_) | Fighter::Ehrgeiz(_)) {
                 events.retain(|hit| hit.attacker != i);
             }
             if let (Body::Mkd(body), Fighter::Mkd(guest)) = (model, fighter(i)) {
@@ -810,7 +815,7 @@ impl Runtime {
             } else if let Fighter::Mkd(g) = &game.fighters[winner] {
                 let shot = mkd::camera(g, pair[winner], game.views[winner].forward);
                 (cam.eye, cam.target, cam.fov_y) = (shot.eye, shot.target, shot.fov_y);
-            } else if let Fighter::Bronx(_) = &game.fighters[winner] {
+            } else if let Fighter::Bronx(_) | Fighter::Ehrgeiz(_) = &game.fighters[winner] {
                 let shot = lastbronx::camera(pair[winner], game.views[winner].forward);
                 (cam.eye, cam.target, cam.fov_y) = (shot.eye, shot.target, shot.fov_y);
             } else if let Fighter::Tekken4(t4) = &game.fighters[winner] {
@@ -951,6 +956,10 @@ impl Runtime {
                     r.update_bones(&b.skin, &pose.iter().zip(f.inverse_bind()).map(|(m, rest)| grow * *m * *rest).collect::<Vec<_>>());
                     models.push(&b.skin);
                 }
+                (Body::Ehrgeiz(b), Fighter::Ehrgeiz(f)) => {
+                    b.pose(r, f, paired, grow);
+                    models.push(&b.skin);
+                }
                 (Body::Psx(b), Fighter::Psx(f)) => models.extend(b.draw(r, f, paired, grow)),
                 (Body::Beast(b), Fighter::BloodyRoar(f)) => models.extend(b.draw(r, f, paired, grow)),
                 (Body::Virtua(b), Fighter::Virtua(v)) => {
@@ -1035,6 +1044,10 @@ impl Runtime {
         if let (Some(rails), Some(scene)) = (&self.rails, scene.as_deref_mut()) {
             rails.show(r, scene, cam.eye);
         }
+        if let (Some(stage), Some(scene)) = (&mut self.stage, scene.as_deref_mut()) {
+            let about = if self.party.is_some() { cam.target } else { celebrating.map_or(mid, |i| pair[i]) };
+            stage.show(r, scene, (cam.eye, cam.target), about, game.frame as u32);
+        }
         if let Some(scene) = scene.as_deref_mut() {
             scene.eye = cam.eye;
             scene.view_proj = cam.projection(r.aspect()) * cam.view();
@@ -1060,8 +1073,10 @@ impl Runtime {
             if let Body::Mkd(m) = body {
                 m.sheets(&mut sheets);
             }
-            if let (Body::Bronx(b), Fighter::Bronx(guest)) = (body, self.party.as_ref().map_or_else(|| &game.fighters[i], |p| p.fighter(game, i))) {
-                b.sheets(guest, cam.eye, cam.target, &mut sheets);
+            match (body, self.party.as_ref().map_or_else(|| &game.fighters[i], |p| p.fighter(game, i))) {
+                (Body::Bronx(b), Fighter::Bronx(guest)) => b.sheets(guest, cam.eye, cam.target, &mut sheets),
+                (Body::Ehrgeiz(b), Fighter::Ehrgeiz(guest)) => b.sheets(guest, cam.eye, cam.target, &mut sheets),
+                _ => {}
             }
         }
         let sprites = self.vfx.sprites();
@@ -1225,7 +1240,7 @@ fn action_script(s: &str, game: Title) -> Result<Vec<Pad>> {
                 "g" => p.g = true,
                 "p" => p.p = true,
                 "k" => p.k = true,
-                "b" if matches!(game, Title::Br1 | Title::Br2) => beast = 8,
+                "b" if matches!(game, Title::Br1 | Title::Br2 | Title::Ehrgeiz) => beast = 8,
                 "b" if game == Title::Br3 => beast = 6,
                 _ => bail!("unknown fighter script input {key}"),
             }

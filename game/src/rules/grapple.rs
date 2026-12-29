@@ -73,6 +73,7 @@ impl Fighter {
             Self::Soul(b) => b.grab(other),
             Self::Mkd(b) => b.grab(other),
             Self::Bronx(b) => b.grab(other),
+            Self::Ehrgeiz(b) => b.grab(other),
             Self::Tobal(_) | Self::Psx(_) | Self::BloodyRoar(_) => None,
         }
     }
@@ -92,6 +93,7 @@ impl Fighter {
             Self::Mkd(b) => b.release(v),
             Self::Tobal(b) => b.release(v),
             Self::Bronx(b) => b.release(v),
+            Self::Ehrgeiz(b) => b.release(v),
             Self::Psx(b) => b.release(v),
             Self::BloodyRoar(b) => b.release(v),
         }
@@ -123,6 +125,7 @@ impl Fighter {
             Self::Mkd(b) => b.pose(v.position, v.forward, false),
             Self::Tobal(b) => b.pose(v.position, v.forward, false),
             Self::Bronx(b) => b.pose(v.position, v.forward),
+            Self::Ehrgeiz(b) => b.pose(v.position, v.forward),
             Self::Psx(b) => b.partner(v),
             Self::BloodyRoar(b) => b.partner(v),
         }
@@ -138,6 +141,7 @@ impl Fighter {
             Self::Mkd(b) => b.rig(),
             Self::Tobal(b) => retarget::tobal(b),
             Self::Bronx(b) => b.rig(),
+            Self::Ehrgeiz(b) => b.rig(),
             Self::Psx(b) => retarget::psx(b.model(), b.title),
             Self::BloodyRoar(b) if role == 1 => return b.drive_rig(),
             Self::BloodyRoar(b) => b.rig(),
@@ -155,7 +159,9 @@ impl Fighter {
             Self::Mkd(b) => return b.matrices(),
             Self::Tobal(b) => return b.matrices(),
             Self::Bronx(b) if role == 1 => return b.partner_pose(),
+            Self::Ehrgeiz(b) if role == 1 => return b.partner_pose(),
             Self::Bronx(b) => return b.matrices(),
+            Self::Ehrgeiz(b) => return b.matrices(),
             Self::Psx(b) => return b.role_pose(role),
             Self::BloodyRoar(b) if role == 1 => return b.drive_pose(),
             Self::BloodyRoar(b) => return b.world_pose(),
@@ -230,6 +236,10 @@ impl Match {
                     }
                 }
             }
+            if let Some(pen) = &self.state.pen {
+                let to = self.state.views[seat].position + push;
+                push += pen.hold(to) - to;
+            }
             if let Some(w) = &self.state.walls {
                 let from = before[seat];
                 let to = self.state.views[seat].position + push;
@@ -264,6 +274,7 @@ impl Match {
                     Fighter::Mkd(b) => b.shift(push),
                     Fighter::Tobal(b) => b.shift(push),
                     Fighter::Bronx(b) => b.shift(push),
+                    Fighter::Ehrgeiz(b) => b.shift(push),
                     Fighter::Psx(b) => b.place.position += push,
                 }
                 self.shift(1 - attacker, push);
@@ -295,6 +306,7 @@ impl Match {
                 Fighter::Mkd(b) => b.set_floor(height),
                 Fighter::Tobal(b) => b.y = height,
                 Fighter::Bronx(b) => b.set_floor(height),
+                Fighter::Ehrgeiz(b) => b.set_floor(height),
                 Fighter::Psx(b) => b.place.position.y = height,
             }
             self.refresh();
@@ -386,6 +398,10 @@ impl Match {
                     b.begin_grab(other);
                     true
                 }
+                Fighter::Ehrgeiz(b) => {
+                    b.begin_grab(other);
+                    true
+                }
                 Fighter::Tobal(_) | Fighter::Psx(_) | Fighter::BloodyRoar(_) => continue,
             };
             self.begin_pair(i, g.name, connected);
@@ -399,6 +415,7 @@ impl Match {
         match &mut self.fighters[1 - i] {
             Fighter::Mkd(b) => b.hush(),
             Fighter::Bronx(b) => b.hush(),
+            Fighter::Ehrgeiz(b) => b.hush(),
             _ => {}
         }
         let rigs = self.fighters[i].rig(1).zip(self.fighters[1 - i].rig(0));
@@ -435,6 +452,7 @@ impl Match {
             Fighter::Mkd(b) => b.victim(),
             Fighter::Tobal(b) => b.view(),
             Fighter::Bronx(b) => b.victim(),
+            Fighter::Ehrgeiz(b) => b.victim(),
             Fighter::Psx(b) => b.partner_view(),
         };
         if let Some(k) = self.reactions[p.attacker].grown() {
@@ -491,6 +509,7 @@ impl Match {
             Fighter::Soul(b) => (true, b.step_grab(pads[i], dual[1])),
             Fighter::Mkd(b) => (true, b.step_grab()),
             Fighter::Bronx(b) => (true, b.step_grab()),
+            Fighter::Ehrgeiz(b) => (true, b.step_grab(if native { guest.buttons & 3 != 0 } else { guest.buttons & 6 == 6 })),
             Fighter::Tobal(_) => (false, true),
             Fighter::Psx(b) => {
                 b.escape(if native { guest.buttons & 3 != 0 } else { guest.buttons & 6 == 6 });
@@ -520,6 +539,7 @@ impl Match {
                 Fighter::Mkd(_) => amount,
                 Fighter::Tobal(_) => amount,
                 Fighter::Bronx(_) => amount * i32::from(lastbronx_pak::fight::HEALTH) / 10000,
+                Fighter::Ehrgeiz(_) => amount * ehrgeiz_pak::fight::HEALTH / 10000,
                 Fighter::Psx(b) => amount * i32::from(b.sim.fighters[1].o_b0) / 10000,
             };
             self.state.hit_count[attacker] += 1;

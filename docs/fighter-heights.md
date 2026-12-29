@@ -23,10 +23,43 @@ actual stature, inspect the standing body, footwear, hair, scale and bone
 offsets together. Cross-fight shows a fighter as tall as the first number of
 the row, so a corrected figure changes the size and reach in the game. See [Fighter size](crossover.md#fighter-size).
 
-The table covers 390 entries and 800 costume choices across twelve games.
-Of these entries, 115 have a height from the same game, 36 have a reference
-from another game only and 239 have no verified number. A
+The table covers 406 entries and 832 costume choices across thirteen games.
+Of these entries, 115 have a height from the same game, 41 have a reference
+from another game only and 250 have no verified number. A
 combined slot counts once even if only one character has a published figure.
+
+## Ehrgeiz
+
+I found no heights for this game's own fighters, neither in the
+[Japanese article][eh1] nor in fan profiles. The five guests from
+Final Fantasy VII have theirs in two character lists that agree
+([one][eh2], [the other][eh3]); neither names its source. The game draws the
+guests three percent too tall on average, so the others are corrected by as
+much. Django stands on four legs. The converted skeletons are at their
+original scale.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `ehrgeiz` | HAN | — | — | 133.7 | [Characters][eh1] |
+| `ehrgeiz` | GODHAND | — | — | 141.9 | [Characters][eh1] |
+| `ehrgeiz` | LEE | — | — | 129.3 | [Characters][eh1] |
+| `ehrgeiz` | INOBA | — | — | 125.3 | [Characters][eh1] |
+| `ehrgeiz` | SASUKE | — | — | 133.0 | [Characters][eh1] |
+| `ehrgeiz` | NASEEM | — | — | 132.3 | [Characters][eh1] |
+| `ehrgeiz` | YOKO | — | — | 131.6 | [Characters][eh1] |
+| `ehrgeiz` | JO | — | — | 123.8 | [Characters][eh1] |
+| `ehrgeiz` | CLOUD | — | 173 | 132.8 | [FF7 profiles][eh2] |
+| `ehrgeiz` | TIFA | — | 167 | 124.5 | [FF7 profiles][eh2] |
+| `ehrgeiz` | DJANGO | — | — | 69.8 | [Characters][eh1] |
+| `ehrgeiz` | SEPHIROTH | — | 185 | 141.9 | [FF7 profiles][eh2] |
+| `ehrgeiz` | KOJI | — | — | 135.0 | [Characters][eh1] |
+| `ehrgeiz` | CLAIR | — | — | 114.0 | [Characters][eh1] |
+| `ehrgeiz` | YUFFIE | — | 160 | 125.0 | [FF7 profiles][eh2] |
+| `ehrgeiz` | VINCENT | — | 184 | 132.5–145.1 | [FF7 profiles][eh2] |
+
+[eh1]: https://ja.wikipedia.org/wiki/エアガイツ
+[eh2]: https://almarsguides.com/retro/walkthroughs/ps1/games/finalfantasyvii/misc/lists/characters/
+[eh3]: https://vgkami.com/?p=10121
 
 ## Last Bronx
 
@@ -61,30 +94,30 @@ measurements use the first stance of both outfits on the USA disc
 
 | Pack | Fighter | This game | Other game | Pose | Source |
 | --- | --- | --- | --- | --- | --- |
-| `mkd` | ASHRAH | — | — | 129.8 | [US PS2 manual][mkd-us] |
-| `mkd` | BARAKA | — | — | 138.3–142.2 | [US PS2 manual][mkd-us] |
-| `mkd` | BO RAI CHO | — | — | 146.5 | [US PS2 manual][mkd-us] |
-| `mkd` | DAIROU | — | — | 145.9 | [US PS2 manual][mkd-us] |
+| `mkd` | ASHRAH | — | — | 130.1 | [US PS2 manual][mkd-us] |
+| `mkd` | BARAKA | — | — | 138.1–142.3 | [US PS2 manual][mkd-us] |
+| `mkd` | BO RAI CHO | — | — | 146.9 | [US PS2 manual][mkd-us] |
+| `mkd` | DAIROU | — | — | 145.8 | [US PS2 manual][mkd-us] |
 | `mkd` | DARRIUS | — | — | 146.7 | [US PS2 manual][mkd-us] |
-| `mkd` | ERMAC | — | — | 124.2 | [US PS2 manual][mkd-us] |
-| `mkd` | HAVIK | — | — | 127.7 | [US PS2 manual][mkd-us] |
-| `mkd` | HOTARU | — | — | 152.9 | [US PS2 manual][mkd-us] |
-| `mkd` | JADE | — | — | 124.8 | [US PS2 manual][mkd-us] |
-| `mkd` | KABAL | — | — | 136.4 | [US PS2 manual][mkd-us] |
-| `mkd` | KENSHI | — | — | 149.4 | [US PS2 manual][mkd-us] |
-| `mkd` | KIRA | — | — | 143.7 | [US PS2 manual][mkd-us] |
+| `mkd` | ERMAC | — | — | 124.1 | [US PS2 manual][mkd-us] |
+| `mkd` | HAVIK | — | — | 127.8 | [US PS2 manual][mkd-us] |
+| `mkd` | HOTARU | — | — | 152.7 | [US PS2 manual][mkd-us] |
+| `mkd` | JADE | — | — | 125.0 | [US PS2 manual][mkd-us] |
+| `mkd` | KABAL | — | — | 135.8–136.3 | [US PS2 manual][mkd-us] |
+| `mkd` | KENSHI | — | — | 149.3 | [US PS2 manual][mkd-us] |
+| `mkd` | KIRA | — | — | 143.9 | [US PS2 manual][mkd-us] |
 | `mkd` | KOBRA | — | — | 146.7 | [US PS2 manual][mkd-us] |
-| `mkd` | LI MEI | — | — | 135.7–135.8 | [US PS2 manual][mkd-us] |
+| `mkd` | LI MEI | — | — | 135.9–136.0 | [US PS2 manual][mkd-us] |
 | `mkd` | LIU KANG | — | — | 142.6 | [US PS2 manual][mkd-us] |
 | `mkd` | MILEENA | — | — | 132.6 | [US PS2 manual][mkd-us] |
-| `mkd` | NIGHTWOLF | — | — | 148.5 | [US PS2 manual][mkd-us] |
-| `mkd` | RAIDEN | — | — | 143.1 | [US PS2 manual][mkd-us] |
-| `mkd` | SCORPION | — | — | 140.0–144.2 | [US PS2 manual][mkd-us] |
+| `mkd` | NIGHTWOLF | — | — | 148.4 | [US PS2 manual][mkd-us] |
+| `mkd` | RAIDEN | — | — | 143.0 | [US PS2 manual][mkd-us] |
+| `mkd` | SCORPION | — | — | 140.2–144.4 | [US PS2 manual][mkd-us] |
 | `mkd` | SHUJINKO | — | — | 126.1–126.2 | [US PS2 manual][mkd-us] |
-| `mkd` | SINDEL | — | — | 134.7 | [US PS2 manual][mkd-us] |
-| `mkd` | NOOB SMOKE | — | — | 129.3–136.3 | [US PS2 manual][mkd-us] |
-| `mkd` | SUB ZERO | — | — | 151.1 | [US PS2 manual][mkd-us] |
-| `mkd` | TANYA | — | — | 120.3 | [US PS2 manual][mkd-us] |
+| `mkd` | SINDEL | — | — | 134.5 | [US PS2 manual][mkd-us] |
+| `mkd` | NOOB SMOKE | — | — | 129.2–136.2 | [US PS2 manual][mkd-us] |
+| `mkd` | SUB ZERO | — | — | 151.0 | [US PS2 manual][mkd-us] |
+| `mkd` | TANYA | — | — | 120.4 | [US PS2 manual][mkd-us] |
 
 [mkd-us]: https://retro.gold/game/43626/mortal-kombat-deception_playstation_2_US
 

@@ -14,6 +14,7 @@ doctest = false
 anyhow.workspace = true
 bloody_roar_pak = { git = "https://github.com/openkumite/ok_bloody_roar_pak_builder", branch = "main", default-features = false }
 doa2_pak = { git = "https://github.com/openkumite/ok_doa2_pak_builder", branch = "main", default-features = false }
+ehrgeiz_pak = { git = "https://github.com/openkumite/ok_ehrgeiz_pak_builder", branch = "main", default-features = false }
 egui = { version = "0.38.1", default-features = false }
 glam = { version = "=0.34.3", features = ["bytemuck", "libm", "scalar-math", "serde"] }
 image = { version = "0.25.10", default-features = false, features = ["png"] }

@@ -64,6 +64,15 @@ pub(crate) fn menu(root: &Path) -> Menu {
                     stages.push((format!("LAST BRONX · {}", a.name), format!("{id}:{}", n + 1)));
                 }
             }
+            Title::Ehrgeiz => {
+                use ehrgeiz_pak::roster::{ARENAS, FIGHTERS, ORDER};
+                for f in ORDER.map(|i| &FIGHTERS[i]) {
+                    add(f.name, (1..=f.costumes).map(|n| format!("{id}:{}:{n}", crate::norm(f.name))).collect());
+                }
+                for (n, a) in ARENAS.iter().enumerate() {
+                    stages.push((format!("EHRGEIZ · {}", a.name), format!("{id}:{}", n + 1)));
+                }
+            }
             Title::Tobal2 => {
                 let Ok(roster) = tobal2_pak::rules::fight::catalog(&dir) else { continue };
                 for (slot, ch) in roster.iter().enumerate() {

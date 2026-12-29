@@ -915,12 +915,13 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crossfight_pak"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
  "doa2_pak",
  "egui",
+ "ehrgeiz_pak",
  "glam",
  "image",
  "kumite_assets",
@@ -1250,6 +1251,18 @@ dependencies = [
  "profiling",
  "smallvec",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "ehrgeiz_pak"
+version = "0.3.0"
+dependencies = [
+ "anyhow",
+ "glam",
+ "gltf",
+ "image",
+ "kumite_sdk",
+ "ok_pak_common",
 ]
 
 [[package]]
@@ -2960,7 +2973,7 @@ dependencies = [
 
 [[package]]
 name = "ok_crossfight_pak_builder"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anyhow",
  "doa2_pak",
@@ -2969,6 +2982,7 @@ dependencies = [
  "ok_converter_common",
  "ok_doa2_converter",
  "ok_doa2_pak_builder",
+ "ok_ehrgeiz_pak_builder",
  "ok_lastbronx_pak_builder",
  "ok_mk_deception_converter",
  "ok_mk_deception_pak_builder",
@@ -3008,6 +3022,30 @@ source = "git+https://github.com/openkumite/ok_doa2_pak_builder?branch=main#0201
 dependencies = [
  "anyhow",
  "ok_doa2_converter",
+ "ok_pak_common",
+]
+
+[[package]]
+name = "ok_ehrgeiz_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_ehrgeiz_converter?branch=main#9a9baadfac34b5a7147d7f866ad96dca60423b6c"
+dependencies = [
+ "anyhow",
+ "ok_converter_common",
+ "png",
+ "rayon",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_ehrgeiz_pak_builder"
+version = "0.3.0"
+dependencies = [
+ "anyhow",
+ "glam",
+ "gltf",
+ "ok_converter_common",
+ "ok_ehrgeiz_converter",
  "ok_pak_common",
 ]
 

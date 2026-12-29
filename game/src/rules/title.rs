@@ -14,10 +14,11 @@ pub enum Title {
     Sc2,
     Mkd,
     LastBronx,
+    Ehrgeiz,
 }
 
 impl Title {
-    pub const ALL: [Self; 12] = [Self::T3, Self::Ttt, Self::T4, Self::Vf4, Self::Doa2, Self::Br1, Self::Br2, Self::Br3, Self::Tobal2, Self::Sc2, Self::Mkd, Self::LastBronx];
+    pub const ALL: [Self; 13] = [Self::T3, Self::Ttt, Self::T4, Self::Vf4, Self::Doa2, Self::Br1, Self::Br2, Self::Br3, Self::Tobal2, Self::Sc2, Self::Mkd, Self::LastBronx, Self::Ehrgeiz];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -33,6 +34,7 @@ impl Title {
             Self::Sc2 => "Soulcalibur II",
             Self::Mkd => "Mortal Kombat: Deception",
             Self::LastBronx => "Last Bronx",
+            Self::Ehrgeiz => "Ehrgeiz",
         }
     }
     /// Its folder under packs/ and its name in a selection.
@@ -50,6 +52,7 @@ impl Title {
             Self::Sc2 => "sc2",
             Self::Mkd => "mkd",
             Self::LastBronx => "lastbronx",
+            Self::Ehrgeiz => "ehrgeiz",
         }
     }
     pub fn from_kind(kind: &str) -> Option<Self> {

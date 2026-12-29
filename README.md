@@ -9,7 +9,7 @@ sh build_logic.sh
 cargo run --release -- crossfight crossfight.pak --t3 "/path/to/Tekken 3.cue" --vf4 "/path/to/Virtua Fighter 4 Evolution.iso"
 ```
 
-The source build also accepts [Mortal Kombat: Deception (USA)](docs/crossover.md#mortal-kombat-deception) with `--mkd` and [Last Bronx (USA)](docs/crossover.md#last-bronx) with `--lastbronx`. Pair either with a second game, for example Tekken 4.
+The source build also accepts [Mortal Kombat: Deception (USA)](docs/crossover.md#mortal-kombat-deception) with `--mkd`, [Last Bronx (USA)](docs/crossover.md#last-bronx) with `--lastbronx` and [Ehrgeiz (USA)](docs/crossover.md#ehrgeiz) with `--ehrgeiz`. Pair any with a second game, for example Tekken 4.
 
 It takes any two games or more. Run the builder without arguments to list them. The pak holds everything it needs and uses no other pak.
 Open it with `openkumite crossfight.pak`, or add it in the launcher. It holds data from your discs: keep it for your own use.

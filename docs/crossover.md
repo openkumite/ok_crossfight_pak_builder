@@ -2,7 +2,7 @@
 
 Play a mixed match on desktop, Android or the web. Pick fighters from at least two games.
 All player slots accept Tekken 3, Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution,
-Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception and Last Bronx. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
+Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx and Ehrgeiz. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
 
 Open [Game data](playing.md) in OpenKumite, or run `openkumite --game-data`.
 Choose **Cross-fight** and add the discs of the games you want in it. For example, a DOA2 fighter
@@ -86,6 +86,25 @@ The first three buttons are guard, punch and kick, as on the Saturn. Guard + pun
 Cross-fight uses its own camera, health and rounds. The railings are the arena's boundary. Cross-fight omits movies.
 
 To test a converted pair, set `OPENKUMITE_ASSETS` to the extracted `assets` directory containing the packs and run `cargo test --release -p crossfight_pak lastbronx_ -- --ignored`.
+
+## Ehrgeiz
+
+Choose **Ehrgeiz** and a second game in the builder. Use the USA PlayStation disc. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --ehrgeiz "Ehrgeiz (USA).zip" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player ehrgeiz:cloud:1 --opponent t4:Paul:1 --stage ehrgeiz:1 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent ehrgeiz:yuffie:2 --stage t4:0 --ai 1
+```
+
+All sixteen fighters are there, Django included. The final number is the costume. The eleven arenas are `ehrgeiz:1` to `ehrgeiz:11`, in the order of the game's own selection, each with its music.
+
+The four buttons are guard, high attack, low attack and special. Hold special to charge it: some shoot, others draw a weapon. No guard stops a shot. Guard + special jumps, and guard + high + low throws at close range; the victim breaks free with high or low. The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_ehrgeiz_pak_builder): its strikes, combinations, shots, throws, voices and victory motions. Django has no throw, as in his own game, and falls by his own motions because no other game's fit four legs.
+
+Cross-fight uses its own camera, health and rounds. The arenas are built to be seen from one side, so the camera turns no more than 26 degrees there, and in throws and poses beyond that the arena turns with it. Their walls and ledges are the boundary: nobody falls to the lower parts. Cross-fight omits movies, the quest and the mini games.
+
+To test a converted pair, set `OPENKUMITE_ASSETS` to the extracted `assets` directory containing the packs and run `cargo test --release -p crossfight_pak ehrgeiz_ -- --ignored`.
 
 ## Soulcalibur II
 
@@ -938,7 +957,7 @@ supported. Mapping the Evolution field lets forward taps select the converted
 
 ### Throws, cameras and foot placement
 
-All twelve games can receive standing throws. Eleven can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
+All thirteen games can receive standing throws. Twelve can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
 one controller advances both roles on its own clock and supplies the damage
 events. The other fighter follows the partner's motion on their own skeleton.
 The adapter matches the hip sockets and limb directions while preserving bone

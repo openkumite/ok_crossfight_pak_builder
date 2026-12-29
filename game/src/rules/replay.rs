@@ -23,6 +23,7 @@ pub(super) enum Presentation {
     Mkd(Box<super::mkd::Guest>),
     Tobal(Box<tobal2_pak::rules::fight::guest::Guest>),
     Bronx(Box<lastbronx_pak::fight::Guest>),
+    Ehrgeiz(Box<ehrgeiz_pak::fight::Guest>),
     Psx(Box<psx::Display>),
 }
 
@@ -37,6 +38,7 @@ impl Presentation {
             Fighter::Mkd(b) => Self::Mkd(b.clone()),
             Fighter::Tobal(b) => Self::Tobal(b.clone()),
             Fighter::Bronx(b) => Self::Bronx(b.clone()),
+            Fighter::Ehrgeiz(b) => Self::Ehrgeiz(b.clone()),
             Fighter::Psx(b) => Self::Psx(Box::new(b.snapshot())),
             Fighter::BloodyRoar(b) => Self::BloodyRoar(Box::new(b.state.clone())),
         }
@@ -68,6 +70,10 @@ impl Presentation {
                 b.shift(position - b.position());
             }
             (Self::Bronx(a), Fighter::Bronx(b)) => {
+                b.clone_from(a);
+                b.shift(position - b.position());
+            }
+            (Self::Ehrgeiz(a), Fighter::Ehrgeiz(b)) => {
                 b.clone_from(a);
                 b.shift(position - b.position());
             }
@@ -167,6 +173,7 @@ impl Match {
                         Presentation::Mkd(b) => b.position(),
                         Presentation::Tobal(b) => b.position(),
                         Presentation::Bronx(b) => b.position(),
+                        Presentation::Ehrgeiz(b) => b.position(),
                         Presentation::Psx(b) => b.place.position,
                         _ => Vec3::ZERO,
                     };
