@@ -922,6 +922,7 @@ dependencies = [
  "doa2_pak",
  "egui",
  "ehrgeiz_pak",
+ "garouden_pak",
  "glam",
  "image",
  "kumite_assets",
@@ -1655,6 +1656,21 @@ dependencies = [
  "memchr",
  "pin-project-lite",
  "slab",
+]
+
+[[package]]
+name = "garouden_pak"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam",
+ "gltf",
+ "image",
+ "kumite_sdk",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2983,6 +2999,7 @@ dependencies = [
  "ok_doa2_converter",
  "ok_doa2_pak_builder",
  "ok_ehrgeiz_pak_builder",
+ "ok_garouden_pak_builder",
  "ok_lastbronx_pak_builder",
  "ok_mk_deception_converter",
  "ok_mk_deception_pak_builder",
@@ -3047,6 +3064,35 @@ dependencies = [
  "ok_converter_common",
  "ok_ehrgeiz_converter",
  "ok_pak_common",
+]
+
+[[package]]
+name = "ok_garouden_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_garouden_converter?branch=main#c8f50474d0dd5f9b3aa25c7c0c14c93328d85579"
+dependencies = [
+ "anyhow",
+ "encoding_rs",
+ "flate2",
+ "glam",
+ "ok_converter_common",
+ "png",
+ "rayon",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_garouden_pak_builder"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "glam",
+ "gltf",
+ "image",
+ "ok_converter_common",
+ "ok_garouden_converter",
+ "ok_pak_common",
+ "serde_json",
 ]
 
 [[package]]
@@ -3193,6 +3239,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ok_tekken1_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_tekken1_converter?branch=main#6a6d6b8b4c8ceb044ce5f8a9f27523135a8ae03f"
+dependencies = [
+ "anyhow",
+ "libm",
+ "ok_converter_common",
+ "png",
+ "serde_json",
+]
+
+[[package]]
 name = "ok_tekken2_converter"
 version = "0.3.0"
 source = "git+https://github.com/openkumite/ok_tekken2_converter?branch=main#454d442882dc94739a92e1592fae8665580dc4f5"
@@ -3251,13 +3309,13 @@ dependencies = [
 
 [[package]]
 name = "ok_tekken_pak_builder"
-version = "0.1.11"
-source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#e6e13ea48aecf701226caf5f0b42e4034dc15d58"
+version = "0.1.12"
 dependencies = [
  "anyhow",
  "ok_converter_common",
  "ok_hl_cs_converter",
  "ok_pak_common",
+ "ok_tekken1_converter",
  "ok_tekken2_converter",
  "ok_tekken3_arcade_converter",
  "ok_tekken3_converter",
@@ -4675,8 +4733,7 @@ dependencies = [
 
 [[package]]
 name = "tekken_pak"
-version = "0.1.11"
-source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#e6e13ea48aecf701226caf5f0b42e4034dc15d58"
+version = "0.1.12"
 dependencies = [
  "anyhow",
  "claxon",
@@ -4701,8 +4758,7 @@ dependencies = [
 
 [[package]]
 name = "tekken_sim"
-version = "0.1.11"
-source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#e6e13ea48aecf701226caf5f0b42e4034dc15d58"
+version = "0.1.12"
 dependencies = [
  "anyhow",
  "glam",

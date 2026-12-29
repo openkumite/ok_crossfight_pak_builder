@@ -2,7 +2,7 @@
 
 Play a mixed match on desktop, Android or the web. Pick fighters from at least two games.
 All player slots accept Tekken 3, Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution,
-Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx and Ehrgeiz. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
+Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz and Garouden Breakblow. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
 
 Open [Game data](playing.md) in OpenKumite, or run `openkumite --game-data`.
 Choose **Cross-fight** and add the discs of the games you want in it. For example, a DOA2 fighter
@@ -104,7 +104,26 @@ The four buttons are guard, high attack, low attack and special. Hold special to
 
 Cross-fight uses its own camera, health and rounds. The arenas are built to be seen from one side, so the camera turns no more than 26 degrees there, and in throws and poses beyond that the arena turns with it. Their walls and ledges are the boundary: nobody falls to the lower parts. Cross-fight omits movies, the quest and the mini games.
 
-To test a converted pair, set `OPENKUMITE_ASSETS` to the extracted `assets` directory containing the packs and run `cargo test --release -p crossfight_pak ehrgeiz_ -- --ignored`.
+To test a converted pair, set `OPENKUMITE_ASSETS` to the extracted `assets` directory containing the packs and run `cargo test --release -p crossfight_pak native_ -- --ignored`. `NATIVE=ehrgeiz` limits it to this game.
+
+## Garouden Breakblow
+
+Choose **Garouden Breakblow** and a second game in the builder. Use the Japanese PlayStation 2 disc. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --garouden "Garouden Breakblow (Japan).chd" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player garouden:bunshichitanba:1 --opponent t4:Paul:1 --stage garouden:5 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent garouden:yujirohamma:1 --stage t4:0 --ai 1
+```
+
+All 41 fighters are there, with every costume. The final number is the costume. The arenas are `garouden:1` to `garouden:24`, each with its music.
+
+The four buttons are left punch, right punch, left kick and right kick. Both punches throw at close range. Fighting fills the fighter's power; when it is full, both kicks do the secret attack. The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_garouden_pak_builder): its strikes, strings, throws, voices and victory motions. The computer plays the way it does there and is strong against Tekken 4's.
+
+Cross-fight uses its own camera, health and rounds. Walls and furniture are the boundary, and what stands between the camera and the fighters is left out of the picture. Cross-fight omits the menus, survival and the motion gallery.
+
+The test command above takes `NATIVE=garouden`.
 
 ## Soulcalibur II
 
@@ -957,7 +976,7 @@ supported. Mapping the Evolution field lets forward taps select the converted
 
 ### Throws, cameras and foot placement
 
-All thirteen games can receive standing throws. Twelve can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
+All fourteen games can receive standing throws. Thirteen can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
 one controller advances both roles on its own clock and supplies the damage
 events. The other fighter follows the partner's motion on their own skeleton.
 The adapter matches the hip sockets and limb directions while preserving bone

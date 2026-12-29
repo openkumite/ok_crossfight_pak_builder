@@ -74,7 +74,7 @@ impl Match {
         });
         camera.step(a, b, hips, floor, 0.1);
         let mut eye = camera.eye;
-        if self.state.pen.is_some() {
+        if self.state.pen.as_ref().is_some_and(|p| p.view(self.state.screen_right).is_some()) {
             let back = (eye - camera.target).with_y(0.).length();
             eye = (camera.target + self.state.screen_right.cross(Vec3::Y) * back).with_y(eye.y);
         }
@@ -109,7 +109,7 @@ impl Match {
                 let roll = d.f.cam.e470 as i16 as f32 * std::f32::consts::TAU / 65536.;
                 ActionCamera { eye, target, fov, roll, weight: 1. }
             }
-            Fighter::Soul(_) | Fighter::Mkd(_) | Fighter::Tobal(_) | Fighter::Bronx(_) | Fighter::Ehrgeiz(_) => {
+            Fighter::Soul(_) | Fighter::Mkd(_) | Fighter::Tobal(_) | Fighter::Bronx(_) | Fighter::Native(_) => {
                 self.state.action_camera = None;
                 return;
             }

@@ -115,7 +115,6 @@ impl Art {
                 png(&dir, &format!("pselect/head_{portrait}.png"))
             }
             "lastbronx" => crate::lastbronx::portrait(&base, code),
-            "ehrgeiz" => crate::ehrgeiz::portrait(&base, code),
             "tobal2" => crate::tobal2::portrait(&base, code.parse().ok()?, fields.next() == Some("2")).ok(),
             "t3" => {
                 let f = format!("pictures/portraits/{index:02}.png");
@@ -152,7 +151,7 @@ impl Art {
                 RgbaImage::from_raw(im.width, im.height, im.rgba)
             }
             "sc2" => soulcalibur(&base, code.parse().ok()?),
-            _ => None,
+            _ => crate::native::of(crate::Title::from_kind(id)?)?.portrait(&base, code, fields.next().and_then(|n| n.parse().ok()).unwrap_or(1)),
         }
     }
     pub fn load(&mut self, ctx: &egui::Context, root: &Path, key: &str, slot: Option<(usize, bool)>) -> Option<TextureHandle> {
@@ -168,8 +167,10 @@ impl Art {
             png(&root.join("packs/mkd/assets"), &format!("pselect/bgs_{card}.png"))
         } else if let Some(id) = key.strip_prefix("lastbronx:") {
             crate::lastbronx::arena_card(&root.join("packs/lastbronx"), id)
-        } else if let Some(id) = key.strip_prefix("ehrgeiz:") {
-            crate::ehrgeiz::arena_card(&root.join("packs/ehrgeiz"), id)
+        } else if let Some((kind, id)) = key.split_once(':')
+            && let Some(pack) = crate::Title::from_kind(kind).and_then(crate::native::of)
+        {
+            pack.arena_card(&root.join("packs").join(kind), id)
         } else if let Some(id) = key.strip_prefix("tobal2:") {
             crate::tobal2::arena_card(&root.join("packs/tobal2"), id.parse().ok()?).ok()
         } else if let Some(code) = key.strip_prefix("vf4:") {

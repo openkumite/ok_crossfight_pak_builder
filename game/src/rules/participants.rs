@@ -40,7 +40,7 @@ pub enum Fighter {
     Mkd(Box<super::mkd::Guest>),
     Tobal(Box<tobal2_pak::rules::fight::guest::Guest>),
     Bronx(Box<lastbronx_pak::fight::Guest>),
-    Ehrgeiz(Box<ehrgeiz_pak::fight::Guest>),
+    Native(Box<dyn crate::native::Native>),
     Psx(Box<psx::Guest>),
 }
 
@@ -67,7 +67,7 @@ impl Fighter {
             Self::BloodyRoar(b) => b.set_cpu(enabled),
             Self::Psx(b) => b.set_cpu(enabled),
             Self::Bronx(b) => b.set_cpu(enabled),
-            Self::Ehrgeiz(b) => b.set_cpu(enabled),
+            Self::Native(b) => b.set_cpu(enabled),
             _ => return enabled,
         }
         false
@@ -89,13 +89,13 @@ impl Fighter {
             Self::Mkd(_) => Title::Mkd,
             Self::Tobal(_) => Title::Tobal2,
             Self::Bronx(_) => Title::LastBronx,
-            Self::Ehrgeiz(_) => Title::Ehrgeiz,
+            Self::Native(b) => b.title(),
             Self::Psx(b) => b.title,
             Self::BloodyRoar(_) => Title::Br3,
         }
     }
     pub fn tekken_buttons(&self) -> bool {
-        matches!(self, Self::Tekken(..) | Self::Tekken4(_) | Self::Mkd(_))
+        matches!(self, Self::Tekken(..) | Self::Tekken4(_) | Self::Mkd(_)) || matches!(self, Self::Native(b) if b.four_limbs())
     }
     pub(super) fn reset(&mut self, spawn: Vec3, other: Vec3, first: bool) {
         let dir = other - spawn;
@@ -127,7 +127,7 @@ impl Fighter {
             Self::Mkd(b) => b.reset(spawn, other),
             Self::Tobal(b) => b.reset(spawn, other),
             Self::Bronx(b) => b.reset(spawn, other),
-            Self::Ehrgeiz(b) => b.reset(spawn, other),
+            Self::Native(b) => b.reset(spawn, other),
             Self::Psx(b) => b.reset(spawn, other),
             Self::BloodyRoar(b) => {
                 if first {
@@ -153,7 +153,7 @@ impl Fighter {
             Self::Mkd(g) => g.step(pad, other, axis, phase),
             Self::Tobal(g) => g.step(pad, other, axis, phase),
             Self::Bronx(g) => g.step(pad, other, axis, phase),
-            Self::Ehrgeiz(g) => g.step(pad, other, axis, phase),
+            Self::Native(g) => g.step(pad, other, axis, phase),
             Self::Psx(g) => g.step(pad, other, axis, phase),
             Self::BloodyRoar(g) => g.step(b, other, axis, phase),
         }
@@ -168,7 +168,7 @@ impl Fighter {
             Self::Mkd(g) => g.view(),
             Self::Tobal(g) => g.view(),
             Self::Bronx(g) => g.view(),
-            Self::Ehrgeiz(g) => g.view(),
+            Self::Native(g) => g.view(),
             Self::Psx(g) => g.view(),
             Self::BloodyRoar(g) => g.view(),
         }
@@ -183,7 +183,7 @@ impl Fighter {
             Self::Mkd(g) => g.body(),
             Self::Tobal(g) => g.body(),
             Self::Bronx(g) => g.body(),
-            Self::Ehrgeiz(g) => g.body(),
+            Self::Native(g) => g.body(),
             Self::Psx(g) => g.body(),
             Self::BloodyRoar(g) => g.body(),
         }
@@ -198,7 +198,7 @@ impl Fighter {
             Self::Mkd(g) => g.position(),
             Self::Tobal(g) => g.position(),
             Self::Bronx(g) => g.position(),
-            Self::Ehrgeiz(g) => g.position(),
+            Self::Native(g) => g.position(),
             Self::Psx(g) => g.place.position,
             Self::BloodyRoar(g) => g.state.position,
         }
@@ -213,7 +213,7 @@ impl Fighter {
             Self::Mkd(g) => g.shift(delta),
             Self::Tobal(g) => g.shift(delta),
             Self::Bronx(g) => g.shift(delta),
-            Self::Ehrgeiz(g) => g.shift(delta),
+            Self::Native(g) => g.shift(delta),
             Self::Psx(g) => g.place.position += delta,
             Self::BloodyRoar(g) => g.state.position += delta,
         }
@@ -237,7 +237,7 @@ impl Fighter {
             Self::Mkd(g) => g.set_floor(height),
             Self::Tobal(g) => g.y = height,
             Self::Bronx(g) => g.set_floor(height),
-            Self::Ehrgeiz(g) => g.set_floor(height),
+            Self::Native(g) => g.set_floor(height),
             Self::Psx(g) => g.place.position.y = height,
             Self::BloodyRoar(g) => g.state.position.y = height,
         }
@@ -252,7 +252,7 @@ impl Fighter {
             Self::Mkd(g) => g.connected(h),
             Self::Tobal(g) => g.connected(h),
             Self::Bronx(g) => g.connected(h),
-            Self::Ehrgeiz(g) => g.connected(h),
+            Self::Native(g) => g.connected(h),
             Self::Psx(g) => g.connected(h),
             Self::BloodyRoar(g) => g.connected(h),
         }
@@ -267,7 +267,7 @@ impl Fighter {
             Self::Mkd(g) => g.hit(h, source),
             Self::Tobal(g) => g.hit(h, source),
             Self::Bronx(g) => g.hit(h, source),
-            Self::Ehrgeiz(g) => g.hit(h, source),
+            Self::Native(g) => g.hit(h, source),
             Self::Psx(g) => g.hit(h),
             Self::BloodyRoar(g) => g.hit(h, source),
         }
@@ -282,7 +282,7 @@ impl Fighter {
             Self::Mkd(b) => b.motion(),
             Self::Tobal(b) => b.motion(),
             Self::Bronx(b) => b.motion(),
-            Self::Ehrgeiz(b) => b.motion(),
+            Self::Native(b) => b.motion(),
             Self::Psx(b) => b.motion(),
             Self::BloodyRoar(b) => format!("br3_{}{:03}", if b.beast() { "beast_" } else { "" }, b.motion()),
         }

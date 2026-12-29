@@ -43,6 +43,7 @@ const GAME: Game = Game {
         mkd::DISC,
         any(ok_lastbronx_pak_builder::GAME.inputs[0], 380_000_000),
         any(ok_ehrgeiz_pak_builder::GAME.inputs[0], 640_000_000),
+        any(ok_garouden_pak_builder::GAME.inputs[0], 1_270_000_000),
     ],
 };
 /// What joins Tekken 3: no game to choose fighters of by itself.
@@ -70,7 +71,7 @@ impl PakBuilder for Crossfight {
         // (every copy is opened before anything is converted)
         let disc = |id: &str| from.contains_key(id).then(|| job.disc(from, id)).transpose();
         let (tobal2, sc2, doa2, vf4) = (disc("tobal2")?, disc("sc2")?, disc("doa2")?, disc("vf4")?);
-        let (mkd, lastbronx, ehrgeiz) = (disc("mkd")?, disc("lastbronx")?, disc("ehrgeiz")?);
+        let (mkd, lastbronx, ehrgeiz, garouden) = (disc("mkd")?, disc("lastbronx")?, disc("ehrgeiz")?, disc("garouden")?);
         let tekken = Tekken::open(from, job)?;
         let bloody_roar = BloodyRoar::open(from, job)?;
 
@@ -110,6 +111,11 @@ impl PakBuilder for Crossfight {
                 !name.starts_with("images/title_") && name != ok_ehrgeiz_pak_builder::roster::MENU_MUSIC && (!name.starts_with("arenas/") || name.ends_with("b.glb") || name.ends_with("_15.glb"))
             };
             ok_ehrgeiz_pak_builder::convert(disc.data()?, job, &job.folder("others/packs/ehrgeiz"), &wanted).context("Ehrgeiz")?;
+        }
+        if let Some(disc) = &garouden {
+            // (without its menus; it draws portraits from its fighters again, which the pak cannot read)
+            let menu = |name: &str| name.starts_with("models/other/") || ["m01_", "m02_"].iter().any(|m| name.starts_with(&format!("music/{m}")));
+            ok_garouden_pak_builder::convert(disc, job, &job.folder("others/packs/garouden"), &|name| !menu(name)).context("Garouden Breakblow")?;
         }
         if has("ttt") {
             tekken.tag(job, &job.folder("others/packs/ttt"), &NEVER)?;
@@ -151,6 +157,7 @@ mod tests {
         assert!(refused(&["mkd"]).contains("at least two"));
         assert!(refused(&["lastbronx"]).contains("at least two"));
         assert!(refused(&["ehrgeiz"]).contains("at least two"));
+        assert!(refused(&["garouden"]).contains("at least two"));
         assert!(refused(&["mkd", "t2"]).contains("at least two"));
         assert!(refused(&["vf4"]).contains("at least two"));
         assert!(refused(&["t3", "t2"]).contains("at least two"));

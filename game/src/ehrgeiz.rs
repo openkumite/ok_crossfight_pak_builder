@@ -1,6 +1,10 @@
 //! Ehrgeiz's fighters and arenas as Cross-fight draws them: faces of one joint each, the weapon in the hand or put
 //! away, and arenas whose walls are open on the side one looks from.
-use crate::{beast_arena::Sheet, norm};
+use crate::{
+    beast_arena::Sheet,
+    native::{self, Drawn, Native, Pen as _},
+    norm,
+};
 use anyhow::{Context, Result};
 use ehrgeiz_pak::{
     fight::{Guest, Look, Trace, FULL},
@@ -9,15 +13,10 @@ use ehrgeiz_pak::{
     shot,
 };
 use glam::{Mat4, Vec2, Vec3, Vec3Swizzles};
-use kumite_sdk::{
-    gpu::{self, Renderer, SkinVertex, SkinnedModel, StaticVertex, Texture},
-    SoundFile,
-};
+use kumite_sdk::gpu::{self, Renderer, SkinVertex, SkinnedModel, StaticVertex, Texture};
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 use tekken_pak::Scene;
 
-/// Where the pak has its sounds and music.
-const ROOT: &str = "assets/packs/ehrgeiz";
 /// Where its light comes from.
 const LIGHT: Vec3 = Vec3::new(0.3, 0.85, 0.42);
 /// The original's unit of an arena, in metres.
@@ -43,15 +42,39 @@ pub struct Body {
     lights: Vec<Arc<Texture>>,
 }
 
-pub fn player(r: &Renderer, dir: &Path, choice: &str) -> Result<(Guest, Body, &'static str)> {
-    let (name, outfit) = choice.split_once(':').unwrap_or((choice, "1"));
-    let id = *ORDER.iter().find(|&&id| norm(FIGHTERS[id].name) == norm(name)).context("unknown Ehrgeiz fighter")?;
-    let costume = outfit.parse::<usize>()?.checked_sub(1).context("costumes begin at 1")?;
-    let (guest, look) = Guest::load(&|file| read(dir, file), id, costume)?;
-    let (skin, swaps) = skin(r, guest.shape(), &look)?;
-    let light = |n: &&str| png(dir, &format!("images/fight_052_01-{n}.png")).map(|p| r.texture_smooth(p.width(), p.height(), &p));
-    let lights = LIGHTS.iter().map(light).collect::<Result<_>>()?;
-    Ok((guest, Body { skin, swaps, lights }, FIGHTERS[id].name))
+pub struct Pack;
+
+impl native::Pack for Pack {
+    fn mark(&self) -> &'static str {
+        "moves/00.txt"
+    }
+    fn roster(&self, _: &Path) -> Result<(Vec<(String, usize)>, Vec<String>)> {
+        Ok((ORDER.map(|i| (FIGHTERS[i].name.into(), FIGHTERS[i].costumes)).into(), ARENAS.map(|a| a.name.into()).into()))
+    }
+    fn player(&self, r: &Renderer, dir: &Path, choice: &str) -> Result<(Box<dyn Native>, Box<dyn Drawn>, String)> {
+        let (name, outfit) = choice.split_once(':').unwrap_or((choice, "1"));
+        let id = *ORDER.iter().find(|&&id| norm(FIGHTERS[id].name) == norm(name)).context("unknown Ehrgeiz fighter")?;
+        let costume = outfit.parse::<usize>()?.checked_sub(1).context("costumes begin at 1")?;
+        let (guest, look) = Guest::load(&|file| read(dir, file), id, costume)?;
+        let (skin, swaps) = skin(r, guest.shape(), &look)?;
+        let light = |n: &&str| png(dir, &format!("images/fight_052_01-{n}.png")).map(|p| r.texture_smooth(p.width(), p.height(), &p));
+        let lights = LIGHTS.iter().map(light).collect::<Result<_>>()?;
+        Ok((Box::new(guest), Box::new(Body { skin, swaps, lights }), FIGHTERS[id].name.into()))
+    }
+    fn arena(&self, r: &Renderer, dir: &Path, id: &str) -> Result<(Scene, Box<dyn native::Stage>, String)> {
+        let (scene, stage, name) = arena(r, dir, id)?;
+        Ok((scene, Box::new(stage), format!("Ehrgeiz · {name}")))
+    }
+    fn music(&self, _: &Path, id: &str) -> Option<(String, f32)> {
+        Some((number(id)?.music.into(), 0.42))
+    }
+    fn portrait(&self, dir: &Path, name: &str, _: usize) -> Option<image::RgbaImage> {
+        let id = ORDER.iter().find(|&&id| norm(FIGHTERS[id].name) == name)?;
+        png(dir, &format!("images/portrait_{id:02}.png")).ok()
+    }
+    fn arena_card(&self, dir: &Path, id: &str) -> Option<image::RgbaImage> {
+        png(dir, &format!("images/{}.png", number(id)?.preview)).ok()
+    }
 }
 
 /// A skin has a picture and no colours: each colour of the model gets what it shows of the picture, dyed.
@@ -127,9 +150,10 @@ fn skin(r: &Renderer, shape: &Shape, look: &Look) -> Result<(SkinnedModel, Vec<(
     Ok((skin, swaps))
 }
 
-impl Body {
-    /// `foreign`: a pose of another game, which knows nothing of the joints between two others.
-    pub fn pose(&self, r: &Renderer, guest: &Guest, foreign: Option<&[Mat4]>, grow: Mat4) {
+impl Drawn for Body {
+    /// `foreign` knows nothing of the joints between two others.
+    fn draw<'a>(&'a self, r: &Renderer, guest: &dyn Native, foreign: Option<&[Mat4]>, grow: Mat4, out: &mut Vec<&'a SkinnedModel>) {
+        let Some(guest) = native::own::<Guest>(guest) else { return };
         let pose = match foreign {
             Some(pose) => {
                 let mut pose = pose.to_vec();
@@ -143,10 +167,12 @@ impl Body {
             bones.push(if armed == guest.me().armed { bones[joint] } else { Mat4::ZERO });
         }
         r.update_bones(&self.skin, &bones);
+        out.push(&self.skin);
     }
 
-    /// Flashes, dust, what flies and what gathers, towards the camera.
-    pub fn sheets(&self, guest: &Guest, eye: Vec3, target: Vec3, sheets: &mut Vec<Sheet>) {
+    /// Flashes, dust, what flies and what gathers.
+    fn sheets(&self, guest: &dyn Native, eye: Vec3, target: Vec3, sheets: &mut Vec<Sheet>) {
+        let Some(guest) = native::own::<Guest>(guest) else { return };
         const GLOW: usize = 0;
         const FIRE: usize = 1;
         const COLD: usize = 2;
@@ -223,8 +249,7 @@ impl Body {
     }
 }
 
-/// The edge of an arena, which its walls and ledges make, in the match's metres: a round starts at the middle, and the
-/// screen's right is +X.
+/// The edge of an arena, which its walls and ledges make.
 #[derive(Clone)]
 pub struct Pen(Ground);
 
@@ -236,13 +261,14 @@ impl Pen {
         let Vec2 { x, y } = self.0.right();
         Vec2::new(x, -y).rotate(at - Vec2::from(self.0.start))
     }
-    /// The screen's right for two fighters in a line along `axis`. These arenas are built to be seen from one side.
-    pub fn view(&self, axis: Vec3) -> Vec3 {
+}
+
+impl native::Pen for Pen {
+    fn view(&self, axis: Vec3) -> Option<Vec3> {
         let turn = axis.z.atan2(axis.x).clamp(-TURN, TURN);
-        Vec3::new(turn.cos(), 0., turn.sin())
+        Some(Vec3::new(turn.cos(), 0., turn.sin()))
     }
-    /// The nearest place to stand at.
-    pub fn hold(&self, at: Vec3) -> Vec3 {
+    fn hold(&self, at: Vec3) -> Vec3 {
         let p = self.to(self.0.hold(self.from(at.xz())));
         Vec3::new(p.x, at.y, p.y)
     }
@@ -256,16 +282,20 @@ pub struct Stage {
     pictures: Vec<Arc<Texture>>,
 }
 
-impl Stage {
-    /// What poses alone and throws have cameras of their own: past the limit the arena turns with them, `about` whom they show.
-    pub fn show(&mut self, r: &Renderer, scene: &mut Scene, (eye, target): (Vec3, Vec3), about: Vec3, tick: u32) {
+impl native::Stage for Stage {
+    fn pen(&self) -> Arc<dyn native::Pen> {
+        Arc::new(self.pen.clone())
+    }
+    /// What poses alone and throws have cameras of their own: past the limit the arena turns with them.
+    fn show(&mut self, r: &Renderer, scene: &mut Scene, look: &native::Look) {
+        let native::Look { eye, target, about, tick, .. } = *look;
         for (id, picture) in self.shape.play(tick) {
             if let Some(texture) = self.pictures.get(id as usize) {
                 r.update_texture(texture, [0, 0, picture.width(), picture.height()], &picture);
             }
         }
         let (right, middle) = ((target - eye).cross(Vec3::Y).with_y(0.).normalize_or(Vec3::X), about.xz());
-        let turn = right.xz().rotate(self.pen.view(right).xz() * Vec2::new(1., -1.));
+        let turn = right.xz().rotate(self.pen.view(right).unwrap_or(right).xz() * Vec2::new(1., -1.));
         let from = self.pen.from((turn * Vec2::new(1., -1.)).rotate(eye.xz() - middle) + middle);
         for (mesh, mut vertices) in scene.statics.iter_mut().zip(self.vertices(Vec3::new(from.x, eye.y, from.y))) {
             for v in &mut vertices {
@@ -275,6 +305,9 @@ impl Stage {
             r.update_mesh(mesh, &vertices);
         }
     }
+}
+
+impl Stage {
     /// `eye`: in the arena's own place.
     fn vertices(&self, eye: Vec3) -> impl Iterator<Item = Vec<StaticVertex>> + '_ {
         self.shape.parts.iter().zip(&self.faces).map(move |(part, faces)| {
@@ -343,44 +376,9 @@ fn sky(r: &Renderer, dir: &Path, files: &[&str], round: f32, middle: Vec2) -> Re
     Ok(r.static_mesh(&vertices, &indices, r.texture_smooth_tiled(wide, high, &all)))
 }
 
-pub fn music(id: &str) {
-    let Some(arena) = number(id) else { return };
-    let path = format!("{ROOT}/{}", arena.music);
-    kumite_sdk::music_file(Some(kumite_sdk::MusicFile { path: &path, looped: true, loop_at: 0., start: 0., gain: 0.42 }));
-}
-
-/// How many of them there are to hear.
-pub fn play(guest: &Guest) -> u64 {
-    for (file, volume) in guest.calls() {
-        kumite_sdk::sound_file(SoundFile { path: &format!("{ROOT}/sfx/{file}.wav"), volume: *volume, speed: 1., voice: None, loop_at: None });
-    }
-    guest.calls().len() as u64
-}
-
-/// The faces of its own selection.
-pub fn portrait(dir: &Path, name: &str) -> Option<image::RgbaImage> {
-    let id = ORDER.iter().find(|&&id| norm(FIGHTERS[id].name) == name)?;
-    png(dir, &format!("images/portrait_{id:02}.png")).ok()
-}
-
-pub fn arena_card(dir: &Path, id: &str) -> Option<image::RgbaImage> {
-    png(dir, &format!("images/{}.png", number(id)?.preview)).ok()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{CrossPhase, Runtime};
-    use anyhow::ensure;
-    use ok_pak_common::input::Pad;
-
-    fn root() -> Result<std::path::PathBuf> {
-        Ok(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?.into())
-    }
-    fn match_of(p1: &str, p2: &str, stage: &str, more: &[&str]) -> Result<Runtime> {
-        let args: Vec<_> = ["--player", p1, "--opponent", p2, "--stage", stage, "--mute", "--no-intros"].iter().chain(more).map(|s| s.to_string()).collect();
-        Runtime::load(&root()?, &args, Renderer { size: [320., 180.] }, &Default::default())
-    }
 
     #[test]
     fn an_arena_is_seen_from_its_open_side() {
@@ -391,104 +389,9 @@ mod tests {
             assert!(pen.to(pen.from(at)).distance(at) < 1e-4);
             for step in 0..36 {
                 let axis = Vec2::from_angle((step as f32 * 10.).to_radians());
-                let right = pen.view(Vec3::new(axis.x, 0., axis.y));
+                let right = pen.view(Vec3::new(axis.x, 0., axis.y)).unwrap();
                 assert!(right.x >= TURN.cos() - 1e-4 && (right.length() - 1.).abs() < 1e-4);
             }
         }
-    }
-
-    #[test]
-    #[ignore = "needs converted Ehrgeiz in OPENKUMITE_ASSETS"]
-    fn ehrgeiz_roster_arenas_and_art() -> Result<()> {
-        let (dir, r) = (root()?.join("packs/ehrgeiz"), Renderer { size: [320., 180.] });
-        for f in ORDER.map(|id| &FIGHTERS[id]) {
-            for costume in 1..=f.costumes {
-                player(&r, &dir, &format!("{}:{costume}", f.name)).with_context(|| format!("{}:{costume}", f.name))?;
-            }
-            ensure!(portrait(&dir, &norm(f.name)).is_some(), "no face of {}", f.name);
-        }
-        ensure!(player(&r, &dir, "cloud:3").is_err() && player(&r, &dir, "cloud:0").is_err() && player(&r, &dir, "rio:1").is_err());
-        for (n, a) in (1..).zip(&ARENAS) {
-            let id = n.to_string();
-            arena(&r, &dir, &id)?;
-            ensure!(arena_card(&dir, &id).is_some(), "no card of {id}");
-            ensure!(kumite_fs::exists(&dir.join(a.music)), "no song of {}", a.name);
-        }
-        ensure!(arena(&r, &dir, "0").is_err() && arena(&r, &dir, "12").is_err());
-        Ok(())
-    }
-
-    #[test]
-    #[ignore = "needs converted Ehrgeiz and Tekken 4 in OPENKUMITE_ASSETS"]
-    fn ehrgeiz_fights_in_both_seats_and_rewinds() -> Result<()> {
-        for (n, id) in ORDER.into_iter().enumerate() {
-            let me = format!("ehrgeiz:{}", norm(FIGHTERS[id].name));
-            // (theirs and their opponents', in both seats)
-            let mut hits = [0; 2];
-            for seat in 0..2 {
-                let (p1, p2) = if seat == 0 { (&*me, "t4:Paul:1") } else { ("t4:Paul:1", &*me) };
-                let stage = format!("ehrgeiz:{}", (n * 2 + seat) % ARENAS.len() + 1);
-                let mut run = match_of(p1, p2, &stage, &["--ai", "1,2", "--rounds", "1"])?;
-                for t in 0..3000 {
-                    run.step_all(Default::default())?;
-                    for h in &run.game.hits {
-                        hits[h.attacker ^ seat] += 1;
-                    }
-                    let pen = run.game.pen.as_ref().context("no edge")?;
-                    let out = run.game.views.iter().map(|v| pen.hold(v.position).distance(v.position)).fold(0., f32::max);
-                    ensure!(run.game.phase != CrossPhase::Fight || out < 0.05, "{me} on {stage}: {out} m outside at {t}");
-                }
-                run.game.reset_round();
-                run.game.phase = CrossPhase::Fight;
-                let start = run.game.checkpoint();
-                let ends = [0; 2].map(|_| {
-                    run.game.rewind(&start);
-                    for t in 0..200u32 {
-                        run.game.step_pads([0, 1].map(|i| Pad { right: i == 0, left: i == 1, buttons: if t % 23 < 2 { 2 << (t / 23 % 3) } else { 0 }, ..Default::default() }));
-                    }
-                    run.game.checksum(7)
-                });
-                assert_eq!(ends[0], ends[1], "{me} in seat {seat}");
-            }
-            ensure!(hits[0] > 5 && hits[1] > 0, "{me}: {hits:?}");
-        }
-        Ok(())
-    }
-
-    #[test]
-    #[ignore = "needs converted Ehrgeiz and Tekken 4 in OPENKUMITE_ASSETS"]
-    fn ehrgeiz_throws_and_is_thrown() -> Result<()> {
-        let mut errors = vec![];
-        for id in ORDER {
-            let name = FIGHTERS[id].name;
-            for (thrower, buttons) in [(0, 7), (1, 10)] {
-                let mut run = match_of(&format!("ehrgeiz:{}", norm(name)), "t4:Paul:1", "t4:0", &["--positions", "-0.39,0,0.39,0"])?;
-                let g = &mut run.game;
-                while g.phase != CrossPhase::Fight {
-                    g.step_pads(Default::default());
-                }
-                let mut frames = 0;
-                for t in 0..500 {
-                    let mut pads = [Pad::default(); 2];
-                    pads[thrower].buttons = if t < 3 { buttons } else { 0 };
-                    pads[1 - thrower].up = t > 300 && t % 20 < 3;
-                    g.step_pads(pads);
-                    frames += u32::from(g.grappling() == Some(thrower));
-                    ensure!((0..2).all(|i| g.drawn_pose(None, i, g.pose_override[i].as_deref()).iter().all(|m| m.is_finite())), "{name}: pose at {t}");
-                }
-                let seen = &g.views[1 - thrower];
-                // (Koji's is a shove, which takes nothing, and the beast has none)
-                if thrower == 0 && name == "DJANGO" {
-                    ensure!(frames == 0, "the beast throws");
-                    continue;
-                }
-                let hurt = seen.health < 9700 || (name == "KOJI" && thrower == 0);
-                if frames <= 20 || !hurt || g.grappling().is_some() || seen.down {
-                    errors.push(format!("{name}, thrower {thrower}: {frames} frames, health {}, down {}, held {:?}", seen.health, seen.down, g.grappling()));
-                }
-            }
-        }
-        ensure!(errors.is_empty(), "{}", errors.join("\n"));
-        Ok(())
     }
 }

@@ -39,7 +39,7 @@ impl Match {
                 60
             }
             Fighter::Bronx(b) => b.enter(position, forward),
-            Fighter::Ehrgeiz(b) => {
+            Fighter::Native(b) => {
                 b.pose(position, forward);
                 60
             }
@@ -90,7 +90,7 @@ impl Match {
                 Fighter::Mkd(b) => b.step(Pad::default(), other, self.state.screen_right, Phase::Ready),
                 Fighter::Tobal(b) => b.step(Pad::default(), other, self.state.screen_right, Phase::Ready),
                 Fighter::Bronx(b) => b.step(Pad::default(), other, self.state.screen_right, Phase::Ready),
-                Fighter::Ehrgeiz(b) => b.step(Pad::default(), other, self.state.screen_right, Phase::Ready),
+                Fighter::Native(b) => b.step(Pad::default(), other, self.state.screen_right, Phase::Ready),
                 Fighter::Psx(b) => b.step(Pad::default(), other, self.state.screen_right, Phase::Ready),
                 Fighter::BloodyRoar(b) => b.pose_step(),
                 Fighter::Doa(d, _) => d.pose_step(other),
@@ -126,7 +126,7 @@ impl Match {
             Fighter::Mkd(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
             Fighter::Tobal(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
             Fighter::Bronx(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
-            Fighter::Ehrgeiz(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
+            Fighter::Native(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
             Fighter::Psx(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
             Fighter::BloodyRoar(b) => b.pose_step(),
             Fighter::Doa(d, _) => d.pose_step(&target),

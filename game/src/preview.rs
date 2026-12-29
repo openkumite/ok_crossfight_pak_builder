@@ -27,7 +27,6 @@ impl Backdrop {
             }
             Title::Mkd => (Stage::Tekken(Box::new(super::mkd::arena(r, &dir, &id.name)?.0)), Vec3::ZERO),
             Title::LastBronx => (Stage::Tekken(Box::new(super::lastbronx::arena(r, &dir, &id.name)?.0)), Vec3::ZERO),
-            Title::Ehrgeiz => (Stage::Tekken(Box::new(super::ehrgeiz::arena(r, &dir, &id.name)?.0)), Vec3::ZERO),
             Title::Tobal2 => (Stage::Tekken(Box::new(super::tobal2::arena(r, &dir, id.name.parse()?)?)), Vec3::ZERO),
             Title::T3 | Title::Ttt | Title::T4 => {
                 let n = id.name.parse()?;
@@ -50,6 +49,7 @@ impl Backdrop {
                 (Stage::Doa(arena), Vec3::Y * floor)
             }
             Title::Br1 | Title::Br2 | Title::Br3 => (Stage::Beast(Box::new(beast_arena::Arena::load(r, root, id.title, &id.name)?.0)), Vec3::ZERO),
+            title => (Stage::Tekken(Box::new(native::of(title).context("no arenas")?.arena(r, &dir, &id.name)?.0)), Vec3::ZERO),
         };
         Ok(Self { stage, center, ticks: 0 })
     }

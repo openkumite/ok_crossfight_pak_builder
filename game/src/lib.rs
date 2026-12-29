@@ -10,6 +10,7 @@ mod cage;
 mod ehrgeiz;
 mod embu_show;
 mod framing;
+mod garouden;
 mod hitboxes;
 mod hud;
 mod lastbronx;
@@ -17,6 +18,7 @@ mod load;
 mod mkd;
 #[path = "../../mkd_catalog.rs"]
 mod mkd_catalog;
+mod native;
 mod network;
 mod overlay;
 mod party;
@@ -168,7 +170,7 @@ enum Body {
     Tobal(Box<SkinnedModel>),
     Mkd(Box<mkd::Body>),
     Bronx(Box<lastbronx::Body>),
-    Ehrgeiz(Box<ehrgeiz::Body>),
+    Native(Box<dyn native::Drawn>),
     Tekken(Box<SkinnedModel>),
     Virtua(Box<vf4front::SoloBody>),
     Doa(Box<Doa2Body>),
@@ -227,7 +229,7 @@ struct Runtime {
     target: Vec3,
     weather: Option<mkd::Weather>,
     rails: Option<lastbronx::Rails>,
-    stage: Option<ehrgeiz::Stage>,
+    stage: Option<Box<dyn native::Stage>>,
     effect_frames: u64,
     grapple_camera_frames: [u64; 2],
     preparation_frames: u64,
@@ -498,7 +500,7 @@ impl Runtime {
             // with no Tekken HUD or Tag sound pack installed.
             for (index, h) in events.iter().enumerate() {
                 // (these say so themselves, below)
-                if matches!(actor(h.attacker).title(), Title::Ttt | Title::Mkd | Title::LastBronx | Title::Ehrgeiz)
+                if (actor(h.attacker).title() == Title::Ttt || matches!(actor(h.attacker), Fighter::Mkd(_) | Fighter::Bronx(_) | Fighter::Native(_)))
                     || (self.party.is_none() && [h.attacker, h.victim].iter().any(|&seat| actor(seat).title() == Title::T4))
                 {
                     continue;
@@ -589,7 +591,7 @@ impl Runtime {
             if self.party.as_ref().is_none_or(|p| !p.out[i]) {
                 self.sound_count += match actor(i) {
                     Fighter::Bronx(guest) => lastbronx::play(guest),
-                    Fighter::Ehrgeiz(guest) => ehrgeiz::play(guest),
+                    Fighter::Native(guest) => native::play(&**guest),
                     _ => 0,
                 };
             }
@@ -689,7 +691,7 @@ impl Runtime {
         let drawn = |i| g.drawn_pose(party, i, self.feet.shown(g, party, i));
         for (i, model) in self.bodies.iter_mut().chain(self.guests.iter_mut().map(|g| &mut g.0)).enumerate() {
             let fighter = |i| party.map_or_else(|| &g.fighters[i], |p| p.fighter(g, i));
-            if matches!(fighter(i), Fighter::Bronx(_) | Fighter::Ehrgeiz(_)) {
+            if matches!(fighter(i), Fighter::Bronx(_) | Fighter::Native(_)) {
                 events.retain(|hit| hit.attacker != i);
             }
             if let (Body::Mkd(body), Fighter::Mkd(guest)) = (model, fighter(i)) {
@@ -815,7 +817,7 @@ impl Runtime {
             } else if let Fighter::Mkd(g) = &game.fighters[winner] {
                 let shot = mkd::camera(g, pair[winner], game.views[winner].forward);
                 (cam.eye, cam.target, cam.fov_y) = (shot.eye, shot.target, shot.fov_y);
-            } else if let Fighter::Bronx(_) | Fighter::Ehrgeiz(_) = &game.fighters[winner] {
+            } else if let Fighter::Bronx(_) | Fighter::Native(_) = &game.fighters[winner] {
                 let shot = lastbronx::camera(pair[winner], game.views[winner].forward);
                 (cam.eye, cam.target, cam.fov_y) = (shot.eye, shot.target, shot.fov_y);
             } else if let Fighter::Tekken4(t4) = &game.fighters[winner] {
@@ -956,10 +958,7 @@ impl Runtime {
                     r.update_bones(&b.skin, &pose.iter().zip(f.inverse_bind()).map(|(m, rest)| grow * *m * *rest).collect::<Vec<_>>());
                     models.push(&b.skin);
                 }
-                (Body::Ehrgeiz(b), Fighter::Ehrgeiz(f)) => {
-                    b.pose(r, f, paired, grow);
-                    models.push(&b.skin);
-                }
+                (Body::Native(b), Fighter::Native(f)) => b.draw(r, &**f, paired, grow, &mut models),
                 (Body::Psx(b), Fighter::Psx(f)) => models.extend(b.draw(r, f, paired, grow)),
                 (Body::Beast(b), Fighter::BloodyRoar(f)) => models.extend(b.draw(r, f, paired, grow)),
                 (Body::Virtua(b), Fighter::Virtua(v)) => {
@@ -1046,7 +1045,10 @@ impl Runtime {
         }
         if let (Some(stage), Some(scene)) = (&mut self.stage, scene.as_deref_mut()) {
             let about = if self.party.is_some() { cam.target } else { celebrating.map_or(mid, |i| pair[i]) };
-            stage.show(r, scene, (cam.eye, cam.target), about, game.frame as u32);
+            let fighters: Vec<_> = self.party.as_ref().map_or_else(|| pair.to_vec(), |p| (0..p.count()).filter(|&i| !p.out[i]).map(|i| p.view(game, i).position).collect());
+            stage.show(r, scene, &native::Look { eye: cam.eye, target: cam.target, about, fighters: &fighters, tick: game.frame as u32 });
+            // (`native::HOLES` count only where there is grass: a lawn that never moves)
+            cam.grass = Some(gpu::Grass { first: [0.; 2], cell: [1.; 2], row: 2, rows: 2, size: 1., moves: [[0.; 4]; gpu::GRASS] });
         }
         if let Some(scene) = scene.as_deref_mut() {
             scene.eye = cam.eye;
@@ -1075,7 +1077,7 @@ impl Runtime {
             }
             match (body, self.party.as_ref().map_or_else(|| &game.fighters[i], |p| p.fighter(game, i))) {
                 (Body::Bronx(b), Fighter::Bronx(guest)) => b.sheets(guest, cam.eye, cam.target, &mut sheets),
-                (Body::Ehrgeiz(b), Fighter::Ehrgeiz(guest)) => b.sheets(guest, cam.eye, cam.target, &mut sheets),
+                (Body::Native(b), Fighter::Native(guest)) => b.sheets(&**guest, cam.eye, cam.target, &mut sheets),
                 _ => {}
             }
         }

@@ -23,9 +23,9 @@ actual stature, inspect the standing body, footwear, hair, scale and bone
 offsets together. Cross-fight shows a fighter as tall as the first number of
 the row, so a corrected figure changes the size and reach in the game. See [Fighter size](crossover.md#fighter-size).
 
-The table covers 406 entries and 832 costume choices across thirteen games.
+The table covers 447 entries and 1040 costume choices across fourteen games.
 Of these entries, 115 have a height from the same game, 41 have a reference
-from another game only and 250 have no verified number. A
+from another game only and 291 have no verified number. A
 combined slot counts once even if only one character has a published figure.
 
 ## Ehrgeiz
@@ -60,6 +60,60 @@ original scale.
 [eh1]: https://ja.wikipedia.org/wiki/エアガイツ
 [eh2]: https://almarsguides.com/retro/walkthroughs/ps1/games/finalfantasyvii/misc/lists/characters/
 [eh3]: https://vgkami.com/?p=10121
+
+## Garouden Breakblow
+
+Neither the game nor the articles on the [series][ga1] and the
+[game][ga2] give heights that I could read. The converted models are life
+size: standing straight they measure 175 to 220 cm, for example 192 for
+Great Tatsumi and 198 for Yujiro Hamma. So they are shown as they are.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `garouden` | SHOZAN MATSUO | — | — | 124.1 | [Series][ga1] |
+| `garouden` | KENJI YASUHARA | — | — | 138.1 | [Series][ga1] |
+| `garouden` | TORU KAMIYAMA | — | — | 136.2 | [Series][ga1] |
+| `garouden` | KAZUE SHIINA | — | — | 146.7 | [Series][ga1] |
+| `garouden` | TSUTOMU HIMEKAWA | — | — | 144.3 | [Series][ga1] |
+| `garouden` | BUNSHICHI TANBA | — | — | 136.4 | [Series][ga1] |
+| `garouden` | HIROSHI NAGATA | — | — | 125.6 | [Series][ga1] |
+| `garouden` | JYUZO FUJIMAKI | — | — | 127.6 | [Series][ga1] |
+| `garouden` | RYOJI KUBO | — | — | 137.4 | [Series][ga1] |
+| `garouden` | KOSEI INO | — | — | 146.4 | [Series][ga1] |
+| `garouden` | GREAT TATSUMI | — | — | 147.1 | [Series][ga1] |
+| `garouden` | JYUMEI KUGA | — | — | 146.0 | [Series][ga1] |
+| `garouden` | CHUCK LUIS | — | — | 129.7 | [Series][ga1] |
+| `garouden` | TERUO KATAOKA | — | — | 124.0 | [Series][ga1] |
+| `garouden` | KENSUKE KUDOU | — | — | 124.0 | [Series][ga1] |
+| `garouden` | JYOHEI TSUTSUMI | — | — | 113.8 | [Series][ga1] |
+| `garouden` | JYOJI UMEKAWA | — | — | 134.7 | [Series][ga1] |
+| `garouden` | TOSHIO KAJIWARA | — | — | 132.1 | [Series][ga1] |
+| `garouden` | HIKOICHI KURAMA | — | — | 107.3 | [Series][ga1] |
+| `garouden` | SOICHIRO IZUMI | — | — | 119.9 | [Series][ga1] |
+| `garouden` | "CRYBABY" SAKURA | — | — | 152.1 | [Series][ga1] |
+| `garouden` | RIKIOZAN | — | — | 145.3 | [Series][ga1] |
+| `garouden` | KENGO TOMITA | — | — | 127.2 | [Series][ga1] |
+| `garouden` | ROGUE | — | — | 135.8 | [Series][ga1] |
+| `garouden` | JIU-JITSU-KA | — | — | 141.6 | [Series][ga1] |
+| `garouden` | NYOSUI TATEWAKI | — | — | 127.6 | [Series][ga1] |
+| `garouden` | KYOICHI KIMIKAWA | — | — | 134.0 | [Series][ga1] |
+| `garouden` | KOJI KAZAMA | — | — | 132.1 | [Series][ga1] |
+| `garouden` | KOZO HATANAKA | — | — | 126.1 | [Series][ga1] |
+| `garouden` | YUMIHIKO FUNAMURA | — | — | 151.8 | [Series][ga1] |
+| `garouden` | YUKIO NISHINA | — | — | 125.2 | [Series][ga1] |
+| `garouden` | YA-KU-ZA | — | — | 135.4 | [Series][ga1] |
+| `garouden` | CHIN-PI-RA | — | — | 134.5 | [Series][ga1] |
+| `garouden` | JUDO-KA | — | — | 144.6 | [Series][ga1] |
+| `garouden` | BUNKERD | — | — | 138.1 | [Series][ga1] |
+| `garouden` | KENPO-KA | — | — | 129.2 | [Series][ga1] |
+| `garouden` | YUJIRO HAMMA | — | — | 150.9 | [Series][ga1] |
+| `garouden` | TANBA (ANOTHER) | — | — | 134.7 | [Series][ga1] |
+| `garouden` | UMEKAWA (ANOTHER 1) | — | — | 125.3 | [Series][ga1] |
+| `garouden` | UMEKAWA (ANOTHER 2) | — | — | 139.0 | [Series][ga1] |
+| `garouden` | UMEKAWA (ANOTHER 3) | — | — | 144.6 | [Series][ga1] |
+
+[ga1]: https://dic.nicovideo.jp/t/a/%E9%A4%93%E7%8B%BC%E4%BC%9D
+[ga2]: https://mobygames.com/game/41295/ga-rou-den-breakblow
 
 ## Last Bronx
 

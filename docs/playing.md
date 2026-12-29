@@ -2,7 +2,7 @@
 
 Choose any two different games in either order. The roster includes Tekken 3,
 Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution, Dead or Alive 2 Hardcore,
-Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx and Ehrgeiz. The four imported Bloody Roar fighters need both PS1 packs.
+Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz and Garouden Breakblow. The four imported Bloody Roar fighters need both PS1 packs.
 Cross-fight converts both PS1 games at 256 native units per metre for models,
 movement and hit detection. Existing conversions work without reimporting.
 The [fighter height reference](fighter-heights.md) compares published
@@ -16,6 +16,7 @@ Tobal 2 adds up to 200 fighters and 15 battle arenas to [Cross-fight](crossover.
 [Mortal Kombat: Deception](crossover.md#mortal-kombat-deception) adds 24 fighters with two outfits each and 22 arenas from the US PS2 disc.
 [Last Bronx](crossover.md#last-bronx) adds nine fighters with their outfits and nine arenas from the US Saturn disc.
 [Ehrgeiz](crossover.md#ehrgeiz) adds sixteen fighters with two costumes each and eleven arenas from the US PlayStation disc.
+[Garouden Breakblow](crossover.md#garouden-breakblow) adds 41 fighters with their costumes and 24 arenas from the Japanese PS2 disc.
 Choose **Cross-fight** on the Game data screen. Two to four local players can browse fighters
 and outfits at the same time. Press **Start** on an extra controller during fighter select to join.
 Choose fighters from at least two games, with a different outfit for each copy of the same fighter.
@@ -32,7 +33,7 @@ The training menu can show the [hit volumes](crossover.md#seeing-the-hit-volumes
 For [two-player rollback](crossover.md#two-player-netplay), select **Online** on the arena
 screen on both devices. Enter the same Matchbox server and room code, then host as P1 or join as P2.
 
-Twelve Cross-fight games can initiate and receive standing throws. Tobal 2 fighters can only receive them. During a throw or hold,
+Thirteen Cross-fight games can initiate and receive standing throws. Tobal 2 fighters can only receive them. During a throw or hold,
 the attacker's game directs the action and camera. Between throws, VF4 Evolution's
 camera follows both fighters. On uneven ground, foot IK bends each supporting
 leg and tilts the foot to match the surface. [See how it works](crossover.md#throws-cameras-and-foot-placement).

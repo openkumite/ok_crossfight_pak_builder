@@ -64,15 +64,6 @@ pub(crate) fn menu(root: &Path) -> Menu {
                     stages.push((format!("LAST BRONX · {}", a.name), format!("{id}:{}", n + 1)));
                 }
             }
-            Title::Ehrgeiz => {
-                use ehrgeiz_pak::roster::{ARENAS, FIGHTERS, ORDER};
-                for f in ORDER.map(|i| &FIGHTERS[i]) {
-                    add(f.name, (1..=f.costumes).map(|n| format!("{id}:{}:{n}", crate::norm(f.name))).collect());
-                }
-                for (n, a) in ARENAS.iter().enumerate() {
-                    stages.push((format!("EHRGEIZ · {}", a.name), format!("{id}:{}", n + 1)));
-                }
-            }
             Title::Tobal2 => {
                 let Ok(roster) = tobal2_pak::rules::fight::catalog(&dir) else { continue };
                 for (slot, ch) in roster.iter().enumerate() {
@@ -168,6 +159,14 @@ pub(crate) fn menu(root: &Path) -> Menu {
                         add(f["name"].as_str().unwrap_or(code), (1..=f["costumes"].as_array().map_or(0, Vec::len)).map(|n| format!("{id}:{code}:{n}")).collect());
                     }
                 }
+            }
+            _ => {
+                let Some(Ok((names, arenas))) = native::of(title).map(|p| p.roster(&dir)) else { continue };
+                for (name, costumes) in names {
+                    add(&name, (1..=costumes).map(|n| format!("{id}:{}:{n}", crate::norm(&name))).collect());
+                }
+                let game = title.name().to_uppercase();
+                stages.extend((1..).zip(arenas).map(|(n, name)| (format!("{game} · {name}"), format!("{id}:{n}"))));
             }
         }
         if !fighters.is_empty() {
