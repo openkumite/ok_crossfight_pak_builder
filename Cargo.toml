@@ -3,7 +3,7 @@ members = ["game"]
 resolver = "3"
 
 [workspace.package]
-version = "0.1.6"
+version = "0.1.7"
 edition = "2024"
 license = "MIT"
 publish = false
@@ -52,6 +52,7 @@ ok_soulcalibur2_converter = { git = "https://github.com/openkumite/ok_soulcalibu
 ok_tobal2_converter = { git = "https://github.com/openkumite/ok_tobal2_converter", branch = "main", default-features = false, features = ["disc"] }
 ok_vf4_converter = { git = "https://github.com/openkumite/ok_vf4_converter", branch = "main" }
 ok_bloody_roar_pak_builder = { git = "https://github.com/openkumite/ok_bloody_roar_pak_builder", branch = "main" }
+ok_lastbronx_pak_builder = { git = "https://github.com/openkumite/ok_lastbronx_pak_builder", branch = "main" }
 ok_mk_deception_pak_builder = { git = "https://github.com/openkumite/ok_mk_deception_pak_builder", branch = "main" }
 ok_doa2_pak_builder = { git = "https://github.com/openkumite/ok_doa2_pak_builder", branch = "main" }
 ok_pak_common = { workspace = true, features = ["builder"] }

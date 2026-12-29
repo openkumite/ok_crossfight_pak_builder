@@ -32,6 +32,7 @@ const ARENA_TABS: &[(&str, &str)] = &[
     ("BR2", "br2:"),
     ("BR3", "br3:"),
     ("MKD", "mkd:"),
+    ("LAST BRONX", "lastbronx:"),
 ];
 const PER_PAGE: usize = 10;
 #[derive(Clone, Copy, Debug, PartialEq)]

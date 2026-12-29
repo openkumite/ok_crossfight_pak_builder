@@ -312,11 +312,11 @@ impl Match {
         self.step_pads([pads.0, action_pad(pads.1)]);
     }
     fn impact_sounds(&mut self) {
-        // MKD supplies the impact for its own blows, including blocked hits.
-        let mkd = self.seat(Title::Mkd);
+        // These two supply the impact for their own blows, including blocked hits.
+        let own = self.fighters.each_ref().map(|f| matches!(f.title(), Title::Mkd | Title::LastBronx));
         for (i, f) in self.fighters.iter_mut().enumerate() {
             if let Fighter::Tekken4(t) = f {
-                for hit in self.state.hits.iter().filter(|h| Some(h.attacker) != mkd) {
+                for hit in self.state.hits.iter().filter(|h| !own[h.attacker]) {
                     t.crossover_impacts_for(i, std::slice::from_ref(hit));
                 }
             }

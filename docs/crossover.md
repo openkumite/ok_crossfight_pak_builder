@@ -2,7 +2,7 @@
 
 Play a mixed match on desktop, Android or the web. Pick fighters from at least two games.
 All player slots accept Tekken 3, Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution,
-Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II and Mortal Kombat: Deception. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
+Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception and Last Bronx. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
 
 Open [Game data](playing.md) in OpenKumite, or run `openkumite --game-data`.
 Choose **Cross-fight** and add the discs of the games you want in it. For example, a DOA2 fighter
@@ -67,6 +67,25 @@ Cross-fight uses its own camera, round rules, damage and stun. The guest fights 
 The [MKD converter](https://github.com/openkumite/ok_mk_deception_converter) reads the fighter models, animations, portraits and scenery. Music, combat sounds, block flashes and the six-frame hit effect come from the same disc. The MS2/MS4 decoder and numbered music assignments follow the [standalone builder](https://github.com/openkumite/ok_mk_deception_pak_builder). Some numbered tracks have provisional arena assignments. Cross-fight omits movies.
 
 To test a converted pair, set `OPENKUMITE_ASSETS` to the extracted `assets` directory containing `packs/mkd` and `packs/t4` and run `cargo test --release -p crossfight_pak mkd_ -- --ignored`.
+
+## Last Bronx
+
+Choose **Last Bronx** and a second game in the builder. Use the USA Saturn disc. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --lastbronx "Last Bronx (USA).cue" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player lastbronx:yusaku:1 --opponent t4:Paul:1 --stage lastbronx:2 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent lastbronx:zaimoku:2 --stage t4:0 --ai 1
+```
+
+All nine fighters are there, Red Eye included. The final number is the outfit. The nine arenas are `lastbronx:1` to `lastbronx:9`, each with its music.
+
+The first three buttons are guard, punch and kick, as on the Saturn. Guard + punch throws at close range. The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_lastbronx_pak_builder): its strings, weapon attacks, attacks on a downed opponent, throws, voices, entrances and victory motions. Weapons can be hit and keep opponents at a distance, so some throws miss broad fighters who stand behind them.
+
+Cross-fight uses its own camera, health and rounds. The railings are the arena's boundary. Cross-fight omits movies.
+
+To test a converted pair, set `OPENKUMITE_ASSETS` to the extracted `assets` directory containing the packs and run `cargo test --release -p crossfight_pak lastbronx_ -- --ignored`.
 
 ## Soulcalibur II
 
@@ -919,7 +938,7 @@ supported. Mapping the Evolution field lets forward taps select the converted
 
 ### Throws, cameras and foot placement
 
-All eleven games can receive standing throws. Ten can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
+All twelve games can receive standing throws. Eleven can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
 one controller advances both roles on its own clock and supplies the damage
 events. The other fighter follows the partner's motion on their own skeleton.
 The adapter matches the hip sockets and limb directions while preserving bone

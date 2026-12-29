@@ -38,6 +38,7 @@ impl Match {
                 b.pose(position, forward, false);
                 60
             }
+            Fighter::Bronx(b) => b.enter(position, forward),
             Fighter::Psx(b) => b.pose(position, forward, false),
             Fighter::BloodyRoar(b) => b.entrance(position, self.state.screen_right.cross(Vec3::Y)),
             Fighter::Doa(d, _) => d.intro(position, -self.state.screen_right.cross(Vec3::Y)).clamp(1, 900),
@@ -84,6 +85,7 @@ impl Match {
                 Fighter::Soul(b) => b.step(Pad::default(), other, self.state.screen_right, Phase::Ready),
                 Fighter::Mkd(b) => b.step(Pad::default(), other, self.state.screen_right, Phase::Ready),
                 Fighter::Tobal(b) => b.step(Pad::default(), other, self.state.screen_right, Phase::Ready),
+                Fighter::Bronx(b) => b.step(Pad::default(), other, self.state.screen_right, Phase::Ready),
                 Fighter::Psx(b) => b.step(Pad::default(), other, self.state.screen_right, Phase::Ready),
                 Fighter::BloodyRoar(b) => b.pose_step(),
                 Fighter::Doa(d, _) => d.pose_step(other),
@@ -118,6 +120,7 @@ impl Match {
             Fighter::Soul(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
             Fighter::Mkd(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
             Fighter::Tobal(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
+            Fighter::Bronx(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
             Fighter::Psx(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
             Fighter::BloodyRoar(b) => b.pose_step(),
             Fighter::Doa(d, _) => d.pose_step(&target),

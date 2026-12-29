@@ -26,6 +26,7 @@ impl Backdrop {
                 (Stage::Soul(Box::new(sc2::view::Preview::load(&dir, r, n, true)?)), Vec3::ZERO)
             }
             Title::Mkd => (Stage::Tekken(Box::new(super::mkd::arena(r, &dir, &id.name)?.0)), Vec3::ZERO),
+            Title::LastBronx => (Stage::Tekken(Box::new(super::lastbronx::arena(r, &dir, &id.name)?.0)), Vec3::ZERO),
             Title::Tobal2 => (Stage::Tekken(Box::new(super::tobal2::arena(r, &dir, id.name.parse()?)?)), Vec3::ZERO),
             Title::T3 | Title::Ttt | Title::T4 => {
                 let n = id.name.parse()?;

@@ -55,6 +55,15 @@ pub(crate) fn menu(root: &Path) -> Menu {
                     }
                 }
             }
+            Title::LastBronx => {
+                let Ok(catalog) = crate::lastbronx::catalog(&dir) else { continue };
+                for (name, f) in lastbronx_pak::NAMES.iter().zip(&catalog.fighters) {
+                    add(name, (1..=f.models.len()).map(|n| format!("{id}:{}:{n}", crate::norm(name))).collect());
+                }
+                for (n, a) in catalog.arenas.iter().enumerate() {
+                    stages.push((format!("LAST BRONX · {}", a.name), format!("{id}:{}", n + 1)));
+                }
+            }
             Title::Tobal2 => {
                 let Ok(roster) = tobal2_pak::rules::fight::catalog(&dir) else { continue };
                 for (slot, ch) in roster.iter().enumerate() {

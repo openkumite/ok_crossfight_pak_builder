@@ -24,6 +24,7 @@ kumite_fs = { git = "https://github.com/openkumite/openkumite", branch = "main" 
 kumite_net = { git = "https://github.com/openkumite/openkumite", branch = "main", features = ["runtime"] }
 kumite_sdk = { git = "https://github.com/openkumite/openkumite", branch = "main", features = ["egui"] }
 kumite_settings = { git = "https://github.com/openkumite/openkumite", branch = "main" }
+lastbronx_pak = { git = "https://github.com/openkumite/ok_lastbronx_pak_builder", branch = "main", default-features = false }
 log = "0.4"
 ok_pak_common.workspace = true
 mk_deception_pak = { git = "https://github.com/openkumite/ok_mk_deception_pak_builder", branch = "main", default-features = false }

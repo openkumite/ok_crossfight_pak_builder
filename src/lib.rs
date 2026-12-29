@@ -41,6 +41,7 @@ const GAME: Game = Game {
         any(DISC_2, 440_000_000),
         any(DISC_3, 850_000_000),
         mkd::DISC,
+        any(ok_lastbronx_pak_builder::GAME.inputs[0], 380_000_000),
     ],
 };
 /// What joins Tekken 3: no game to choose fighters of by itself.
@@ -68,7 +69,7 @@ impl PakBuilder for Crossfight {
         // (every copy is opened before anything is converted)
         let disc = |id: &str| from.contains_key(id).then(|| job.disc(from, id)).transpose();
         let (tobal2, sc2, doa2, vf4) = (disc("tobal2")?, disc("sc2")?, disc("doa2")?, disc("vf4")?);
-        let mkd = disc("mkd")?;
+        let (mkd, lastbronx) = (disc("mkd")?, disc("lastbronx")?);
         let tekken = Tekken::open(from, job)?;
         let bloody_roar = BloodyRoar::open(from, job)?;
 
@@ -98,6 +99,9 @@ impl PakBuilder for Crossfight {
         }
         if let Some(disc) = &mkd {
             mkd::convert(disc, job, &folder("mkd")).context("Mortal Kombat: Deception")?;
+        }
+        if let Some(disc) = &lastbronx {
+            ok_lastbronx_pak_builder::convert(disc, job, &folder("lastbronx"), &|name| !name.starts_with("movies/")).context("Last Bronx")?;
         }
         if has("ttt") {
             tekken.tag(job, &job.folder("others/packs/ttt"), &NEVER)?;
@@ -137,6 +141,7 @@ mod tests {
     #[test]
     fn a_wrong_choice_is_told_before_anything_is_converted() {
         assert!(refused(&["mkd"]).contains("at least two"));
+        assert!(refused(&["lastbronx"]).contains("at least two"));
         assert!(refused(&["mkd", "t2"]).contains("at least two"));
         assert!(refused(&["vf4"]).contains("at least two"));
         assert!(refused(&["t3", "t2"]).contains("at least two"));

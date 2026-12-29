@@ -53,6 +53,10 @@ impl Loader<'_> {
                 let (guest, body, label) = mkd::player(renderer, &dir, name)?;
                 Ok((Fighter::Mkd(Box::new(guest)), Body::Mkd(Box::new(body)), label.into()))
             }
+            Title::LastBronx => {
+                let (guest, body, label) = super::lastbronx::player(renderer, &dir, name)?;
+                Ok((Fighter::Bronx(Box::new(guest)), Body::Bronx(Box::new(body)), label.into()))
+            }
             Title::Tobal2 => {
                 use tobal2_pak::rules::fight::{catalog, guest::Guest, Pick};
                 let (who, outfit) = name.split_once(':').unwrap_or((name, "1"));
@@ -169,7 +173,7 @@ pub(super) fn assets(root: &Path, title: Title) -> PathBuf {
     if title == Title::T3 && !kumite_fs::exists(&p.join("assets/gamedata/roster.json")) && kumite_fs::exists(&root.join("gamedata/roster.json")) {
         return root.to_owned();
     }
-    if matches!(title, Title::Br1 | Title::Br2 | Title::Br3 | Title::Tobal2 | Title::Sc2) {
+    if matches!(title, Title::Br1 | Title::Br2 | Title::Br3 | Title::Tobal2 | Title::Sc2 | Title::LastBronx) {
         p
     } else {
         p.join("assets")
@@ -219,6 +223,8 @@ impl Runtime {
                 "mkd:beetlelair".into()
             } else if picks.iter().any(|p| p.title == Title::Tobal2) {
                 "tobal2:632".into()
+            } else if picks.iter().any(|p| p.title == Title::LastBronx) {
+                "lastbronx:1".into()
             } else if installed(root, Title::Ttt) {
                 "ttt:yoshimitsu-a".into()
             } else {
@@ -268,6 +274,7 @@ impl Runtime {
         let mut beast = None;
         let mut soul_ground = None;
         let mut weather = None;
+        let mut rails = None;
         let (scene, mut track, title) = match title_id {
             Title::Sc2 => {
                 let dir = assets(root, title_id);
@@ -284,6 +291,11 @@ impl Runtime {
                 let (scene, sky, label) = mkd::arena(&renderer, &assets(root, title_id), stage_name)?;
                 weather = Some(sky);
                 (Some(scene), None, format!("MKD · {label}"))
+            }
+            Title::LastBronx => {
+                let (scene, around, label) = super::lastbronx::arena(&renderer, &assets(root, title_id), stage_name)?;
+                rails = Some(around);
+                (Some(scene), None, format!("Last Bronx · {label}"))
             }
             Title::Tobal2 => {
                 let scene = super::tobal2::arena(&renderer, &assets(root, title_id), stage_name.parse()?)?;
@@ -393,6 +405,9 @@ impl Runtime {
         });
         if title_id == Title::Mkd {
             game.enclosed_radius = Some(4.6);
+        }
+        if title_id == Title::LastBronx {
+            game.enclosed_radius = Some(lastbronx_pak::fight::RADIUS);
         }
         if title_id == Title::Tobal2 {
             game.ring_half_width = Some(tobal2_pak::rules::fight::EDGE * tobal2_pak::rules::fight::guest::UNIT);
@@ -539,6 +554,9 @@ impl Runtime {
             } else if title_id == Title::Mkd {
                 a.music(None);
                 mkd::music(root, stage_name);
+            } else if title_id == Title::LastBronx {
+                a.music(None);
+                super::lastbronx::music(stage_name);
             } else if title_id == Title::Tobal2 {
                 a.music(None);
                 super::tobal2::play_song(&assets(root, title_id), stage_name.parse()?).unwrap_or_else(|e| log::warn!("Tobal 2 music unavailable: {e:#}"));
@@ -559,6 +577,7 @@ impl Runtime {
         Ok(Self {
             net,
             weather,
+            rails,
             scene,
             soul_ground: soul_arena.as_ref().map(|a| soul::ground(&renderer, a.ground())),
             casters: Default::default(),
@@ -1061,7 +1080,7 @@ fn heads_follow_the_opponent() -> Result<()> {
     use ok_pak_common::rig::Joint::*;
     let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
     let renderer = Renderer { size: [320., 180.] };
-    let everybody = ["t3:paul", "ttt:jin", "t4:Paul", "vf4:JDK", "sc2:Mitsurugi", "tobal2:0", "br1:fox", "br2:yugo", "br3:jenny", "mkd:scorpion:1"];
+    let everybody = ["t3:paul", "ttt:jin", "t4:Paul", "vf4:JDK", "sc2:Mitsurugi", "tobal2:0", "br1:fox", "br2:yugo", "br3:jenny", "mkd:scorpion:1", "lastbronx:yusaku"];
     let mut lost = vec![];
     for id in everybody {
         let loader = Loader { root: &root, renderer: &renderer, vf_stage: None, floor: None, floor_y: 0., br3: id.starts_with("br3"), cage: false, audio: false };
