@@ -70,7 +70,18 @@ impl native::Pack for Pack {
         let mut scene = Scene::empty(r, dir, Some(lights(id)), Some(gpu::Shadow { toward: LIGHT, floor: 0., colour: Vec3::ZERO, alpha: Some(0.55), around: None }));
         let (ring, mut model) = c.arena(&|name| read(dir, name), id)?;
         let pen = Arc::new(Pen(ring));
-        let pictures = std::mem::take(&mut model.pictures).into_iter().map(|p| (p.index, (upload(r, &p), cut_out(&p)))).collect();
+        let mut pictures = BTreeMap::new();
+        for mut p in std::mem::take(&mut model.pictures) {
+            let holes = cut_out(&p);
+            pictures.insert((p.index, false), (upload(r, &p), holes));
+            // (light added to the picture knows no alpha: it is dimmed beforehand)
+            if model.parts.iter().any(|part| part.image == p.index && part.surface == Surface::Additive) {
+                for c in p.rgba.as_chunks_mut::<4>().0 {
+                    *c = [c[0], c[1], c[2], 255].map(|v| (u16::from(v) * u16::from(c[3]) / 255) as u8);
+                }
+                pictures.insert((p.index, true), (upload(r, &p), holes));
+            }
+        }
         let stage = Stage::new(r, &mut scene, pen, model, &pictures, id)?;
         Ok((scene, Box::new(stage), format!("Tekken 5 · {name}")))
     }
@@ -193,7 +204,7 @@ struct Stage {
     id: usize,
 }
 impl Stage {
-    fn new(r: &Renderer, scene: &mut Scene, pen: Arc<Pen>, model: Model, pictures: &BTreeMap<usize, (Arc<Texture>, bool)>, id: usize) -> Result<Self> {
+    fn new(r: &Renderer, scene: &mut Scene, pen: Arc<Pen>, model: Model, pictures: &BTreeMap<(usize, bool), (Arc<Texture>, bool)>, id: usize) -> Result<Self> {
         let look = |mesh: StaticMesh, surface| match surface {
             Surface::Additive => mesh.blended(1),
             Surface::Translucent => mesh.blended(3),
@@ -203,7 +214,7 @@ impl Stage {
         // What never changes goes in one mesh for each picture and way to draw it.
         let mut whole: Vec<(usize, Surface, Vec<StaticVertex>, Vec<u32>)> = vec![];
         for part in &this.model.parts {
-            let (picture, holes) = pictures.get(&part.image).context("no picture")?;
+            let (picture, holes) = pictures.get(&(part.image, part.surface == Surface::Additive)).context("no picture")?;
             let holes = *holes || part.surface != Surface::Scenery;
             let vertices = this.vertices(part, holes);
             if part.changes() {
@@ -221,7 +232,7 @@ impl Stage {
             points.extend(vertices);
         }
         for (image, surface, points, faces) in whole {
-            scene.statics.push(look(r.static_mesh(&points, &faces, pictures[&image].0.clone()), surface));
+            scene.statics.push(look(r.static_mesh(&points, &faces, pictures[&(image, surface == Surface::Additive)].0.clone()), surface));
         }
         Ok(this)
     }
@@ -230,8 +241,9 @@ impl Stage {
         // (its colours are of the picture as displayed, and under the moon what is solid is blue)
         let tint = if self.id == MOON && part.surface == Surface::Scenery { Vec3::new(0.485, 0.604, 1.) } else { Vec3::ONE };
         for v in &mut all {
+            let shown = if part.surface == Surface::Additive { v.color[3] } else { 1. };
             for (c, tint) in v.color.iter_mut().zip(tint.to_array()) {
-                *c = (*c * tint).powf(2.2);
+                *c = (*c * tint * shown).powf(2.2);
             }
             let at = self.pen.from(Vec2::new(v.pos[0], v.pos[2]));
             (v.pos[0], v.pos[2]) = (at.x, at.y);
