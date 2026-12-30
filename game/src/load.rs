@@ -1117,6 +1117,7 @@ fn heads_follow_the_opponent() -> Result<()> {
         "garouden:bunshichitanba",
         "t5:jinkazama",
         "kofmi2:kyokusanagi",
+        "sfex3:ryu",
     ];
     let mut lost = vec![];
     for id in everybody {

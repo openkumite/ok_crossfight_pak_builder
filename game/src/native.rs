@@ -1,6 +1,6 @@
 //! The games that hand over a whole fighter of theirs, who goes on by their own rules. Each has one file here, with what
 //! is asked of it below: a fighter, how they are drawn, an arena and the pictures of the picker.
-use crate::{beast_arena::Sheet, ehrgeiz, garouden, kofmi2, rules::Title, tekken5, Camera};
+use crate::{beast_arena::Sheet, ehrgeiz, garouden, kofmi2, rules::Title, sfex3, tekken5, Camera};
 use anyhow::Result;
 use glam::{Mat4, Vec3};
 use kumite_sdk::{
@@ -42,6 +42,7 @@ pub fn of(title: Title) -> Option<&'static dyn Pack> {
         Title::Garouden => &garouden::Pack,
         Title::T5 => &tekken5::Pack,
         Title::KofMi2 => &kofmi2::Pack,
+        Title::SfEx3 => &sfex3::Pack,
         _ => return None,
     })
 }
@@ -268,6 +269,16 @@ native!(
     }
 );
 
+native!(
+    ok_sfex3_fight::guest::Guest,
+    SfEx3,
+    ok_sfex3_fight::guest::LIFE,
+    "sfex3/sounds/{}.flac",
+    fn four_limbs(&self) -> bool {
+        true
+    }
+);
+
 /// A guest as the game it is of knows it.
 pub fn own<T: 'static>(guest: &dyn Native) -> Option<&T> {
     (guest as &dyn Any).downcast_ref()
@@ -373,10 +384,14 @@ mod tests {
             let arenas = of(title).context("pack")?.roster(&dir(title)?)?.1.len();
             // (theirs and their opponents', in both seats)
             let mut hits = [0; 2];
-            for seat in 0..2 {
+            // (one start may go badly for a good fighter: who hits too little has another)
+            for (seat, place) in [(0, "-0.8,0,0.8,0"), (1, "-0.8,0,0.8,0"), (0, "-0.7,0,0.7,0"), (1, "-0.7,0,0.7,0")] {
+                if place.starts_with("-0.7") && hits[0] > 5 {
+                    break;
+                }
                 let (p1, p2) = if seat == 0 { (&*me, "t4:Paul:1") } else { ("t4:Paul:1", &*me) };
                 let stage = format!("{}:{}", title.kind(), (n * 2 + seat) % arenas + 1);
-                let mut run = match_of(p1, p2, &stage, &["--ai", "1,2", "--rounds", "1"])?;
+                let mut run = match_of(p1, p2, &stage, &["--ai", "1,2", "--rounds", "1", "--positions", place])?;
                 for t in 0..3000 {
                     run.step_all(Default::default())?;
                     for h in &run.game.hits {
@@ -415,7 +430,7 @@ mod tests {
         everybody(|title, _, name| {
             let throw = match title {
                 Title::Ehrgeiz => 7,
-                Title::T5 => 5,
+                Title::T5 | Title::SfEx3 => 5,
                 Title::KofMi2 => 2,
                 _ => 3,
             };

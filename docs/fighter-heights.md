@@ -23,9 +23,9 @@ actual stature, inspect the standing body, footwear, hair, scale and bone
 offsets together. Cross-fight shows a fighter as tall as the first number of
 the row, so a corrected figure changes the size and reach in the game. See [Fighter size](crossover.md#fighter-size).
 
-The table covers 518 entries and 1196 costume choices across sixteen games.
-Of these entries, 115 have a height from the same game, 63 have a reference
-from another game only and 340 have no verified number. A
+The table covers 543 entries and 1275 costume choices across seventeen games.
+Of these entries, 115 have a height from the same game, 87 have a reference
+from another game only and 341 have no verified number. A
 combined slot counts once even if only one character has a published figure.
 
 ## Ehrgeiz
@@ -114,6 +114,44 @@ Great Tatsumi and 198 for Yujiro Hamma. So they are shown as they are.
 
 [ga1]: https://dic.nicovideo.jp/t/a/%E9%A4%93%E7%8B%BC%E4%BC%9D
 [ga2]: https://mobygames.com/game/41295/ga-rou-den-breakblow
+
+## Street Fighter EX3
+
+I found no profile of this game with heights. The figures are from one
+[compiled list][ex1], which names Capcom's guides and sites, the games and an
+encyclopedia as its sources but not which figure is from which. Where the list
+has several, the one marked SF EX is taken, then the one of the first games. It
+has none for Garuda. A better source should replace it.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `sfex3` | Ryu | — | 175 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Ken | — | 175 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Chun-Li | — | 169 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Zangief | — | 214 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Guile | — | 182 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Dhalsim | — | 176 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Blanka | — | 192 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Sakura | — | 157 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Vega | — | 186 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Sagat | — | 226 | 112.2 | [Compiled][ex1] |
+| `sfex3` | M. Bison | — | 182 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Skullomania | — | 173 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Hokuto | — | 164 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Kairi | — | 178 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Nanase | — | 157 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Doctrine Dark | — | 177 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Pullum Purna | — | 168 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Cracker Jack | — | 189 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Garuda | — | — | 112.2 | [Compiled][ex1] |
+| `sfex3` | Shadow Geist | — | 197 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Sharon | — | 172 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Darun Mister | — | 209 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Vulcano Rosso | — | 187 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Area | — | 152 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Ace | — | 182 | 112.2 | [Compiled][ex1] |
+
+[ex1]: https://esportstales.com/street-fighter/characters-official-heights-and-weights
 
 ## KOF: Maximum Impact 2
 

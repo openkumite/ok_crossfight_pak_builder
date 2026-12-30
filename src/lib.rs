@@ -10,7 +10,7 @@ use anyhow::{ensure, Context, Result};
 use ok_bloody_roar_pak_builder::{Discs as BloodyRoar, DISC_1, DISC_2, DISC_3};
 use ok_converter_common::disc::Iso;
 use ok_converter_common::io::{Sub, Without};
-use ok_pak_common::builder::{Game, Input, Job, Out, Pak, PakBuilder, Sources, Vfs};
+use ok_pak_common::builder::{Game, Input, Job, Out, Pak, PakBuilder, Renamed, Sources, Vfs};
 use ok_tekken_pak_builder::{Discs as Tekken, ARCADE, CS, T2, T3, T4, TEKKEN_3, TTT};
 
 const LOGIC: &[u8] = include_bytes!("../logic/crossfight.wasm");
@@ -46,8 +46,11 @@ const GAME: Game = Game {
         any(ok_garouden_pak_builder::GAME.inputs[0], 1_270_000_000),
         any(ok_kofmi2_pak_builder::GAME.inputs[0], 905_000_000),
         any(ok_tekken5_pak_builder::GAME.inputs[0], 2_500_000_000),
+        SFEX3,
     ],
 };
+/// (its own builder makes the whole original game, which a match has no use for)
+const SFEX3: Input = Input { id: "sfex3", name: "Street Fighter EX3", about: "PlayStation 2, USA (SLUS-20130).", bytes: 460_000_000, ..mkd::DISC };
 /// What joins Tekken 3: no game to choose fighters of by itself.
 const EXTRAS: [&str; 3] = [T2.id, CS.id, ARCADE.id];
 
@@ -74,7 +77,7 @@ impl PakBuilder for Crossfight {
         let disc = |id: &str| from.contains_key(id).then(|| job.disc(from, id)).transpose();
         let (tobal2, sc2, doa2, vf4) = (disc("tobal2")?, disc("sc2")?, disc("doa2")?, disc("vf4")?);
         let (mkd, lastbronx, ehrgeiz, garouden) = (disc("mkd")?, disc("lastbronx")?, disc("ehrgeiz")?, disc("garouden")?);
-        let (t5, kofmi2) = (disc("t5")?, disc("kofmi2")?);
+        let (t5, kofmi2, sfex3) = (disc("t5")?, disc("kofmi2")?, disc("sfex3")?);
         let tekken = Tekken::open(from, job)?;
         let bloody_roar = BloodyRoar::open(from, job)?;
 
@@ -126,6 +129,12 @@ impl PakBuilder for Crossfight {
         if let Some(disc) = &kofmi2 {
             ok_kofmi2_pak_builder::convert(disc, job, &job.folder("others/packs/kofmi2"), &[]).context("KOF: Maximum Impact 2")?;
         }
+        if let Some(disc) = &sfex3 {
+            // (the converter names its files as a pak of its own has them)
+            let name = |name: &str| Some(name.strip_prefix("assets/").unwrap_or(name).to_string());
+            let to = job.folder("others/packs/sfex3");
+            ok_sfex3_converter::pack::convert(&job.ctx(&Renamed { to: &to, name: &name }), &mut Iso::open(disc.data()?)?, "", &[]).context("Street Fighter EX3")?;
+        }
         if has("ttt") {
             tekken.tag(job, &job.folder("others/packs/ttt"), &NEVER)?;
         }
@@ -169,6 +178,7 @@ mod tests {
         assert!(refused(&["garouden"]).contains("at least two"));
         assert!(refused(&["t5"]).contains("at least two"));
         assert!(refused(&["kofmi2"]).contains("at least two"));
+        assert!(refused(&["sfex3"]).contains("at least two"));
         assert!(refused(&["mkd", "t2"]).contains("at least two"));
         assert!(refused(&["vf4"]).contains("at least two"));
         assert!(refused(&["t3", "t2"]).contains("at least two"));

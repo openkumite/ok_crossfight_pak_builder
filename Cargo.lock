@@ -937,6 +937,7 @@ dependencies = [
  "mk_deception_pak",
  "ok_pak_assets",
  "ok_pak_common",
+ "ok_sfex3_fight",
  "ok_soulcalibur2_converter",
  "ok_tobal2_converter",
  "pollster",
@@ -3022,6 +3023,7 @@ dependencies = [
  "ok_mk_deception_converter",
  "ok_mk_deception_pak_builder",
  "ok_pak_common",
+ "ok_sfex3_converter",
  "ok_soulcalibur2_converter",
  "ok_soulcalibur2_pak_builder",
  "ok_tekken5_pak_builder",
@@ -3253,6 +3255,27 @@ dependencies = [
  "serde",
  "serde_json",
  "zip",
+]
+
+[[package]]
+name = "ok_sfex3_converter"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "ok_converter_common",
+ "png",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_sfex3_fight"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "glam",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

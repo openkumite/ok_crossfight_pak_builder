@@ -28,6 +28,7 @@ mod preview;
 mod psx;
 pub mod rules;
 mod selector;
+mod sfex3;
 mod shell;
 mod soul;
 mod tekken5;
