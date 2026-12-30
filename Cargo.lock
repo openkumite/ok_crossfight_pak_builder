@@ -946,7 +946,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crossfight_pak"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
@@ -3113,7 +3113,7 @@ dependencies = [
 
 [[package]]
 name = "ok_crossfight_pak_builder"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "doa2_pak",
