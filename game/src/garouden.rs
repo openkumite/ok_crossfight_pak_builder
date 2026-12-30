@@ -6,6 +6,7 @@ use crate::{
     norm,
 };
 use anyhow::{ensure, Context, Result};
+use effects::{Emitter, Speck};
 use garouden_pak::{
     fight::{guest::Guest, keep, middle},
     model::{Model, Part},
@@ -16,8 +17,13 @@ use kumite_sdk::{
     gpu::{self, Renderer, SkinVertex, SkinnedModel, StaticVertex, Texture},
     scene::Surface,
 };
-use std::{path::Path, sync::Arc};
+use std::{collections::HashMap, path::Path, sync::Arc};
 use tekken_pak::Scene;
+
+pub mod effects;
+
+/// The game's own effects of a light blow, a heavy one, and the same two guarded.
+const BLOWS: [&str; 4] = ["HIT_S", "HIT_L", "GUARD_S", "GUARD_L"];
 
 /// Where its light comes from.
 const LIGHT: Vec3 = Vec3::new(0.3, 0.85, 0.42);
@@ -57,9 +63,16 @@ impl native::Pack for Pack {
         let (guest, look) = Guest::load(&read(dir, &fighter.file)?, fighter, costume)?;
         let pictures: Vec<_> = look.pictures.iter().map(|p| r.texture_filtered(p.width(), p.height(), p)).collect();
         let skins = skins(r, &look.parts, &pictures)?;
-        let flash = |name: &str| png(dir, &format!("vfx/{name}.png")).map(|p| r.texture_smooth(p.width(), p.height(), &p));
-        let flashes = [flash("HIT_S_t01")?, flash("GUARD_B_t01")?];
-        Ok((Box::new(guest), Box::new(Body { skins, flashes }), fighter.name().into()))
+        let tables: effects::Tables = serde_json::from_slice(&read(dir, "vfx/effects.json")?)?;
+        let blows = BLOWS.iter().map(|b| tables.burst(b)).collect::<Result<Vec<_>>>()?;
+        let mut pictures = HashMap::new();
+        for e in blows.iter().flatten() {
+            if !pictures.contains_key(&e.texture) {
+                let p = png(dir, &format!("vfx/{}.png", e.texture))?;
+                pictures.insert(e.texture.clone(), r.texture_smooth(p.width(), p.height(), &p));
+            }
+        }
+        Ok((Box::new(guest), Box::new(Body { skins, blows, pictures }), fighter.name().into()))
     }
     fn arena(&self, r: &Renderer, dir: &Path, id: &str) -> Result<(Scene, Box<dyn native::Stage>, String)> {
         let index = index(dir)?;
@@ -97,8 +110,35 @@ impl native::Pack for Pack {
 struct Body {
     /// The first casts the shadow of all.
     skins: Vec<SkinnedModel>,
-    /// Of a blow that hit, and of a guarded one.
-    flashes: [Arc<Texture>; 2],
+    /// Of each of [`BLOWS`].
+    blows: Vec<Vec<Emitter>>,
+    pictures: HashMap<String, Arc<Texture>>,
+}
+
+/// An impact is told of for so many ticks.
+const TOLD: f32 = 16.;
+
+/// The pictures of an effect in its place, towards the eye: a sheet for each of `pictures` (which covers and lights).
+pub fn cards<'a>(specks: &[Speck], at: Vec3, [right, up]: [Vec3; 2], fade: f32, picture: impl Fn(&str) -> Option<&'a Arc<Texture>>, sheets: &mut Vec<Sheet>) {
+    // (in their order: what covers and what lights go over each other)
+    for same in specks.chunk_by(|a, b| (a.texture, a.light) == (b.texture, b.light)) {
+        let Some(texture) = picture(same[0].texture) else { continue };
+        let points = same.iter().flat_map(|s| {
+            let (sin, cos) = s.turn.sin_cos();
+            let color = (s.color.powf(2.2) * if s.light { fade } else { 1. }).extend(if s.light { 1. } else { fade });
+            [(-1., 1.), (1., 1.), (1., -1.), (-1., 1.), (1., -1.), (-1., -1.)].map(|(x, y)| {
+                let pos = at + s.at + (right * (x * cos - y * sin) + up * (x * sin + y * cos)) * s.wide / 2.;
+                let uv = [0.5 + x / 2., (s.frame[0] + 0.5 - y / 2.) / s.frame[1]];
+                StaticVertex { pos: pos.into(), uv, color: color.into(), cell: [0.; 4], normal: [0.; 4] }
+            })
+        });
+        let points = points.collect();
+        sheets.push(if same[0].light { (texture.clone(), vec![], points, vec![]) } else { (texture.clone(), points, vec![], vec![]) });
+    }
+}
+/// A number that another place changes.
+pub fn seed(at: Vec3) -> u32 {
+    at.to_array().iter().fold(0, |n, c| (n ^ c.to_bits()).wrapping_mul(0x0100_0193))
 }
 
 fn skins(r: &Renderer, parts: &[Part], pictures: &[Arc<Texture>]) -> Result<Vec<SkinnedModel>> {
@@ -139,21 +179,18 @@ impl Drawn for Body {
             out.push(skin);
         }
     }
-    /// The flash of the last blow.
+    /// What the last blow gave off.
     fn sheets(&self, guest: &dyn Native, eye: Vec3, target: Vec3, sheets: &mut Vec<Sheet>) {
         let Some(guest) = native::own::<Guest>(guest) else { return };
         let Some(hit) = guest.impact() else { return };
         let ahead = (target - eye).normalize_or(Vec3::NEG_Z);
         let right = ahead.cross(Vec3::Y).normalize_or(Vec3::X);
         let up = right.cross(ahead);
-        let glow = Vec3::from(if hit.blocked { [0.35, 0.55, 1.] } else { [1., 0.7, 0.35] });
-        let fade = 1. - hit.age as f32 / 16.;
-        let size = if hit.heavy { 0.42 } else { 0.28 } * (0.6 + hit.age as f32 / 12.);
-        let at = Vec3::new(hit.at.x, guest.floor() + hit.height, hit.at.y) - ahead * 0.35;
-        let corner =
-            |x: f32, y: f32| StaticVertex { pos: (at + (right * x + up * y) * size).into(), uv: [0.5 + x / 2., 0.5 - y / 2.], color: (glow * fade).extend(1.).into(), cell: [0.; 4], normal: [0.; 4] };
-        let quad = [corner(-1., 1.), corner(1., 1.), corner(1., -1.), corner(-1., -1.)];
-        sheets.push((self.flashes[usize::from(hit.blocked)].clone(), vec![], [0, 1, 2, 0, 2, 3].map(|i| quad[i]).to_vec(), vec![]));
+        let (at, age) = (Vec3::new(hit.at.x, guest.floor() + hit.height, hit.at.y), hit.age as f32);
+        let blow = &self.blows[usize::from(hit.blocked) * 2 + usize::from(hit.heavy)];
+        // shortcut: what lives longer (the sweat of a guard) goes out with the impact, until the guest tells of it longer
+        let fade = ((TOLD - age) / 4.).clamp(0., 1.);
+        cards(&effects::specks(blow, age, seed(at)), at - ahead * 0.35, [right, up], fade, |name| self.pictures.get(name), sheets);
     }
 }
 

@@ -90,11 +90,8 @@ impl native::Pack for Pack {
     fn arena(&self, r: &Renderer, dir: &Path, id: &str) -> Result<(Scene, Box<dyn native::Stage>, String)> {
         let c = catalog(dir)?;
         let arena = arena(&c, id).context("unknown Dead or Alive 3 arena")?;
-        let polish = view::POLISHED.iter().find(|p| p.0 == arena.id).map(|p| (arena.floor.high, p.1));
-        let model = Model::read(&arena.file, &read(dir, &arena.file)?, false, polish)?;
-        let pen = Pen::new(Ground::open(&arena.floor, &read(dir, &arena.floor.file)?)?);
-        let (scene, stage) = Stage::new(r, dir, arena, model, pen);
-        Ok((scene, Box::new(stage), format!("Dead or Alive 3 · {}", arena.name)))
+        let (scene, stage) = Stage::load(r, dir, arena, 0)?;
+        Ok((scene, Box::new(Tower { floors: vec![(stage, None)], now: 0 }), format!("Dead or Alive 3 · {}", arena.name)))
     }
     fn music(&self, dir: &Path, id: &str) -> Option<native::Song> {
         let c = catalog(dir).ok()?;
@@ -282,6 +279,9 @@ struct Pen {
     inside: Vec<bool>,
     /// From the match's place to the arena's: there a round starts at `start`, along `line`, so high.
     high: f32,
+    level: usize,
+    /// The floors one falls to from here, and what that takes.
+    below: std::sync::OnceLock<(Vec<Arc<Pen>>, i32)>,
 }
 impl Pen {
     fn new(ground: Ground) -> Self {
@@ -297,7 +297,7 @@ impl Pen {
         pen
     }
     fn about(ground: Ground) -> Self {
-        let mut pen = Self { high: ground.height(ground.start), inside: vec![false; (ROW * ROW) as usize], ground };
+        let mut pen = Self { high: ground.height(ground.start), inside: vec![false; (ROW * ROW) as usize], ground, level: 0, below: Default::default() };
         let mut next = vec![[0, 0]];
         pen.inside[Self::square([0, 0]).unwrap_or(0)] = true;
         while let Some(at @ [x, y]) = next.pop() {
@@ -333,6 +333,10 @@ impl Pen {
     fn there(&self, p: Vec3) -> Vec2 {
         self.ground.start + self.ground.line.rotate(p.xz())
     }
+    /// A way of the arena's as the match has it.
+    fn home(&self, way: Vec2) -> Vec2 {
+        Vec2::new(self.ground.line.x, -self.ground.line.y).rotate(way)
+    }
     fn back(&self) -> Mat4 {
         let (s, l) = (self.ground.start, self.ground.line);
         Mat4::from_rotation_y(l.y.atan2(l.x)) * Mat4::from_translation(-Vec3::new(s.x, self.high, s.y))
@@ -351,15 +355,76 @@ impl native::Pen for Pen {
             }
             p = if last { from } else { q };
         }
-        let to = Vec2::new(self.ground.line.x, -self.ground.line.y).rotate(p - start);
+        let to = self.home(p - start);
         Vec3::new(to.x, at.y, to.y)
+    }
+    fn level(&self) -> usize {
+        self.level
+    }
+    fn edge(&self, from: Vec3, to: Vec3) -> Option<Vec3> {
+        self.below.get()?;
+        let stop = self.ground.keep(self.there(from), self.there(to)).1.filter(|s| s.edge())?;
+        let out = self.home(stop.out);
+        Some(Vec3::new(out.x, 0., out.y))
+    }
+    fn next(&self, pick: usize) -> Option<(Arc<dyn native::Pen>, i32)> {
+        let (to, damage) = self.below.get()?;
+        Some((to.get(pick % to.len().max(1))?.clone(), *damage))
     }
     fn height(&self, at: Vec3) -> Option<f32> {
         Some(self.ground.height(self.there(at)) - self.high)
     }
 }
 
+/// An arena and those one falls to from it.
+struct Tower {
+    /// Each with its picture, but the one that is shown.
+    floors: Vec<(Stage, Option<Scene>)>,
+    now: usize,
+}
+impl native::Stage for Tower {
+    fn pen(&self) -> Arc<dyn native::Pen> {
+        self.floors[0].0.pen.clone()
+    }
+    fn deepen(&mut self, r: &Renderer, dir: &Path) -> Result<()> {
+        let c = catalog(dir)?;
+        let mut n = 0;
+        while n < self.floors.len() {
+            let falls = c.arenas.iter().find(|a| a.id == self.floors[n].0.id).and_then(|a| a.falls.as_ref());
+            if let Some(falls) = falls {
+                let mut below = vec![];
+                for id in &falls.to {
+                    let arena = c.arenas.iter().find(|a| a.id == *id).with_context(|| format!("no arena {id}"))?;
+                    let (scene, stage) = Stage::load(r, dir, arena, self.floors.len())?;
+                    below.push(stage.pen.clone());
+                    self.floors.push((stage, Some(scene)));
+                }
+                _ = self.floors[n].0.pen.below.set((below, i32::from(falls.damage) * 10000 / i32::from(doa3_pak::fight::LIFE)));
+            }
+            n += 1;
+        }
+        Ok(())
+    }
+    fn floor(&mut self, scene: &mut Scene, level: usize) {
+        if let Some(mut other) = self.floors.get_mut(level).and_then(|f| f.1.take()) {
+            std::mem::swap(scene, &mut other);
+            self.floors[self.now].1 = Some(other);
+            self.now = level;
+        }
+    }
+    fn show(&mut self, r: &Renderer, scene: &mut Scene, look: &native::Look) {
+        self.floors[self.now].0.show(r, scene, look);
+    }
+    fn camera(&self, cam: &mut Camera, focus: Vec3) {
+        self.floors[self.now].0.camera(cam, focus);
+    }
+    fn light(&self) -> Option<StageLight> {
+        self.floors[self.now].0.light()
+    }
+}
+
 struct Stage {
+    id: String,
     pen: Arc<Pen>,
     model: Model,
     /// The parts that change, and which of their corners take no shadows.
@@ -418,6 +483,12 @@ fn tread(snow: &mut [scene::Vertex], back: Mat4, fighters: &[Vec3], ground: impl
 }
 
 impl Stage {
+    fn load(r: &Renderer, dir: &Path, arena: &Arena, level: usize) -> Result<(Scene, Self)> {
+        let polish = view::POLISHED.iter().find(|p| p.0 == arena.id).map(|p| (arena.floor.high, p.1));
+        let model = Model::read(&arena.file, &read(dir, &arena.file)?, false, polish)?;
+        let pen = Pen { level, ..Pen::new(Ground::open(&arena.floor, &read(dir, &arena.floor.file)?)?) };
+        Ok(Self::new(r, dir, arena, model, pen))
+    }
     fn new(r: &Renderer, dir: &Path, arena: &Arena, model: Model, pen: Pen) -> (Scene, Self) {
         let mut own = scene::Scene::new([0., 1.5, 4.], [0., 1., 0.], 0.6);
         let toward = view::light(&mut own, arena);
@@ -426,7 +497,7 @@ impl Stage {
         let mut scene = Scene::empty(r, dir, None, Some(shadow));
         let ambient = Vec3::from(own.ambient);
         let tint = (Vec3::ONE + (ambient - ambient.max_element()) * 1.32).max(Vec3::ZERO);
-        let mut this = Self { pen: Arc::new(pen), model, changing: vec![], snow: (arena.id == "snw").then_some(0), stood: vec![], turn: Cell::new(0.), tint, own, back };
+        let mut this = Self { id: arena.id.clone(), pen: Arc::new(pen), model, changing: vec![], snow: (arena.id == "snw").then_some(0), stood: vec![], turn: Cell::new(0.), tint, own, back };
         this.go(0, Vec3::new(0., 1.5, 4.), Vec3::Y);
         let model = &this.model;
         let holes: Vec<_> = model.pictures.iter().map(|p| p.1.as_chunks::<4>().0.iter().any(|c| c[3] < 100)).collect();
@@ -490,10 +561,7 @@ impl Stage {
         }
     }
 }
-impl native::Stage for Stage {
-    fn pen(&self) -> Arc<dyn native::Pen> {
-        self.pen.clone()
-    }
+impl Stage {
     fn show(&mut self, r: &Renderer, scene: &mut Scene, look: &native::Look) {
         self.stood = look.fighters.to_vec();
         self.go(look.tick, look.eye, look.target);

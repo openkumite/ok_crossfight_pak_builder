@@ -212,7 +212,19 @@ impl PakBuilder for Crossfight {
         }
         if let Some(disc) = &zerodivide {
             // (what a match shows and plays)
-            const WANTED: [&str; 9] = ["manifest.json", "arenas/", "fighters/", "images/sysall_02_", "music/bgm1_", "music/bgm2_00", "music/bgm2_01", "rules/", "sounds/effect_"];
+            const WANTED: [&str; 11] = [
+                "manifest.json",
+                "arenas/",
+                "fighters/",
+                "images/sysall_02_",
+                "images/systim_01_pal01",
+                "images/systim_01_pal04",
+                "music/bgm1_",
+                "music/bgm2_00",
+                "music/bgm2_01",
+                "rules/",
+                "sounds/effect_",
+            ];
             let part = |name: &str| ["_translucent", "_shadow", "_parts"].iter().any(|p| name.contains(p));
             let name = |name: &str| (WANTED.iter().any(|w| name.starts_with(w)) && !part(name)).then(|| name.to_string());
             let to = job.folder("others/packs/zerodivide");

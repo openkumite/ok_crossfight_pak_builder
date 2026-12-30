@@ -15,7 +15,7 @@ pub(super) struct Runtime {
     slots: [u32; 2],
     brain: u32,
     // Keep one ready snapshot per match. KO replay stores poses only.
-    initial: Box<[u8]>,
+    initial: Arc<[u8]>,
     pub cpu: bool,
     pub decisions: super::super::sparring::Decisions,
     previous_pad: u16,
@@ -167,9 +167,12 @@ impl Runtime {
         ensure!(vm.unported.is_empty() && vm.unported_calls.is_empty(), "incomplete BR3 fighter scripts for {code}");
         let brain = vm.ram.r32(slots[0] + 0x28);
         ensure!(brain != 0, "BR3 {code} CPU task unavailable");
-        let initial = vm.ram.bytes.clone().into_boxed_slice();
+        let initial = vm.ram.bytes.as_slice().into();
         vm.ram.take_touched();
         Ok(Self { clock: Clock::new(vm.frame_rate()), vm, slots, brain, initial, cpu: false, decisions: Default::default(), previous_pad: 0 })
+    }
+    pub(super) fn twin(&self) -> Self {
+        Self { vm: Box::new(self.vm.guest_twin()), initial: self.initial.clone(), ..*self }
     }
     pub(super) fn reset(&mut self, beast: bool, hyper: bool, charge: i32, resume: bool) {
         // A foreign throw and a new round both restore the ready snapshot.
@@ -442,7 +445,8 @@ impl Runtime {
         }
         r.w32(target + 0x258, 0);
     }
-    pub fn hit(&mut self, hit: &Contact) {
+    /// `by`: another of this game gave it, whose own move says what it does.
+    pub fn hit(&mut self, hit: &Contact, by: Option<&Self>) {
         let [me, other] = self.slots;
         let a = &hit.attack;
         let r = &mut self.vm.ram;
@@ -451,12 +455,21 @@ impl Runtime {
             Level::Mid => 0x80,
             _ => 0x40,
         };
-        r.w32(other + 0x134, level | if a.knockdown { 0x0100_0000 } else { 0 });
+        r.w32(other + 0x134, level | if a.knockdown { 0x0008_0000 } else { 0 });
         r.wi32(other + 0x280, (a.damage / HP_SCALE).max(1));
         r.w32(other + 0x288, (a.stun * self.clock.hz / 60).saturating_sub(6).max(1));
         r.w32(other + 0x284, 0x4000);
-        // The referee already scaled incoming counter damage.
-        self.vm.guest_impact(other, me, false, hit.blocked, level == 0x40);
+        if let Some(by) = by {
+            let (from, theirs) = (by.slots[0], &by.vm.ram);
+            for word in [0x134, 0x288, 0x284] {
+                r.w32(other + word, theirs.r32(from + word));
+            }
+            // (a counter adds to it here, and the referee has done so already)
+            if hit.counter {
+                r.wi32(other + 0x280, (a.damage * 0x80 / 0x99 / HP_SCALE).max(1));
+            }
+        }
+        self.vm.guest_impact(other, me, by.is_some() && hit.counter, hit.blocked, level == 0x40);
     }
 }
 

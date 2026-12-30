@@ -1,13 +1,17 @@
 //! Optional selector art from installed packs. Only pages that have been
-//! displayed own GPU textures. The cache is dropped on a window handoff.
+//! displayed own GPU textures. The small ones outlive the matches: hundreds take seconds.
 use egui::{ColorImage, TextureHandle, TextureOptions};
 use image::RgbaImage;
-use std::{collections::HashMap, path::Path};
+use kumite_sdk::gpu::{Renderer, Texture};
+use std::{collections::HashMap, path::Path, sync::Arc};
 #[derive(Default)]
 pub(super) struct Art {
     pub preview: Option<Box<crate::preview::Preview>>,
+    pub figures: crate::figure::Stands,
     cache: HashMap<String, Option<TextureHandle>>,
     versus: Option<Vec<u8>>,
+    /// The large ones behind the fighters while a match loads, and how wide they are for their height.
+    wide: HashMap<String, Option<(Arc<Texture>, f32)>>,
 }
 fn png(dir: &Path, name: &str) -> Option<RgbaImage> {
     let bytes = kumite_fs::read(&dir.join(name)).ok()?;
@@ -98,7 +102,43 @@ fn br3_face(code: &str) -> Option<usize> {
     const FACES: [&str; 14] = ["YUG", "ALI", "LON", "MAR", "SHU", "BUS", "JEN", "BAK", "ULI", "GAD", "MBA", "RON", "STU", "URA"];
     FACES.iter().position(|&c| c == code).map(|i| i + 7)
 }
+/// An arena's picture on its game's own page.
+fn arena(root: &Path, key: &str) -> Option<RgbaImage> {
+    if let Some(id) = key.strip_prefix("mkd:") {
+        let (_, card, _, _) = crate::mkd_catalog::STAGES.iter().find(|s| s.0 == id)?;
+        png(&root.join("packs/mkd/assets"), &format!("pselect/bgs_{card}.png"))
+    } else if let Some(id) = key.strip_prefix("lastbronx:") {
+        crate::lastbronx::arena_card(&root.join("packs/lastbronx"), id)
+    } else if let Some((kind, id)) = key.split_once(':')
+        && let Some(pack) = crate::Title::from_kind(kind).and_then(crate::native::of)
+    {
+        pack.arena_card(&root.join("packs").join(kind), id)
+    } else if let Some(id) = key.strip_prefix("tobal2:") {
+        crate::tobal2::arena_card(&root.join("packs/tobal2"), id.parse().ok()?).ok()
+    } else if let Some(code) = key.strip_prefix("vf4:") {
+        let file = if let Some(old) = code.strip_suffix("_OLD") {
+            format!("old_{}", if old == "GDN" { "han".into() } else { old.to_lowercase() })
+        } else if code.starts_with("TRA") {
+            "tra".into()
+        } else if code.starts_with("VF1_") {
+            "vf1".into()
+        } else {
+            code.to_lowercase()
+        };
+        png(root, &format!("packs/vf4/assets/ui/scroll/_sel_st_bak_{file}.png"))
+    } else if let Some(num) = key.strip_prefix("t4:").and_then(|n| n.parse::<usize>().ok()).and_then(|n| n.checked_sub(200)) {
+        png(root, &format!("packs/t4/assets/pictures/t4/select_{num:02}_0.png"))
+    } else {
+        None
+    }
+}
 impl Art {
+    /// A match begins: only the small pictures stay.
+    pub fn rest(&mut self) {
+        let mut cache = std::mem::take(&mut self.cache);
+        cache.retain(|k, _| k.contains('#'));
+        *self = Self { cache, ..Default::default() };
+    }
     fn fighter(&mut self, root: &Path, key: &str, index: usize, alt: bool) -> Option<RgbaImage> {
         let mut fields = key.split(':');
         let id = fields.next()?;
@@ -154,41 +194,43 @@ impl Art {
             _ => crate::native::of(crate::Title::from_kind(id)?)?.portrait(&base, code, fields.next().and_then(|n| n.parse().ok()).unwrap_or(1)),
         }
     }
+    /// A picture as the renderer has it: a fighter's, by his `index`, or an arena's.
+    pub fn wide(&mut self, r: &Renderer, root: &Path, key: &str, index: Option<usize>) -> Option<(Arc<Texture>, f32)> {
+        if let Some(t) = self.wide.get(key) {
+            return t.clone();
+        }
+        let image = match index {
+            Some(i) => self.fighter(root, key, i, false),
+            None => arena(root, key),
+        };
+        let texture = image.map(|m| (r.texture_smooth_clamped(m.width(), m.height(), m.as_raw()), m.width() as f32 / m.height() as f32));
+        self.wide.insert(key.into(), texture.clone());
+        texture
+    }
+    /// A fighter's picture for a cell `side` pixels wide. `new`: so many more may be read for this picture (hundreds take seconds).
+    /// `index`: the fighter's. None: an arena's picture.
+    pub fn thumb(&mut self, ctx: &egui::Context, root: &Path, key: &str, index: Option<usize>, side: u32, new: &mut usize) -> Option<TextureHandle> {
+        let id = format!("{key}#{side}");
+        if let Some(img) = self.cache.get(&id) {
+            return img.clone();
+        }
+        *new = new.checked_sub(1)?;
+        let texture = index.map_or_else(|| arena(root, key), |i| self.fighter(root, key, i, false)).map(|img| {
+            let k = (side as f32 / img.width().min(img.height()).max(1) as f32).min(1.);
+            let [w, h] = [img.width(), img.height()].map(|n| ((n as f32 * k).round() as u32).max(1));
+            let img = image::imageops::thumbnail(&img, w, h);
+            ctx.load_texture(&id, ColorImage::from_rgba_unmultiplied([w as usize, h as usize], img.as_raw()), TextureOptions::LINEAR)
+        });
+        self.cache.insert(id, texture.clone());
+        texture
+    }
     pub fn load(&mut self, ctx: &egui::Context, root: &Path, key: &str, slot: Option<(usize, bool)>) -> Option<TextureHandle> {
         let alt = slot.is_some_and(|(_, v)| v) && (key.starts_with("vf4:") || key.starts_with("mkd:"));
         let id = if alt { format!("{key}+") } else { key.into() };
         if let Some(img) = self.cache.get(&id) {
             return img.clone();
         }
-        let image = if let Some((i, _)) = slot {
-            self.fighter(root, key, i, alt)
-        } else if let Some(id) = key.strip_prefix("mkd:") {
-            let (_, card, _, _) = crate::mkd_catalog::STAGES.iter().find(|s| s.0 == id)?;
-            png(&root.join("packs/mkd/assets"), &format!("pselect/bgs_{card}.png"))
-        } else if let Some(id) = key.strip_prefix("lastbronx:") {
-            crate::lastbronx::arena_card(&root.join("packs/lastbronx"), id)
-        } else if let Some((kind, id)) = key.split_once(':')
-            && let Some(pack) = crate::Title::from_kind(kind).and_then(crate::native::of)
-        {
-            pack.arena_card(&root.join("packs").join(kind), id)
-        } else if let Some(id) = key.strip_prefix("tobal2:") {
-            crate::tobal2::arena_card(&root.join("packs/tobal2"), id.parse().ok()?).ok()
-        } else if let Some(code) = key.strip_prefix("vf4:") {
-            let file = if let Some(old) = code.strip_suffix("_OLD") {
-                format!("old_{}", if old == "GDN" { "han".into() } else { old.to_lowercase() })
-            } else if code.starts_with("TRA") {
-                "tra".into()
-            } else if code.starts_with("VF1_") {
-                "vf1".into()
-            } else {
-                code.to_lowercase()
-            };
-            png(root, &format!("packs/vf4/assets/ui/scroll/_sel_st_bak_{file}.png"))
-        } else if let Some(num) = key.strip_prefix("t4:").and_then(|n| n.parse::<usize>().ok()).and_then(|n| n.checked_sub(200)) {
-            png(root, &format!("packs/t4/assets/pictures/t4/select_{num:02}_0.png"))
-        } else {
-            None
-        };
+        let image = if let Some((i, _)) = slot { self.fighter(root, key, i, alt) } else { arena(root, key) };
         let texture = image.map(|img| ctx.load_texture(&id, ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw()), TextureOptions::LINEAR));
         self.cache.insert(id, texture.clone());
         texture

@@ -34,7 +34,12 @@ pub struct Combo {
     /// He is still held by the last blow; frames of it left where his own game alone knows.
     held: bool,
     stun: u32,
+    /// Frames since he came free.
+    free: u32,
 }
+/// So many frames after the last blow the bar fills up again, this much a frame.
+const REST: u32 = 60;
+const REFILL: i32 = 250;
 
 #[derive(Clone, Debug, Default)]
 pub struct Training {
@@ -43,13 +48,18 @@ pub struct Training {
 }
 
 impl Combo {
-    fn add(&mut self, damage: i32, stun: u32) {
+    pub(super) fn add(&mut self, damage: i32, stun: u32) {
         if !self.held {
             *self = Self::default();
         }
         self.hits += 1;
         self.damage += damage;
-        (self.last, self.held, self.stun) = (damage, true, stun);
+        (self.last, self.held, self.stun, self.free) = (damage, true, stun, 0);
+    }
+    /// The bar as it is shown: the fighter himself is never worn down.
+    pub fn bar(&self) -> i32 {
+        let back = self.free.saturating_sub(REST) as i32 * REFILL;
+        (10000 - self.damage + back).clamp(0, 10000)
     }
 }
 
@@ -90,6 +100,7 @@ impl Match {
             c.stun = c.stun.saturating_sub(1);
             let struck = self.state.hits.iter().any(|h| h.attacker != k && !h.blocked);
             c.held &= struck || self.state.pair.is_some() || v.down || v.air || self.reactions[k].holds(&self.fighters[k]).unwrap_or(c.stun > 0);
+            c.free = if c.held { 0 } else { c.free.saturating_add(1) };
         }
         if self.state.pair.is_none() {
             for k in 0..2 {
@@ -116,18 +127,28 @@ impl Fighter {
     }
     fn heal(&mut self, seen: &View) {
         match self {
-            Self::Tekken(_, g) => g.fight.fighters[0].health = g.fight.fighters[0].max_health,
-            Self::Tekken4(t) => t.fight.p[0].health = tekken_sim::t4::HEALTH,
-            Self::Virtua(v) => v.fight.f[0].hp = vf4::fight::MAX_HP,
-            Self::Doa(d, _) => d.health = 10000,
-            Self::Psx(b) => b.place.health = 10000,
-            Self::BloodyRoar(b) => b.heal(),
             // (Tobal 2's spells cost their caster health)
             Self::Soul(_) | Self::Mkd(_) | Self::Tobal(_) | Self::Bronx(_) | Self::Native(_) => {
                 if seen.health < 3000 && seen.attack.is_none() && !seen.air {
                     self.release(&View { health: 10000, down: false, ..seen.clone() });
                 }
             }
+            _ => self.set_health(10000),
+        }
+    }
+    /// Nothing for those who keep it to themselves.
+    pub(super) fn set_health(&mut self, health: i32) {
+        match self {
+            Self::Tekken(_, g) => {
+                let f = &mut g.fight.fighters[0];
+                f.health = ((i64::from(health) * i64::from(f.max_health) + 9999) / 10000) as i32;
+            }
+            Self::Tekken4(t) => t.fight.p[0].health = (health * tekken_sim::t4::HEALTH + 9999) / 10000,
+            Self::Virtua(v) => v.fight.f[0].hp = (health * vf4::fight::MAX_HP + 9999) / 10000,
+            Self::Doa(d, _) => d.health = health,
+            Self::Psx(b) => b.place.health = health,
+            Self::BloodyRoar(b) => b.set_health(health),
+            Self::Soul(_) | Self::Mkd(_) | Self::Tobal(_) | Self::Bronx(_) | Self::Native(_) => {}
         }
     }
 }
@@ -138,9 +159,11 @@ fn blows_add_up_until_he_is_free() {
     c.add(800, 10);
     c.add(500, 10);
     assert_eq!((c.hits, c.damage, c.last), (2, 1300, 500));
-    c.held = false;
+    assert_eq!(c.bar(), 8700);
+    (c.held, c.free) = (false, REST + 2);
+    assert_eq!(c.bar(), 8700 + 2 * REFILL);
     c.add(300, 10);
-    assert_eq!((c.hits, c.damage, c.last), (1, 300, 300));
+    assert_eq!((c.hits, c.damage, c.last, c.bar()), (1, 300, 300, 9700));
 }
 #[test]
 fn the_dummys_orders_go_round() {

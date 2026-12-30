@@ -2,7 +2,16 @@
 //! native fighter faces +X. Only the arena moves the origin and turns the pair.
 use super::{Contact, Pad, Phase, Title, Vec3, View};
 use bloody_roar_pak::rules::{
-    fight::{self, br1::bridge, fight_data::Loaded, fighter::*, sim::Match},
+    fight::{
+        self,
+        br1::{
+            bridge,
+            script::{Call, Request},
+        },
+        fight_data::Loaded,
+        fighter::*,
+        sim::Match,
+    },
     formats::gltf_model::{self, ModelData},
 };
 use glam::Mat4;
@@ -12,7 +21,7 @@ use tekken_sim::crossover::{Attack, Level, Sweep};
 // The BR1 meshes and the shared BR2/BR3 standing hip landmarks put
 // 256 native units in a Cross-fight metre.
 const SCENE_UNITS: f32 = 300.;
-const UNITS_PER_METRE: f32 = 256.;
+pub const UNITS_PER_METRE: f32 = 256.;
 /// Metres per standalone PS1 scene unit, shared by BR1 and BR2.
 pub const SCENE_SCALE: f32 = SCENE_UNITS / UNITS_PER_METRE;
 
@@ -26,9 +35,10 @@ pub(super) fn model_scale(title: Title) -> f32 {
     }
 }
 
+#[derive(Clone)]
 pub struct Guest {
     pub title: Title,
-    pub data: Loaded,
+    pub data: std::sync::Arc<Loaded>,
     pub sim: Box<Match>,
     pub place: Place,
     cpu: bool,
@@ -55,7 +65,7 @@ impl Guest {
     pub fn new(title: Title, data: Loaded) -> anyhow::Result<Self> {
         let sim = Box::new(Match::new(&data));
         anyhow::ensure!(sim.is_br1(0) == (title == Title::Br1) && !sim.is_br1(1), "invalid PlayStation fighter data");
-        let mut guest = Self { title, data, sim, place: Place { position: Vec3::ZERO, forward: Vec3::X, health: 10000, age: 0, partner_health: 10000 }, cpu: false };
+        let mut guest = Self { title, data: std::sync::Arc::new(data), sim, place: Place { position: Vec3::ZERO, forward: Vec3::X, health: 10000, age: 0, partner_health: 10000 }, cpu: false };
         guest.prepare();
         anyhow::ensure!(guest.sim.round.state == 4, "native controller did not enter the fight");
         Ok(guest)
@@ -109,6 +119,10 @@ impl Guest {
     }
     pub fn transform(&self) -> Mat4 {
         Mat4::from_scale_rotation_translation(Vec3::splat(SCENE_SCALE), self.turn(), self.place.position) * Mat4::from_translation(-self.sim.world_pos(0).with_y(0.))
+    }
+    /// The arena's place of its rules' own units, y down.
+    pub fn native(&self) -> Mat4 {
+        self.transform() * Mat4::from_scale(Vec3::new(1., -1., -1.) / SCENE_UNITS)
     }
     pub(super) fn snapshot(&self) -> Display {
         Display { frame: self.sim.frame, face: self.sim.fighters[0].clone(), core: self.sim.br1.as_ref().map(|b| Box::new(b.fs[0].clone())), place: self.place }
@@ -231,6 +245,10 @@ impl Guest {
     pub fn motion(&self) -> String {
         format!("{}_{}{}", self.title.kind(), if self.form() != 0 { "beast_" } else { "" }, self.sim.fighters[0].move_cur)
     }
+    /// Neither struck, nor getting up, nor in a move.
+    pub(super) fn free(&self) -> bool {
+        self.sim.fighters[0].flags[F58] & 0xb007_8800 == 0
+    }
     pub(super) fn frame(&self) -> u32 {
         self.place.age
     }
@@ -279,7 +297,9 @@ impl Guest {
         let points = self.sim.br1.as_ref().map_or(native_damage, |b| i32::from(bridge::scale_damage(i16::from(f.o_da), b.fs[0].f.max_hp)));
         let damage = (points * 10000 / i32::from(f.o_b0.max(1))).max(1);
         let stun = u32::from(f.o_dc.max(1));
-        let knockdown = bits & 0x19_0000 != 0;
+        // (as each game's own rules have it: some only of one who is struck in the middle of a move)
+        let [falls, countered] =
+            if self.title == Title::Br1 { [bits & 0x568_0000 != 0 || native_damage >= 0x27, bits & 0x280_0000 != 0] } else { [bits & 0x5f8_0000 != 0 && bits & 0x1_0000 == 0, bits & 0x5f8_0000 != 0] };
         Some(Attack {
             name: self.motion(),
             level,
@@ -290,8 +310,8 @@ impl Guest {
             limb: 0,
             kick: None,
             stun,
-            knockdown,
-            counter_knockdown: knockdown,
+            knockdown: falls,
+            counter_knockdown: falls || countered,
             rise: None,
             counter_stun: stun,
             guard_stun: f.o_be.max(0) as u32,
@@ -319,7 +339,29 @@ impl Guest {
             windup: None,
         }
     }
+    /// The sparks of a blow of this fighter's: its game's own, the other one stands along x.
+    fn spark(&mut self, h: &Contact) {
+        let pos = self.native().inverse().transform_point3(h.point).to_array().map(|v| v as i16);
+        let s = &mut *self.sim;
+        let yaw = if h.blocked { 0x800 } else { 0 };
+        if let Some(b) = &mut s.br1 {
+            let f = &b.fs[0];
+            let strength = h.attack.stun.clamp(1, 255) as i32 | 0x1000;
+            let (call, last) = if h.blocked { (Call::GuardSparks, 0) } else { (Call::HitSparks, f.s.trail_mode as i32) };
+            // (the drawing asks for the requests of the frame before the one it shows)
+            b.fx_log.push((s.frame.wrapping_sub(1), 0, Request::Fx { call, pos, args: [yaw, 0x400, strength, last] }));
+            return;
+        }
+        let f = &s.fighters[0];
+        let (pitch, level, beast) = (i32::from(f.o_db) * 16, i32::from(f.o_dc), f.beast());
+        if h.blocked {
+            s.fx.hit_spark_alt(&self.data.tables, pos, yaw, pitch, beast);
+        } else {
+            s.fx.hit_spark(&self.data.tables, pos, yaw, pitch, level | 0x1000, beast, false);
+        }
+    }
     pub(super) fn connected(&mut self, h: &Contact) {
+        self.spark(h);
         let f = &mut self.sim.fighters[0];
         f.o_26 = -1;
         f.flags[F5C] |= if h.blocked { 0x10 } else { 4 };
@@ -328,31 +370,49 @@ impl Guest {
             bridge::absorb(&mut b.fs[0], f);
         }
     }
-    pub(super) fn hit(&mut self, h: &Contact) {
-        let [f, source] = &mut self.sim.fighters;
-        // Feed the native reaction selector the external strike level and
-        // damage. Health itself stays in the shared match's basis points.
+    /// `by`: another of this game gave it, whose own move says what it does.
+    pub(super) fn hit(&mut self, h: &Contact, by: Option<&Self>) {
+        if !by.is_some_and(|by| !h.blocked && self.sim.guest_struck(&self.data, &by.sim, h.counter)) {
+            self.impact(h, by.map(|by| &by.sim.fighters[0]));
+        }
+        let (f, a) = (&mut self.sim.fighters[0], &h.attack);
+        // The match says what it costs, and who is out.
+        if !h.blocked && f.o_ac >= 0 {
+            let points = |v: i32| (v * i32::from(f.o_b0) / 10000) as i16;
+            f.o_ac = f.o_b0 - points(self.place.health);
+            f.o_c8 = if self.place.health > a.damage { points(a.damage).min(f.o_b0 - f.o_ac) } else { f.o_b0 + 1 - f.o_ac };
+        }
+        if !h.blocked {
+            self.place.health = (self.place.health - a.damage).max(0);
+        }
+    }
+    /// The blow as Bloody Roar 2's rules take it.
+    fn impact(&mut self, h: &Contact, by: Option<&Fighter>) {
+        let [f, impact] = &mut self.sim.fighters;
         let a = &h.attack;
-        let impact = source;
         impact.flags[F64] = match a.level {
             Level::Low | Level::Ground => 0x40,
             Level::High => 0x80,
             _ => 0x100,
         };
+        if a.knockdown {
+            // (Bloody Roar 1's own body falls by another kind of blow)
+            impact.flags[F64] |= if self.sim.br1.is_some() { 0x40_0000 } else { 0x8_0000 };
+        }
+        impact.o_da = ((a.damage * i32::from(f.o_b0) + 5000) / 10000).clamp(1, 255) as u8;
+        (impact.o_dc, impact.o_db, impact.form) = (a.stun.clamp(1, 255) as u8, 0, 0);
+        if let Some(by) = by {
+            impact.flags[F64] = by.flags[F64];
+            (impact.o_dc, impact.o_db, impact.form) = (by.o_dc.max(1), by.o_db, by.form);
+        }
         if !h.blocked {
             impact.flags[F64] |= 0x4000;
         }
-        if a.knockdown {
-            impact.flags[F64] |= 0x1_0000;
-        }
-        impact.o_da = ((a.damage * i32::from(f.o_b0) + 5000) / 10000).clamp(1, 255) as u8;
-        impact.o_dc = a.stun.clamp(1, 255) as u8;
-        let r = fight::hit::apply(impact, f, 128, 1);
-        if let Some(kind) = r.launch {
+        f.flags[F68] = fight::hit::direction_bits(impact, f) | if h.counter { 0x800_0000 } else { 0 };
+        let r = fight::hit::apply(impact, f, if h.counter { 0x99 } else { 0x80 }, 1);
+        let launch = if self.sim.br1.is_some() { bridge::launch(&r, f.flags[F68], self.data.gates()) } else { r.launch };
+        if let Some(kind) = launch {
             fight::hit::launch(impact, f, kind, &self.data.trig);
-        }
-        if !h.blocked {
-            self.place.health = (self.place.health - a.damage).max(0);
         }
         if let Some(b) = &mut self.sim.br1 {
             bridge::take_hit(&mut b.fs[0], f);

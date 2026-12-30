@@ -22,11 +22,13 @@ pub struct AttackEffect {
 }
 
 /// Slots in the BR3 skeleton are stable across costumes. The glTF joint indices are not.
+#[derive(Clone)]
 pub struct Pose {
     pub slots: [Vec3; 21],
     pub skin: Vec<Mat4>,
 }
 
+#[derive(Clone)]
 struct Clip {
     poses: Vec<Pose>,
 }
@@ -203,10 +205,10 @@ impl Fighter {
         self.state.previous = self.joints();
     }
 
-    pub(super) fn heal(&mut self) {
-        self.state.health = 10000;
+    pub(super) fn set_health(&mut self, health: i32) {
+        self.state.health = health;
         if let Some(rt) = &mut self.runtime {
-            rt.restore_health(10000);
+            rt.restore_health(health);
         }
     }
 
@@ -455,9 +457,9 @@ impl Fighter {
         self.state.connected = true;
     }
 
-    pub(super) fn hit(&mut self, h: &Contact, _other: &View) {
+    pub(super) fn hit(&mut self, h: &Contact, by: Option<&Self>) {
         if let Some(rt) = &mut self.runtime {
-            rt.hit(h);
+            rt.hit(h, by.and_then(|b| b.runtime.as_ref()));
         }
         if !h.blocked {
             self.state.health = (self.state.health - h.attack.damage).max(0);
@@ -490,6 +492,9 @@ pub(super) struct Checkpoint {
     live: Option<native::Checkpoint>,
 }
 impl Fighter {
+    pub(super) fn twin(&self) -> Self {
+        Self { runtime: self.runtime.as_ref().map(native::Runtime::twin), presentation: self.presentation.clone(), bones: self.bones.clone(), forms: self.forms.clone(), state: self.state.clone() }
+    }
     pub(super) fn checkpoint(&self) -> Checkpoint {
         Checkpoint { state: self.state.clone(), live: self.runtime.as_ref().map(native::Runtime::checkpoint) }
     }

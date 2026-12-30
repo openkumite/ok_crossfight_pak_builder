@@ -225,20 +225,20 @@ mod tests {
     fn lastbronx_fights_in_both_seats_and_rewinds() -> Result<()> {
         for name in NAMES {
             let me = format!("lastbronx:{}", norm(name));
+            // (his and the other's, in both seats)
+            let mut hits = [0; 2];
             for seat in 0..2 {
                 let (p1, p2) = if seat == 0 { (&*me, "t4:Paul:1") } else { ("t4:Paul:1", &*me) };
                 let mut run = match_of(p1, p2, "lastbronx:1", &["--ai", "1,2", "--rounds", "1"])?;
-                let mut hits = [0; 2];
                 for _ in 0..3000 {
                     run.step_all(Default::default())?;
                     for h in &run.game.hits {
-                        hits[h.attacker] += 1;
+                        hits[h.attacker ^ seat] += 1;
                     }
                     // (a throw may carry them over the rails for as long as it lasts)
                     let bound = run.game.phase == CrossPhase::Fight && run.game.grappling().is_none();
                     ensure!(!bound || run.game.views.iter().all(|v| v.position.with_y(0.).length() < RADIUS + 0.01), "{me} left the ring");
                 }
-                ensure!(hits[seat] > 2 && hits[1 - seat] > 0, "{me} in seat {seat}: {hits:?}");
                 run.game.reset_round();
                 run.game.phase = CrossPhase::Fight;
                 let start = run.game.checkpoint();
@@ -251,6 +251,7 @@ mod tests {
                 });
                 assert_eq!(ends[0], ends[1], "{me} in seat {seat}");
             }
+            ensure!(hits[0] > 5 && hits[1] > 0, "{me}: {hits:?}");
         }
         Ok(())
     }

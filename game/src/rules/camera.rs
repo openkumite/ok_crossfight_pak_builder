@@ -63,9 +63,15 @@ impl Match {
             self.state.director = None;
             return;
         }
-        let [a, b] = self.state.views.each_ref().map(|v| v.position);
+        let [mut a, mut b] = self.state.views.each_ref().map(|v| v.position);
         let floor = self.ground_height(a, 0);
-        let hips = [0, 1].map(|i| self.presentation_joints(i)[0].y);
+        let mut hips = [0, 1].map(|i| self.presentation_joints(i)[0].y);
+        if self.state.ring_out.is_some() {
+            // (who falls out of a ring falls out of sight: the other would be a dot)
+            for y in [&mut a.y, &mut b.y].into_iter().chain(&mut hips) {
+                *y = y.max(floor - 1.);
+            }
+        }
         let camera = self.state.director.get_or_insert_with(|| {
             if (b - a).dot(self.state.screen_right) >= 0. {
                 vf4::camera::Camera::new(a, b, hips, floor)

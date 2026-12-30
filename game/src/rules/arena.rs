@@ -5,6 +5,10 @@ impl Match {
         if let Some(y) = self.state.fall.as_ref().and_then(|f| f.floor(seat)) {
             return y;
         }
+        self.under(p, seat)
+    }
+    /// The arena's own floor there, whoever may be falling.
+    pub(super) fn under(&self, p: Vec3, seat: usize) -> f32 {
         if let Some(f) = &self.state.floors {
             return f.ground().height(p.x, p.z);
         }
@@ -49,8 +53,12 @@ impl Match {
         })
     }
 
-    pub(super) fn bound_position(&self, from: Vec3, mut to: Vec3) -> (Vec3, bool) {
+    /// `loose`: he lost, and open edges hold him no more.
+    pub(super) fn bound_position(&self, from: Vec3, mut to: Vec3, loose: bool) -> (Vec3, bool) {
         let mut contact = false;
+        if self.state.phase != Phase::Fight && !loose {
+            to = self.on_ring(to);
+        }
         if let Some(radius) = self.state.enclosed_radius {
             let offset = to.with_y(0.);
             if offset.length_squared() > radius * radius {
@@ -65,7 +73,7 @@ impl Match {
         }
         if let Some(r) = &self.state.ring {
             let goal = to;
-            to = r.bound(to, self.state.phase != Phase::Fight);
+            to = r.bound(to, loose);
             contact = goal.distance_squared(to) > 1e-8;
         }
         if let Some(ground) = &self.state.sc2_ground {
@@ -122,7 +130,7 @@ impl Match {
     }
 
     pub(super) fn constrain(&mut self, before: [Vec3; 2]) {
-        if self.state.ring_out.is_some() || self.state.pair.is_some() || self.state.fall.is_some() {
+        if self.state.pair.is_some() || self.state.fall.is_some() {
             return;
         }
         let mut now = [self.root(0), self.root(1)];
@@ -133,7 +141,8 @@ impl Match {
         let overlap = tekken_sim::crossover::body_overlap(&player_body, &other_body, axis);
         // Native T4 push-out resolves half the penetration each frame. Keep a
         // root minimum too, while gradual limb separation avoids a visual snap.
-        let distance = (0.72 - dist).max((overlap * 0.5).min(0.2)).max(0.0);
+        let apart = self.state.ring_out.is_some();
+        let distance = if apart { 0. } else { (0.72 - dist).max((overlap * 0.5).min(0.2)).max(0.0) };
         let down: [bool; 2] = std::array::from_fn(|i| match &self.fighters[i] {
             Fighter::Virtua(v) if !self.reactions[i].active() => matches!(v.fight.f[0].state, vf4::fight::State::Down | vf4::fight::State::Landed | vf4::fight::State::Rising),
             _ => self.state.views[i].down,
@@ -146,19 +155,24 @@ impl Match {
         now[0] -= axis * distance * share;
         now[1] += axis * distance * (1.0 - share);
         for k in 0..2 {
+            // (nothing holds him who is out)
+            if self.state.ring_out == Some(k) {
+                continue;
+            }
             let seen = self.seen(k);
             if self.over_edge(k, &seen, before[k], now[k]) {
                 return;
             }
             if self.off_ring(&seen, before[k], now[k]) {
                 self.award_ringout(k);
-                return;
+                continue;
             }
             if self.state.winner == Some(1 - k) && self.state.wins[1 - k] >= self.state.rounds {
                 self.break_wall(k, &seen, before[k], now[k], None);
             }
             self.step_ring(k, now[k]);
-            let (p, hit) = self.bound_position(before[k], now[k]);
+            let loose = self.state.phase != Phase::Fight && self.state.winner == Some(1 - k);
+            let (p, hit) = self.bound_position(before[k], now[k], loose);
             self.state.wall_contacts[k] += u32::from(hit);
             now[k] = p;
             let old = self.root(k);
@@ -166,6 +180,22 @@ impl Match {
             let floor = self.ground_height(now[k], k);
             self.set_floor(k, floor, self.state.floors.is_some() || self.state.ring.is_some());
         }
+    }
+    /// Whoever knocked the other out of an open ring stays on it, and comes back from a step past its edge.
+    fn on_ring(&self, p: Vec3) -> Vec3 {
+        const STEP: f32 = 0.06;
+        const IN: f32 = 0.3;
+        let mut to = p;
+        if let Some(r) = self.state.ring_half_width {
+            to = to.clamp(Vec3::new(IN - r, f32::NEG_INFINITY, IN - r), Vec3::new(r - IN, f32::INFINITY, r - IN));
+        }
+        if self.state.vf4_walls
+            && !self.state.enclosed
+            && let Some([x0, x1, z0, z1]) = self.vf().and_then(|v| v.setup.stage.ring)
+        {
+            to = to.clamp(Vec3::new(x0 + IN, f32::NEG_INFINITY, z0 + IN), Vec3::new(x1 - IN, f32::INFINITY, z1 - IN));
+        }
+        p + (to - p).clamp_length_max(STEP)
     }
     pub(super) fn outside_square(&self, at: Vec3) -> bool {
         self.state.ring_half_width.is_some_and(|r| at.x.abs().max(at.z.abs()) > r)
@@ -278,13 +308,16 @@ impl Match {
     /// A foreign body off the ring floor falls to the floor outside (out_floor_y): the ring-out's loser, and after the
     /// fight's end either foreign seat whose root left the ring (VF4 judges ring-outs in the fight only, 0x11c3b0).
     pub(super) fn step_ringout_drop(&mut self) {
-        if let (Some(k), true) = (self.state.ring_out, self.state.sc2_ground.is_some()) {
+        if let (Some(k), true) = (self.state.ring_out, self.state.sc2_ground.is_some() || self.state.ring_half_width.is_some()) {
             // (Soulcalibur II's own: 0.018 a frame outward, and down as far as 10 m)
             let out = (self.state.views[k].position - self.state.views[1 - k].position).with_y(0.).normalize_or(self.state.screen_right);
             self.shift(k, out * 0.018);
             self.state.out_speed[k] += fall::GRAVITY;
-            self.state.out_drop[k] = (self.state.out_drop[k] - self.state.out_speed[k]).max(-10.);
-            let floor = self.state.spawn[k].y + self.state.out_drop[k];
+            let base = self.state.spawn[k].y;
+            let at = self.state.views[k].position.with_y(base + self.state.out_drop[k]);
+            let ground = self.state.pen.as_ref().and_then(|p| p.below(at)).unwrap_or(f32::MIN);
+            self.state.out_drop[k] = (self.state.out_drop[k] - self.state.out_speed[k]).max(-10.).max(ground - base);
+            let floor = base + self.state.out_drop[k];
             self.set_floor(k, floor, true);
             return;
         }
@@ -316,7 +349,7 @@ impl Match {
                 self.shift(k, out * 0.03);
                 continue;
             }
-            if self.state.phase == Phase::Fight || !off {
+            if self.state.phase == Phase::Fight || !off || self.state.winner == Some(k) {
                 continue;
             }
             self.state.out_speed[k] += gravity;

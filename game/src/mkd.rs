@@ -2,6 +2,7 @@
 use crate::{
     beast_arena::Sheet,
     mkd_catalog::{FIGHTERS, STAGES},
+    mkd_sway::Sway,
     norm,
 };
 use anyhow::{anyhow, ensure, Context, Result};
@@ -247,6 +248,8 @@ pub fn player(r: &Renderer, dir: &Path, choice: &str) -> Result<(Guest, Body, &'
         effects: Effects::load(r, &shelf.files, &[(0, id), (1, id)], &read)?,
         things: Things::default(),
         low: 0.,
+        sway: Sway::new(&kit.model, &guest.rig(), guest.inverse_bind()),
+        due: None,
         kit,
     };
     Ok((guest, body, label))
@@ -267,6 +270,9 @@ pub struct Body {
     things: Things,
     low: f32,
     kit: Kit,
+    sway: Sway,
+    /// The ticks since the last picture; none in a menu, where a picture is one.
+    due: Option<u32>,
 }
 
 /// `at`, then further bones, and `at` again for what a model has besides.
@@ -281,6 +287,7 @@ fn hang(r: &Renderer, skins: &Skins, at: Mat4, rest: &[Mat4]) {
 impl Body {
     /// One tick of the effects. `pose` is the fighter's as it is drawn, `foe` finds the joints of whom they face.
     pub fn step(&mut self, g: &Guest, mut pose: Vec<Mat4>, foe: &dyn Fn(u32) -> Mat4, camera: (Vec3, Vec3), reset: bool) {
+        self.due = Some(self.due.map_or(1, |n| (n + 1).min(4)));
         if reset {
             self.effects.fx.step(None, &[], &|_, _| Mat4::IDENTITY, camera.0, Vec3::NEG_Z);
         }
@@ -294,6 +301,7 @@ impl Body {
     /// Puts everything where this picture has it, in an arena lit from `toward`.
     pub fn prepare(&mut self, r: &Renderer, g: &Guest, mut pose: Vec<Mat4>, foe: Vec3, camera: (Vec3, Vec3), toward: Vec3) {
         self.things = g.things(&mut pose, &self.kit, foe, camera);
+        self.sway.hang(&mut pose, self.due.as_mut().map_or(1, std::mem::take));
         let skin = |pose: &[Mat4]| pose.iter().zip(g.inverse_bind()).map(|(m, ib)| *m * *ib).collect::<Vec<_>>();
         let mut bones = skin(&pose);
         for ((grip, _), held) in self.kit.weapons.iter().zip(&self.things.weapons) {
@@ -539,6 +547,29 @@ mod tests {
             arena(&renderer, &dir, id).with_context(|| id)?;
             ensure!(root.join(format!("packs/mkd/music/{song}.wav")).exists(), "no music for {id}");
         }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "needs the MKD USA pack in OPENKUMITE_ASSETS"]
+    fn hair_and_skirts_hang_whichever_way_they_lie() -> Result<()> {
+        let (root, renderer) = (root()?, Renderer { size: [320., 180.] });
+        let mut hung = 0;
+        for (id, ..) in FIGHTERS {
+            let (g, mut body, _) = player(&renderer, &root.join("packs/mkd/assets"), id)?;
+            let bind: Vec<_> = g.inverse_bind().iter().map(glam::Mat4::inverse).collect();
+            for lean in [0., 1.3, -1.3] {
+                let mut pose: Vec<_> = bind.iter().map(|m| glam::Mat4::from_translation(Vec3::X * 9. * (1. + lean)) * glam::Mat4::from_rotation_x(lean) * *m).collect();
+                body.sway.hang(&mut pose, 1);
+                // (lying, some of it rests on the body)
+                for (first, tip, long) in body.sway.ends(&pose) {
+                    ensure!(tip.is_finite() && first.distance(tip) < long * 1.01, "{id} torn at {lean}");
+                    ensure!(first.y - tip.y > if lean == 0. { long * 0.25 } else { 0. }, "{id} stands up at {lean}: {first} {tip} of {long}");
+                    hung += 1;
+                }
+            }
+        }
+        ensure!(hung > 200, "{hung}");
         Ok(())
     }
 

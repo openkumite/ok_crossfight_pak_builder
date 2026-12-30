@@ -35,7 +35,12 @@ fn load_pack(root: &Path, choice: &str, cage: bool) -> Result<Pack> {
     let (who, costume) = choice.split_once(':').unwrap_or((choice, "1"));
     let n = costume.parse::<u8>().context("br3:NAME[:COSTUME] expects a costume number from 1 to 3")?;
     ensure!((1..=3).contains(&n), "BR3 costume must be 1, 2 or 3");
-    let (verdict, data) = bloody_roar_pak::rules::assets::br3::quick_check(kumite_fs::read(&root.join("manifest.json")).ok().as_deref(), &|name| kumite_fs::size(&root.join(name)));
+    let mut manifest: serde_json::Value = serde_json::from_slice(&kumite_fs::read(&root.join("manifest.json"))?)?;
+    // (the pak has no movies)
+    if let Some(files) = manifest["files"].as_object_mut() {
+        files.retain(|name, _| !name.starts_with("movies/"));
+    }
+    let (verdict, data) = bloody_roar_pak::rules::assets::br3::quick_check(Some(manifest.to_string().as_bytes()), &|name| kumite_fs::size(&root.join(name)));
     let data = data.with_context(|| verdict.note())?;
     let wanted = norm(who);
     let f = data.fighters.iter().find(|f| norm(&f.code) == wanted || f.name.as_deref().is_some_and(|name| norm(name) == wanted)).with_context(|| format!("no BR3 fighter {who}"))?;

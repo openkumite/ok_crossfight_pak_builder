@@ -94,6 +94,7 @@ pub(super) struct ReplayFrame {
     air_and_down: [(bool, bool); 2],
     fences: Option<[bool; 24]>,
     floors: Option<doa2::action::floors::Floors>,
+    pen: Option<Arc<dyn crate::native::Pen>>,
     ring: Option<ring::Ring>,
     unseen: u8,
     pose_override: [Option<Vec<glam::Mat4>>; 2],
@@ -122,6 +123,7 @@ impl Match {
             air_and_down: self.state.views.each_ref().map(|v| (v.air, v.down)),
             fences: self.fences(),
             floors: self.state.floors.clone(),
+            pen: self.state.pen.clone(),
             ring: self.state.ring.clone(),
             unseen: self.state.unseen,
             pose_override: self.state.pose_override.clone(),
@@ -146,6 +148,7 @@ impl Match {
         self.state.fight_camera = a.fight_camera;
         self.state.screen_right = a.axis;
         self.state.floors.clone_from(&a.floors);
+        self.state.pen.clone_from(&a.pen);
         self.state.ring.clone_from(&a.ring);
         self.state.unseen = a.unseen;
     }
@@ -154,6 +157,7 @@ impl Match {
         self.restore_fences(fences);
         self.state.unseen = 0;
         if let Some(last) = self.state.replay.back() {
+            self.state.pen.clone_from(&last.pen);
             self.state.ring.clone_from(&last.ring);
         }
         if let Some(floors) = self.state.after_floors.take() {

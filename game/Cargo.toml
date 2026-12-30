@@ -51,6 +51,7 @@ vf4_pak = { git = "https://github.com/openkumite/ok_vf4_pak_builder", branch = "
 zd_pak = { git = "https://github.com/openkumite/ok_zero_divide_pak_builder", branch = "main", default-features = false }
 
 [dev-dependencies]
+bytemuck = "1"
 ok_pak_assets = { git = "https://github.com/openkumite/ok_pak_common", branch = "main", features = ["test-data"] }
 pollster = "1"
 

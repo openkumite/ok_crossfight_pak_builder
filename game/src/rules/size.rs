@@ -6,12 +6,12 @@ use glam::Mat4;
 use ok_pak_common::rig::{Joint, Rig};
 use tekken_sim::crossover::Sweep;
 
-/// Head joint to crown and ankle to sole, metres: the same within 2 cm in all games whose bind meshes can be measured.
+/// Head joint to crown and ankle to sole, metres, of most: who is in the table has his own, a girl 30 cm, a man 40.
 const ENDS: f32 = 0.37;
 
-/// The published height in metres: its own game's, else another game's of the series.
-pub fn official(title: Title, name: &str) -> Option<f32> {
-    static ROWS: std::sync::OnceLock<Vec<(&str, String, f32)>> = std::sync::OnceLock::new();
+/// The published height in metres, its own game's, else another game's of the series; and [`ENDS`] of this one.
+fn profile(title: Title, name: &str) -> Option<(Option<f32>, f32)> {
+    static ROWS: std::sync::OnceLock<Vec<(&str, String, (Option<f32>, f32))>> = std::sync::OnceLock::new();
     let rows = ROWS.get_or_init(|| {
         // (the table with the sources is the one place the figures are kept)
         include_str!("../../../docs/fighter-heights.md")
@@ -20,38 +20,55 @@ pub fn official(title: Title, name: &str) -> Option<f32> {
             .filter_map(|l| {
                 let mut cells = l.trim_matches('|').split('|').map(str::trim);
                 let (game, name) = (cells.next()?.trim_matches('`'), cells.next()?);
-                let cm = [cells.next()?, cells.next()?].iter().find_map(|c| c.parse::<f32>().ok())?;
-                Some((game, crate::norm(name), cm / 100.))
+                let cm = [cells.next()?, cells.next()?].iter().find_map(|c| c.parse::<f32>().ok());
+                let ends = cells.nth(1)?.parse().map_or(ENDS, |cm: f32| cm / 100.);
+                Some((game, crate::norm(name), (cm.map(|cm| cm / 100.), ends)))
             })
             .collect()
     });
     let name = crate::norm(name);
     rows.iter().find(|r| r.0 == title.kind() && r.1 == name).map(|r| r.2)
 }
+pub fn official(title: Title, name: &str) -> Option<f32> {
+    profile(title, name)?.0
+}
 
-/// Sole to crown as the bones stand upright, whatever the stance.
-pub fn standing(rig: &Rig) -> Option<f32> {
+/// Ankle to head as the bones stand upright, whatever the stance.
+fn upright(rig: &Rig) -> Option<f32> {
     use Joint::*;
     let at = |j| Some(rig.bind.get(rig.slot(j)?)?.w_axis.truncate());
     let hips = at(ThighL)?.midpoint(at(ThighR)?);
-    let tall = at(ThighL)?.distance(at(KneeL)?) + at(KneeL)?.distance(at(FootL)?) + hips.distance(at(Head)?) + ENDS;
+    let tall = at(ThighL)?.distance(at(KneeL)?) + at(KneeL)?.distance(at(FootL)?) + hips.distance(at(Head)?);
     tall.is_finite().then_some(tall)
+}
+/// Sole to crown.
+pub fn standing(rig: &Rig) -> Option<f32> {
+    upright(rig).map(|tall| tall + ENDS)
 }
 
 /// How much larger than its own game draws it a fighter is shown. One without a published height grows as the others of
 /// its game do.
 pub fn of(title: Title, name: &str, rig: Option<Rig>) -> f32 {
     let typical = match title {
-        Title::Sc2 => 0.94,
-        Title::Br1 => 0.95,
-        Title::LastBronx => 0.87,
-        Title::Ehrgeiz => 0.97,
-        Title::Budokai3 => 0.9,
-        _ => 1.,
+        Title::Toshinden2 => 1.29,
+        Title::Br1 => 1.08,
+        Title::Doa2 | Title::Doa3 => 1.,
+        Title::Sc2 | Title::RivalSchools => 0.94,
+        Title::LastBronx => 0.83,
+        Title::Budokai3 => 0.87,
+        // (none of its robots has a height: about two metres)
+        Title::ZeroDivide => 0.9,
+        // (one skeleton makes the women as tall as the men: about 175 and 185 cm)
+        Title::Mkd if ["JADE", "KIRA", "SINDEL"].contains(&name.to_uppercase().as_str()) => 0.87,
+        Title::Mkd => 0.92,
+        // (most games' models stand as much taller, in their shoes)
+        _ => 0.97,
     };
-    // (Dead or Alive 2 draws half its people taller than its manual has them, in low stances: they would look small)
-    let least = if title == Title::Doa2 { 1. } else { 0.6 };
-    official(title, name).zip(rig.as_ref().and_then(standing)).map_or(typical, |(cm, own)| (cm / own).clamp(least, 1.5))
+    let sized = || {
+        let (cm, ends) = profile(title, name)?;
+        Some((cm? / (upright(rig.as_ref()?)? + ends)).clamp(0.6, 1.5))
+    };
+    sized().unwrap_or(typical)
 }
 
 pub(super) fn about(root: Vec3, k: f32) -> Mat4 {
@@ -82,13 +99,15 @@ mod tests {
         assert_eq!(official(Title::Ttt, "NINA"), Some(1.61));
         assert_eq!(official(Title::T4, "Kazuya Mishima"), Some(1.81));
         assert_eq!(official(Title::Ttt, "Ogre"), None);
+        assert_eq!(official(Title::Mkd, "SUB-ZERO"), Some(1.88));
         let bones = [(Head, 1.4), (ThighL, 0.9), (KneeL, 0.45), (FootL, 0.1), (ThighR, 0.9)];
         let rig = Rig::new(bones.map(|(_, y)| Mat4::from_translation(Vec3::Y * y)).to_vec(), vec![None; 5], bones.map(|(j, _)| Some(j)).to_vec(), 1., None);
         let own = standing(&rig).unwrap();
         assert!((own - 1.67).abs() < 1e-5);
-        assert!((of(Title::Ttt, "Nina", Some(rig.clone())) * own - 1.61).abs() < 1e-5);
-        // (never smaller than Dead or Alive 2 draws her)
-        assert_eq!(of(Title::Doa2, "KASUMI", Some(rig)), 1.);
+        let ends = profile(Title::Ttt, "Nina").unwrap().1;
+        assert!((of(Title::Ttt, "Nina", Some(rig.clone())) * (own - ENDS + ends) - 1.61).abs() < 1e-5);
+        // (one without a height grows as the others of its game)
+        assert_eq!(of(Title::Mkd, "Nobody", Some(rig)), of(Title::Mkd, "HAVIK", None));
     }
 
     #[test]

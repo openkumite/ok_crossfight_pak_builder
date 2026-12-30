@@ -15,11 +15,11 @@ fn read_profiles() -> Result<BTreeMap<(&'static str, &'static str), Profile>> {
     let mut rows = BTreeMap::new();
     for line in doc.lines().filter(|line| line.starts_with("| `")) {
         let cells: Vec<_> = line.trim_matches('|').split('|').map(str::trim).collect();
-        let [game, name, title, other, pose, source] = cells[..] else { bail!("invalid height row: {line}") };
+        let [game, name, title, other, pose, ends, source] = cells[..] else { bail!("invalid height row: {line}") };
         let key = (game.trim_matches('`'), name);
         assert!(crate::rules::registry::titles().any(|g| g.kind() == key.0) && !name.is_empty(), "{line}");
         let cm = |s: &str| s.parse::<f32>().ok().filter(|x| x.is_finite() && *x > 0.).with_context(|| format!("invalid cm in {line}"));
-        for value in [title, other] {
+        for value in [title, other, ends] {
             if value != "—" {
                 cm(value)?;
             }
@@ -198,5 +198,79 @@ fn crossover_roster_bones() -> Result<()> {
             );
         }
     }
+    Ok(())
+}
+
+/// Whoever stands before another looks them in the eye, whatever their games.
+#[test]
+#[ignore = "needs all converted packs in OPENKUMITE_ASSETS"]
+fn everybody_looks_at_whom_they_fight() -> Result<()> {
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let games = crate::selector::menu(&root).games;
+    let some: Vec<_> = games.iter().flat_map(|g| g.fighters.iter().step_by((g.fighters.len() / 3).max(1)).map(|f| (g.game, &f.choices[0]))).collect();
+    let look = |(game, choice): &(Title, &String)| -> Result<Option<f32>> {
+        let renderer = Renderer { size: [320., 180.] };
+        let loader = Loader { root: &root, renderer: &renderer, vf_stage: None, floor: None, floor_y: 0., br3: false, cage: false, audio: false };
+        let load = |id: &str| -> Result<_> { Ok(loader.player(&Choice::parse(id)?, false)?.0) };
+        let mut m = Match::new([load(choice)?, load(if *game == Title::T4 { "t3:3:1" } else { "t4:Paul:1" })?], None, false);
+        let mut feet = crate::rules::FootPlacement::default();
+        for _ in 0..150 {
+            m.step(Default::default());
+            feet.update(&m, None);
+        }
+        Ok(feet.eyes(&m, 0))
+    };
+    let wrong: Vec<_> = std::thread::scope(|s| {
+        let (some, look) = (&some, &look);
+        let hands: Vec<_> = (0..4)
+            .map(|n| {
+                s.spawn(move || some.iter().skip(n).step_by(4).map(|one| (one.1, look(one))).filter(|(_, miss)| !matches!(miss, Ok(Some(m)) if *m < 15.)).map(|w| format!("{w:?}")).collect::<Vec<_>>())
+            })
+            .collect();
+        hands.into_iter().flat_map(|h| h.join().unwrap()).collect()
+    });
+    ensure!(wrong.is_empty(), "{wrong:#?}");
+    Ok(())
+}
+
+/// Anybody can be thrown by, and stagger as, a fighter of another game: put into the stance of another, they stand and
+/// look the way that one does.
+#[test]
+#[ignore = "needs all converted packs in OPENKUMITE_ASSETS"]
+fn everybody_takes_anothers_stance_the_right_way_round() -> Result<()> {
+    use ok_pak_common::rig::{Joint::*, Rig};
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let renderer = Renderer { size: [320., 180.] };
+    let loader = Loader { root: &root, renderer: &renderer, vf_stage: None, floor: None, floor_y: 0., br3: false, cage: false, audio: false };
+    let load = |id: &str| -> Result<_> { Ok(loader.player(&Choice::parse(id)?, false)?.0) };
+    // from one side to the other of the shoulders and of the hips, and where the head's front and crown are
+    let ways = |rig: &Rig, pose: &[glam::Mat4]| -> Option<[Vec3; 4]> {
+        let at = |j| Some(pose[rig.slot(j)?].w_axis.truncate());
+        let rest = |j| Some(rig.bind[rig.slot(j)?].w_axis.truncate());
+        let up = (rest(Head)? - rest(Hips)?).normalize();
+        let front = (rest(ThighR)? - rest(ThighL)?).cross(up);
+        let head = rig.slot(Head)?;
+        let now = |v: Vec3| pose[head].transform_vector3(rig.bind[head].inverse().transform_vector3(v)).normalize_or_zero();
+        Some([(at(ArmR)? - at(ArmL)?).normalize(), (at(ThighR)? - at(ThighL)?).normalize(), now(front), now(up)])
+    };
+    let mut wrong = vec![];
+    for g in &crate::selector::menu(&root).games {
+        for f in g.fighters.iter().step_by((g.fighters.len() / 3).max(1)) {
+            let m = Match::new([load(&f.choices[0])?, load(if g.game == Title::T4 { "t3:3:1" } else { "t4:Paul:1" })?], None, false);
+            let [one, by] = &m.fighters;
+            let (theirs, pose) = (by.rig(0).context("no rig")?, by.pose(0));
+            let Some(own) = one.rig(0) else { continue };
+            let (Some(a), Some(b)) = (ways(&own, &own.map_limbs(&theirs, &pose)), ways(&theirs, &pose)) else { continue };
+            let off = [0, 1, 2, 3].map(|k| a[k].angle_between(b[k]).to_degrees().round());
+            // and where they really look in a stance of their own, which the rest pose has to agree with
+            let stands = ways(&own, &one.pose(0)).context("no stance")?;
+            let ahead = [stands[2].dot(m.views[0].forward), stands[3].y];
+            println!("WAY {:26} {off:?} {ahead:.2?}", f.choices[0]);
+            if off.iter().any(|o| *o > 35.) || ahead.iter().any(|a| *a < 0.4) {
+                wrong.push(f.choices[0].clone());
+            }
+        }
+    }
+    ensure!(wrong.is_empty(), "{wrong:?}");
     Ok(())
 }

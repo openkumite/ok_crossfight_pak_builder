@@ -47,7 +47,7 @@ openkumite crossfight.pak --player t3:3:1 --opponent t4:Paul:1 --stage t3:90 --a
 ```
 
 - **Tekken** (PlayStation, USA): its 11 arenas, `t3:90` to `t3:100`, each with its own song of the first of the disc’s two soundtracks. An `.iso` keeps no songs; use the `.cue`. Its fighters do not come along.
-- **Tekken 2** (PlayStation, USA v1.1): its 23 arenas with their songs, and its fighters in Tekken 3’s roster.
+- **Tekken 2** (PlayStation, USA v1.1): its 23 arenas with their songs as in the arcade (the disc also has the PlayStation’s arrangements), and its fighters in Tekken 3’s roster.
 - **Counter-Strike**: its levels. They have no music, so a song of Tekken 3 plays.
 
 The arenas of both Tekken games are open, without walls.
@@ -325,7 +325,7 @@ All 18 fighters are there with their 68 costumes. The final number is the costum
 | 3 | Guard; with a direction, a hold that catches a blow |
 | 4 | Throw, also with directions |
 
-The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_doa3_pak_builder): the disc’s strings, throws that go on, holds, stomps and critical stuns. A hold catches the blows of any game by their height. The arenas keep their slopes, walls and polished floors, but nobody falls to the next one below: those are arenas of their own here. The disc has a song for each fighter. Which arena plays which is this project’s own choice.
+The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_doa3_pak_builder): the disc’s strings, throws that go on, holds, stomps and critical stuns. A hold catches the blows of any game by their height. The arenas keep their slopes, walls and polished floors, and one who is knocked over an edge falls to the arena below, as on the disc: from Lorelei to its courtyard and hall, from DOATEC HK, the Lost World and Azuchi to their lower floors. Whoever fights falls, whatever game they are from; the other jumps after. The next round starts above again. The disc has a song for each fighter. Which arena plays which is this project’s own choice.
 
 The test command above takes `NATIVE=doa3`.
 
@@ -405,34 +405,54 @@ record number. For example, this runs Chuji against Paul on arena 632.
 openkumite crossfight.pak --player tobal2:0:1 --opponent t4:Paul:1 --stage tobal2:632
 ```
 
+A blow sounds as in the game of the fighter who strikes; Dead or Alive 2 leaves its choice of
+sample to the one who is hit, so there it is chosen by the height and strength of the blow.
+Tobal blows sound by their strength alone.
+
 The Tobal controller uses its native move windows and converts poses to
 metres. The four Cross-fight buttons map to guard, middle, low and high.
-Foreign throws can drive its skeleton. Tobal-initiated grapples, original
-sound events and exact PS1 lighting are still missing. Local party matches
+Foreign throws can drive its skeleton. Tobal-initiated grapples, footsteps
+and exact PS1 lighting are still missing. Local party matches
 and two-player rollback use the shared Cross-fight rules. For online
 four-player Tobal games, use [Multiplayer](https://github.com/openkumite/ok_tobal2_pak_builder/blob/main/docs/tobal2.md#multiplayer).
 
 ## Local play
 
 Choose **Cross-fight** on the Game data screen or launch the picker directly on desktop
-with `openkumite --cross-fight-menu`. Select **2P**, **3P** or **4P**, or press
+with `openkumite --cross-fight-menu`. The game opens on its main menu:
+
+- **Arcade**: one fighter against eight, one after another, each from another game and at home
+  in an arena of that game. After a loss you can continue with the same fight.
+- **Tournament**: choose 8 or 16 fighters, each from another game, or let the CPU fill the free places. They meet
+  1 vs 1, 2 vs 2 (partners stay together) or free for all (the winner of each four goes on; the last two of eight
+  meet alone) until one champion is left. Each fighter is played or left to the CPU. A match nobody plays can be
+  watched or skipped, and a drawn one is fought again
+- **Versus** and **4 Players**: local matches. Free seats of a four-player match start as CPU.
+- **Practice**: a match against a dummy.
+- **Online**: two devices in a room, over a signaling server.
+- **Options**: rounds to win, round time, music, sound and menu effects. They are kept.
+
+In **Versus**, select **2P**, **3P** or **4P**, or press
 **Start** on an extra controller during fighter selection. The first two seats start as humans.
-Each player can browse a different game, roster page and outfit at the same time.
+All fighters stand on one screen, by game, and each player has a cursor of their own. The last
+cell of a large cast (**+N**) opens a window with its extra fighters. The panels show the fighter
+under each cursor in the chosen outfit. The line under the grid counts the fighters, games and outfits.
+
+The arenas stand on one screen in the same way, and the chosen one is shown behind them. The
+first tap or click on an arena shows it, the second one starts the match.
 
 | Action | Controller | P1 keys | P2 keys | P3 keys | P4 numeric keypad |
 | --- | --- | --- | --- | --- | --- |
 | Move | D-pad or left stick | WASD | Arrows | IJKL | 8, 4, 5, 6 |
 | Change game | LB / RB | Q / E | [ / ] | U / O | 7 / 9 |
-| Game list | L3 | T | Apostrophe | P | 2 |
-| Change page | LT / RT | Z / C | Page Up / Down | B / V | − / + |
-| Outfit | X | X | Slash | H | 1 |
+| Outfit | X, LT / RT | X, Z / C | Slash, Page Up / Down | H, B / V | 1, − / + |
 | Random | Y | R | Period | Y | 3 |
 | Ready or confirm | A | F | Enter | N | 0 |
 | Unlock or back | B | G | Backspace | M | Decimal |
 
 Use the D-pad or left stick to browse. On a touchscreen, swipe left or right
 inside your panel to move to the next or previous fighter. Swipe up or down
-to move by row. Each finger stays with the panel where it started. Swiping
+to move by row, or tap a fighter. Each finger stays with the panel where it started. Swiping
 also browses arenas. Tap **Ready** or **Fight** to confirm.
 
 Tap a control label or use the number keys 1–4 to switch a seat between human and CPU.
@@ -440,10 +460,9 @@ With one controller, click the right stick to assign a free seat to the CPU. Loc
 and choose for the CPU. **Start** opens the menu for an active player. **F1** opens it on a
 keyboard. The two-player **Text menu** retains the list picker and its swap shortcut.
 
-Use **Menu** to switch **Music**, **SFX** and **VFX** on or off independently for this
-selection session. Music comes from an installed arena pack. Each player has a distinct
-confirmation note and a highlight in their panel. The menu music stops as soon as you confirm the arena.
-The switches leave the fight audio and effects unchanged.
+Use **Menu** or **Options** to switch **Music**, **SFX** and **VFX** on or off independently. Music comes from an installed arena pack; the main menu and the selection have a song each. The cursor, the choice, the
+way back and the start sound as in Tekken 3’s menus, or Tekken 4’s without it; without either they are silent. Each player has a highlight in their panel. The menu music stops as soon as you confirm the arena.
+Music and SFX hold for the fights too; VFX is the menus' alone.
 
 In a duel, the first ready player reserves their game. In larger groups, multiple players may
 pick the same fighter in different outfits. Each costume is available once per fighter,
@@ -451,10 +470,13 @@ including CPU picks. Simultaneous requests for the same outfit leave both player
 choose again. After everyone is ready, browse the arenas with the D-pad or tap a tile.
 The camera orbits the highlighted arena. Turn **VFX** off for a stationary view.
 Press **A**, tap **Fight** or tap the highlighted tile again to start immediately.
+While the match loads, the fighters stand on their halves of the page over the arena’s name and a bar.
 The final result returns everyone to fighter select with the same lineup unlocked.
-**Escape** during a fight also returns to the picker.
+**Escape**, **Space**, **Start** or **Back** during a fight opens the pause menu: resume, restart,
+music, sound, character select and the main menu. Practice adds the opponent’s behavior and the
+hitboxes. The same buttons close it. An online match goes on while the menu is open.
 Use **Start** or **Enter** to skip one entrance, KO replay or result scene.
-During combat **Start** pauses local play and **Enter** leaves the fight running.
+During combat **Enter** leaves the fight running.
 
 Tekken Tag costumes use their original per-joint sway settings, including
 Devil’s five tail joints. The chain follows the displayed pose and uses the
@@ -635,7 +657,7 @@ At maximum energy, add Guard to the change input for Hyper Beast. The gauge disa
 at the burst. Energy drops by 21 units per BR3 tick after the change. When it expires or the round ends, the
 fighter returns to human form and the gauge stays unavailable until a rematch.
 
-Space pauses. Enter skips the current entrance, replay or result scene. Escape exits. Omit `--ai 1` to play locally against a second person or use
+Space or Escape opens the pause menu. Enter skips the current entrance, replay or result scene. Omit `--ai 1` to play locally against a second person or use
 `--ai 2` to control Yoshimitsu. For an exhibition, use `--ai 1,2`.
 
 Choose any of the 14 BR3 fighters by name or three-letter pack code. For example,
@@ -704,7 +726,13 @@ volumes collapsed or away from the body, blows drawn away from their volumes (`s
 (`far_hits_cm`), blows that went through a body without a hit (`ghosts`) and high blows over a standing fighter
 (`over_cm`).
 
-Some games leave a part uncovered themselves: Dead or Alive 2 takes a fighter's arms in and out by what he is doing.
+The games' own body volumes do not fit each other: some leave the shins out, others are twice as wide as the fighter.
+So all are struck where they are drawn: spheres along the limbs, the hands, the feet and the head, as wide as the model.
+[`fighter-bodies.txt`](fighter-bodies.txt) has the measures, in centimetres of the own game. The columns are the game, the
+fighter, the form (1: the beast), half the width of the 13 limbs, and the place and size of the five ends, as
+`game/src/rules/flesh.rs` lists them. The test `everybodys_body_is_in_the_table` compares them with the models, and writes
+them anew with `WRITE_BODIES=docs/fighter-bodies.txt`. When a fighter cannot be struck is still up to the own game.
+Wings, tails, hair, skirts and weapons cannot be struck.
 A fighter much taller than the other bows from the hips as he strikes, volumes and picture alike, so that his jab meets
 a small opponent.
 
@@ -819,7 +847,7 @@ whiffs, so a requested special that failed to come out is not counted.
 | Guard, punch, kick | U I O | J K L |
 | Beast change or Beast attack | P or I + O | H or K + L |
 
-Space pauses. Enter skips one entrance, replay or result scene. It has no effect during combat. Escape exits. Losing window focus pauses and releases held keys.
+Space or Escape opens the pause menu. Enter skips one entrance, replay or result scene. It has no effect during combat. Losing window focus pauses and releases held keys.
 Both `--p1` and `--p2` use the selected fighter’s command notation. A match leaves the selected main game
 and progression records unchanged. Use `t3:NAME[:COSTUME]`, `ttt:NAME[:COSTUME]`, `t4:NAME[:BUTTON]`
 or `vf4:CODE`. For example, swap `--player br3:jenny --opponent vf4:JDK` to reverse their positions.
@@ -999,7 +1027,13 @@ standing fighters give space to a grounded fighter getting up. The camera
 tracks the fighters together and removes foreground scenery from their sightlines
 on enclosed stages. T4 arenas and the three DOA2 arenas have no ring-outs.
 
-Reaction selection across the two games is experimental: an external hit maps to
+Whoever is struck by a fighter of another game reacts as in that game. A Bloody Roar fighter who takes a
+Tekken punch staggers, flies, falls and gets up with Tekken's motions, and a Tekken fighter struck by a
+Bloody Roar one with Bloody Roar's. This holds for all 24 games. In Tekken 3, Tag, 4 and 5, Bloody Roar 1 to 3,
+Tobal 2, Soulcalibur II, DOA2 and VF4 it is the very reaction the original gives to that move; the other games
+choose one of theirs by the blow's height, strength and whether it knocks down.
+
+Without it (a blow on one who is held, or a game whose motions do not fit), an external hit maps to
 a native reaction family. Tekken reactions use their native pushback curves, turned off straight away
 by the attacking Tekken move's own direction (TTT's reaction-entry angle, T4's reaction record +0x1C.. by
 class), not by the stand-in move's; VF4
@@ -1076,12 +1110,11 @@ Side by side, the games draw their people by different measures: one gives
 all but two of its fighters the same bones. So `rules/size.rs` shows each
 fighter as tall as the published height in the height table: its own game's,
 else another game's of the series. The factor is that height divided by the
-standing height of the skeleton: hips to head, thighs, shins and 37 cm for
-crown and soles. It never comes from a fighting pose, which would enlarge
-bent-knee fighters. A fighter without a published height keeps the size of
-its game, corrected as the others of that game are. Dead or Alive 2 fighters
-are never shown smaller than that game draws them: it draws half of them
-taller than its manual says, and stands them low.
+height the model stands: hips to head, thighs and shins of the skeleton, and
+what it leaves out at crown and soles, measured for each fighter (**Ends** in
+the table). It never comes from a fighting pose, which would enlarge bent-knee
+fighters. A fighter without a published height is corrected as the others of
+that game are.
 
 The match grows or shrinks what a fighter sends out, about the feet: skin,
 hit volumes, camera points and effects. The fighter's own game still runs in
@@ -1146,7 +1179,7 @@ and a graphics device using the following command.
 OPENKUMITE_ASSETS=ROOT cargo test --release -p crossfight_pak --lib crossover_roster_stature -- --ignored --nocapture
 ```
 
-DOA2 needs no calibration. Its unit is the metre. Against the profile heights of the
+DOA2's unit is the metre. Against the profile heights of the
 [Dreamcast manual](https://archive.org/download/Dead_or_Alive_2_2000_Tecmo_US/Dead_or_Alive_2_2000_Tecmo_US.pdf#page=11)
 (Kasumi and Ayane 5'2", Lei Fang 5'4", Jann Lee 5'8", Tina 5'9", Hayabusa 5'10", Zack
 5'11", Bass 6'5"), the converted models' standing opaque meshes (sole to crown; the hair is
@@ -1160,14 +1193,12 @@ Kasumi's DOA2 stance is deep (bent knees) and his T4 stance is upright; both are
 games' own motions. `t4_jin_and_doa2_kasumi_stand_at_their_profile_ratio` checks these
 heights.
 
-Scaling each DOA2 fighter to its profile height was tried (#585) and dropped; DOA2 keeps its own size.
+In Cross-fight every DOA2 fighter has the profile height all the same, as everybody else does.
 Rendered at the fight's first frame on ARE, after every transform, both fighters stand 4.82 m from the
 camera, so perspective does not favour either. Jin's top is 1.700 m and Kasumi's 1.388 m: DOA2's stance
 holds her at 0.84 of her standing height, T4's holds him at 0.94. Their heads differ in the models
 themselves: chin to crown, Jin's is 0.240 m and Kasumi's 0.200 m (both about 0.154 m wide). Jin's hair
-spikes add about 0.28 m of depth around his head. Shrinking Kasumi to 5'2" (0.954) did not make her
-miss more (85% of her live attacks still made contact, against 83%), but it cut her longest combo
-opened on an unguarded Jin from 6 hits to 2.
+spikes add about 0.28 m of depth around his head.
 
 Foreign grapple poses also solve T4 procedural shoulder, elbow and wrist helpers
 after retargeting and during the return to native motion. Without that solve,
