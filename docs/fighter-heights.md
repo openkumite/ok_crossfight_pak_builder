@@ -23,9 +23,9 @@ actual stature, inspect the standing body, footwear, hair, scale and bone
 offsets together. Cross-fight shows a fighter as tall as the first number of
 the row, so a corrected figure changes the size and reach in the game. See [Fighter size](crossover.md#fighter-size).
 
-The table covers 480 entries and 1120 costume choices across fifteen games.
+The table covers 518 entries and 1196 costume choices across sixteen games.
 Of these entries, 115 have a height from the same game, 63 have a reference
-from another game only and 302 have no verified number. A
+from another game only and 340 have no verified number. A
 combined slot counts once even if only one character has a published figure.
 
 ## Ehrgeiz
@@ -114,6 +114,56 @@ Great Tatsumi and 198 for Yujiro Hamma. So they are shown as they are.
 
 [ga1]: https://dic.nicovideo.jp/t/a/%E9%A4%93%E7%8B%BC%E4%BC%9D
 [ga2]: https://mobygames.com/game/41295/ga-rou-den-breakblow
+
+## KOF: Maximum Impact 2
+
+The game’s [article][mi1] and the character pages I could read give no
+heights. The converted models are life size: at rest, hair included, they
+measure 159 to 204 cm, for example 159 for Kula Diamond, 183 for Kyo
+Kusanagi and 204 for Duke. So they are shown as they are.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `kofmi2` | Kyo Kusanagi | — | — | 138.9 | [Characters][mi1] |
+| `kofmi2` | Maxima | — | — | 150.5 | [Characters][mi1] |
+| `kofmi2` | Terry Bogard | — | — | 132.3 | [Characters][mi1] |
+| `kofmi2` | K' | — | — | 145.0 | [Characters][mi1] |
+| `kofmi2` | Ryo Sakazaki | — | — | 124.6 | [Characters][mi1] |
+| `kofmi2` | Seth | — | — | 149.4 | [Characters][mi1] |
+| `kofmi2` | Clark Still | — | — | 146.9 | [Characters][mi1] |
+| `kofmi2` | Leona | — | — | 133.3 | [Characters][mi1] |
+| `kofmi2` | Mai Shiranui | — | — | 114.3 | [Characters][mi1] |
+| `kofmi2` | Duke | — | — | 143.8 | [Characters][mi1] |
+| `kofmi2` | Athena Asamiya | — | — | 123.0 | [Characters][mi1] |
+| `kofmi2` | Nagase | — | — | 97.2 | [Characters][mi1] |
+| `kofmi2` | Yuri Sakazaki | — | — | 125.5 | [Characters][mi1] |
+| `kofmi2` | Kim | — | — | 133.4 | [Characters][mi1] |
+| `kofmi2` | Iori Yagami | — | — | 137.2 | [Characters][mi1] |
+| `kofmi2` | Fio | — | — | 125.5 | [Characters][mi1] |
+| `kofmi2` | Rock Howard | — | — | 129.9 | [Characters][mi1] |
+| `kofmi2` | Hyena | — | — | 140.8 | [Characters][mi1] |
+| `kofmi2` | Alba Meira | — | — | 135.0 | [Characters][mi1] |
+| `kofmi2` | Jivatma | — | — | 151.0 | [Characters][mi1] |
+| `kofmi2` | Chae Lim | — | — | 124.0 | [Characters][mi1] |
+| `kofmi2` | B. Jenet | — | — | 126.1 | [Characters][mi1] |
+| `kofmi2` | Ralf Jones | — | — | 149.1 | [Characters][mi1] |
+| `kofmi2` | Wild Wolf | — | — | 130.5 | [Characters][mi1] |
+| `kofmi2` | Lilly Kane | — | — | 115.6 | [Characters][mi1] |
+| `kofmi2` | Billy Kane | — | — | 116.0 | [Characters][mi1] |
+| `kofmi2` | Mr. Karate | — | — | 118.8 | [Characters][mi1] |
+| `kofmi2` | Armor Ralf | — | — | 150.3 | [Characters][mi1] |
+| `kofmi2` | Soiree Meira | — | — | 138.1 | [Characters][mi1] |
+| `kofmi2` | Lien Neville | — | — | 131.4 | [Characters][mi1] |
+| `kofmi2` | Mignon Beart | — | — | 117.8 | [Characters][mi1] |
+| `kofmi2` | Kula Diamond | — | — | 128.0 | [Characters][mi1] |
+| `kofmi2` | Luise Meyrink | — | — | 133.5 | [Characters][mi1] |
+| `kofmi2` | Hanzo Hattori | — | — | 120.3 | [Characters][mi1] |
+| `kofmi2` | Richard Meyer | — | — | 109.8 | [Characters][mi1] |
+| `kofmi2` | Nightmare Geese | — | — | 147.9 | [Characters][mi1] |
+| `kofmi2` | Ninon Beart | — | — | 116.0 | [Characters][mi1] |
+| `kofmi2` | Kyo Kusanagi Classic | — | — | 139.1 | [Characters][mi1] |
+
+[mi1]: https://fightersgeneration.com/games/kof-maximumimpact2.html
 
 ## Last Bronx
 

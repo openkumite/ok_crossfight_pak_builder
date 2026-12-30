@@ -32,7 +32,7 @@ const GAME: Game = Game {
         any(CS, 100_000_000),
         any(ARCADE, 30_000_000),
         any(TTT, 660_000_000),
-        any(T4, 1_110_000_000),
+        any(T4, 1_300_000_000),
         any(ok_vf4_pak_builder::GAME.inputs[0], 1_440_000_000),
         any(ok_doa2_pak_builder::GAME.inputs[0], 680_000_000),
         any(ok_soulcalibur2_pak_builder::GAME.inputs[0], 950_000_000),
@@ -44,6 +44,7 @@ const GAME: Game = Game {
         any(ok_lastbronx_pak_builder::GAME.inputs[0], 380_000_000),
         any(ok_ehrgeiz_pak_builder::GAME.inputs[0], 640_000_000),
         any(ok_garouden_pak_builder::GAME.inputs[0], 1_270_000_000),
+        any(ok_kofmi2_pak_builder::GAME.inputs[0], 905_000_000),
         any(ok_tekken5_pak_builder::GAME.inputs[0], 2_500_000_000),
     ],
 };
@@ -73,7 +74,7 @@ impl PakBuilder for Crossfight {
         let disc = |id: &str| from.contains_key(id).then(|| job.disc(from, id)).transpose();
         let (tobal2, sc2, doa2, vf4) = (disc("tobal2")?, disc("sc2")?, disc("doa2")?, disc("vf4")?);
         let (mkd, lastbronx, ehrgeiz, garouden) = (disc("mkd")?, disc("lastbronx")?, disc("ehrgeiz")?, disc("garouden")?);
-        let t5 = disc("t5")?;
+        let (t5, kofmi2) = (disc("t5")?, disc("kofmi2")?);
         let tekken = Tekken::open(from, job)?;
         let bloody_roar = BloodyRoar::open(from, job)?;
 
@@ -122,6 +123,9 @@ impl PakBuilder for Crossfight {
         if let Some(disc) = &t5 {
             ok_tekken5_pak_builder::convert(disc.data()?, job, &job.folder("others/packs/t5")).context("Tekken 5")?;
         }
+        if let Some(disc) = &kofmi2 {
+            ok_kofmi2_pak_builder::convert(disc, job, &job.folder("others/packs/kofmi2"), &[]).context("KOF: Maximum Impact 2")?;
+        }
         if has("ttt") {
             tekken.tag(job, &job.folder("others/packs/ttt"), &NEVER)?;
         }
@@ -164,6 +168,7 @@ mod tests {
         assert!(refused(&["ehrgeiz"]).contains("at least two"));
         assert!(refused(&["garouden"]).contains("at least two"));
         assert!(refused(&["t5"]).contains("at least two"));
+        assert!(refused(&["kofmi2"]).contains("at least two"));
         assert!(refused(&["mkd", "t2"]).contains("at least two"));
         assert!(refused(&["vf4"]).contains("at least two"));
         assert!(refused(&["t3", "t2"]).contains("at least two"));

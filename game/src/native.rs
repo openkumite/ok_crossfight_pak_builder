@@ -1,6 +1,6 @@
 //! The games that hand over a whole fighter of theirs, who goes on by their own rules. Each has one file here, with what
 //! is asked of it below: a fighter, how they are drawn, an arena and the pictures of the picker.
-use crate::{beast_arena::Sheet, ehrgeiz, garouden, rules::Title, tekken5};
+use crate::{beast_arena::Sheet, ehrgeiz, garouden, kofmi2, rules::Title, tekken5, Camera};
 use anyhow::Result;
 use glam::{Mat4, Vec3};
 use kumite_sdk::{
@@ -41,6 +41,7 @@ pub fn of(title: Title) -> Option<&'static dyn Pack> {
         Title::Ehrgeiz => &ehrgeiz::Pack,
         Title::Garouden => &garouden::Pack,
         Title::T5 => &tekken5::Pack,
+        Title::KofMi2 => &kofmi2::Pack,
         _ => return None,
     })
 }
@@ -70,6 +71,8 @@ pub trait Stage {
     fn pen(&self) -> Arc<dyn Pen>;
     /// Moves what moves, and leaves out what stands before the fighters.
     fn show(&mut self, r: &Renderer, scene: &mut Scene, look: &Look);
+    /// Keeps the camera, which looks at `focus`, where it can see.
+    fn camera(&self, _cam: &mut Camera, _focus: Vec3) {}
     /// The light on whoever fights there, where it is not what they bring.
     fn light(&self) -> Option<StageLight> {
         None
@@ -255,6 +258,16 @@ native!(
     }
 );
 
+native!(
+    kofmi2_pak::fight::guest::Guest,
+    KofMi2,
+    kofmi2_pak::fight::guest::LIFE,
+    "{}",
+    fn four_limbs(&self) -> bool {
+        true
+    }
+);
+
 /// A guest as the game it is of knows it.
 pub fn own<T: 'static>(guest: &dyn Native) -> Option<&T> {
     (guest as &dyn Any).downcast_ref()
@@ -265,7 +278,10 @@ pub fn play(guest: &dyn Native) -> u64 {
     let calls = guest.calls();
     for (file, volume) in &calls {
         let path = format!("assets/packs/{}/{file}", guest.title().kind());
-        kumite_sdk::sound_file(SoundFile { path: &path, volume: *volume, speed: 1., voice: None, loop_at: None });
+        // (some that Maximum Impact 2's motions name are not on its disc)
+        if kumite_sdk::file_size(&path).is_some() {
+            kumite_sdk::sound_file(SoundFile { path: &path, volume: *volume, speed: 1., voice: None, loop_at: None });
+        }
     }
     calls.len() as u64
 }
@@ -400,6 +416,7 @@ mod tests {
             let throw = match title {
                 Title::Ehrgeiz => 7,
                 Title::T5 => 5,
+                Title::KofMi2 => 2,
                 _ => 3,
             };
             for (thrower, buttons) in [(0, throw), (1, 10)] {
@@ -412,6 +429,7 @@ mod tests {
                 for t in 0..500 {
                     let mut pads = [Pad::default(); 2];
                     pads[thrower].buttons = if t < 3 { buttons } else { 0 };
+                    pads[thrower].right = title == Title::KofMi2 && thrower == 0 && t < 3;
                     pads[1 - thrower].up = t > 300 && t % 20 < 3;
                     g.step_pads(pads);
                     frames += u32::from(g.grappling() == Some(thrower));

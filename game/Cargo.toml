@@ -17,6 +17,7 @@ doa2_pak = { git = "https://github.com/openkumite/ok_doa2_pak_builder", branch =
 ehrgeiz_pak = { git = "https://github.com/openkumite/ok_ehrgeiz_pak_builder", branch = "main", default-features = false }
 egui = { version = "0.38.1", default-features = false }
 garouden_pak = { git = "https://github.com/openkumite/ok_garouden_pak_builder", branch = "main", default-features = false }
+kofmi2_pak = { git = "https://github.com/openkumite/ok_kofmi2_pak_builder", branch = "main", default-features = false }
 glam = { version = "=0.34.3", features = ["bytemuck", "libm", "scalar-math", "serde"] }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 ok_pak_assets = { git = "https://github.com/openkumite/ok_pak_common", branch = "main" }

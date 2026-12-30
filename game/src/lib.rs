@@ -13,6 +13,7 @@ mod framing;
 mod garouden;
 mod hitboxes;
 mod hud;
+mod kofmi2;
 mod lastbronx;
 mod load;
 mod mkd;
@@ -1028,6 +1029,9 @@ impl Runtime {
             // (with a fighter at the wall there is no room before it: look through it)
             cam.cutaway = game.behind_ring_wall(focus, cam.eye).then(|| (pair.map(|p| p + Vec3::Y * 0.5), 0.35));
             cam.cutaway_all = false;
+        } else if let Some(stage) = &self.stage {
+            let focus = if self.party.is_some() { cam.target } else { celebrating.map_or(mid, |i| pair[i]) + Vec3::Y };
+            stage.camera(&mut cam, focus);
         }
         let seats = self.party.as_ref().map_or(2, |p| p.count());
         let stood = (0..seats).filter(|&i| self.party.as_ref().is_none_or(|p| !p.out[i])).map(|i| self.party.as_ref().map_or_else(|| game.views[i].position, |p| p.view(game, i).position));

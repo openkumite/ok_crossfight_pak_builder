@@ -925,6 +925,7 @@ dependencies = [
  "garouden_pak",
  "glam",
  "image",
+ "kofmi2_pak",
  "kumite_assets",
  "kumite_audio",
  "kumite_fs",
@@ -2275,6 +2276,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "kofmi2_pak"
+version = "0.3.1"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam",
+ "image",
+ "kumite_assets",
+ "kumite_sdk",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "kumite_assets"
 version = "0.13.0"
 source = "git+https://github.com/openkumite/openkumite?branch=main#8dbecc3bfb5ae57a1904c557061c920b6e730366"
@@ -3001,6 +3017,7 @@ dependencies = [
  "ok_doa2_pak_builder",
  "ok_ehrgeiz_pak_builder",
  "ok_garouden_pak_builder",
+ "ok_kofmi2_pak_builder",
  "ok_lastbronx_pak_builder",
  "ok_mk_deception_converter",
  "ok_mk_deception_pak_builder",
@@ -3108,6 +3125,26 @@ dependencies = [
  "png",
  "serde_json",
  "sha2 0.11.1",
+]
+
+[[package]]
+name = "ok_kofmi2_converter"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "ok_converter_common",
+ "png",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_kofmi2_pak_builder"
+version = "0.3.1"
+dependencies = [
+ "anyhow",
+ "ok_converter_common",
+ "ok_kofmi2_converter",
+ "ok_pak_common",
 ]
 
 [[package]]
