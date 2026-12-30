@@ -9,6 +9,7 @@ mod br3;
 mod budokai3;
 mod bushidoblade2;
 mod cage;
+mod doa3;
 mod ehrgeiz;
 mod embu_show;
 mod framing;
@@ -1065,7 +1066,7 @@ impl Runtime {
             let fighters: Vec<_> = self.party.as_ref().map_or_else(|| pair.to_vec(), |p| (0..p.count()).filter(|&i| !p.out[i]).map(|i| p.view(game, i).position).collect());
             stage.show(r, scene, &native::Look { eye: cam.eye, target: cam.target, about, fighters: &fighters, tick: game.frame as u32 });
             // (some of their skies are kilometres away)
-            cam.clip = Some((0.1, 10000.));
+            cam.clip = Some((0.1, 20000.));
             // (`native::HOLES` count only where there is grass: a lawn that never moves)
             cam.grass = Some(gpu::Grass { first: [0.; 2], cell: [1.; 2], row: 2, rows: 2, size: 1., moves: [[0.; 4]; gpu::GRASS] });
         }
@@ -1261,7 +1262,7 @@ fn action_script(s: &str, game: Title) -> Result<Vec<Pad>> {
                 "g" => p.g = true,
                 "p" => p.p = true,
                 "k" => p.k = true,
-                "b" if matches!(game, Title::Br1 | Title::Br2 | Title::Ehrgeiz | Title::Budokai3 | Title::BushidoBlade2) => beast = 8,
+                "b" if matches!(game, Title::Br1 | Title::Br2 | Title::Ehrgeiz | Title::Budokai3 | Title::BushidoBlade2 | Title::Doa3) => beast = 8,
                 "b" if game == Title::Br3 => beast = 6,
                 _ => bail!("unknown fighter script input {key}"),
             }

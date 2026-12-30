@@ -77,6 +77,13 @@ impl Fighter {
             Self::Tobal(_) | Self::Psx(_) | Self::BloodyRoar(_) => None,
         }
     }
+    /// The motion of one who has the other in the hands already (`Native::holds`).
+    pub(super) fn holding(&self) -> Option<String> {
+        match self {
+            Self::Native(b) if b.holds() => Some(b.motion()),
+            _ => None,
+        }
+    }
     pub(super) fn release(&mut self, v: &View) {
         match self {
             Self::Tekken(_, g) => g.fight.crossover_release(v.position, v.forward, v.health, v.down),
@@ -357,6 +364,10 @@ impl Match {
             self.begin_pair(i, "doa2_hold".into(), true);
             return;
         }
+        if let Some((i, name)) = self.fighters.iter().enumerate().find_map(|(i, f)| Some((i, f.holding()?))) {
+            self.begin_pair(i, name, true);
+            return;
+        }
         if !self.state.hits.is_empty() || self.reactions.iter().any(Reaction::active) {
             return;
         }
@@ -516,7 +527,10 @@ impl Match {
             Fighter::Soul(b) => (true, b.step_grab(pads[i], dual[1])),
             Fighter::Mkd(b) => (true, b.step_grab()),
             Fighter::Bronx(b) => (true, b.step_grab()),
-            Fighter::Native(b) => (true, b.step_grab(if native { guest.buttons & 3 != 0 } else { guest.buttons & 6 == 6 })),
+            Fighter::Native(b) => {
+                b.steer(pads[i], self.state.screen_right);
+                (true, b.step_grab(if native { guest.buttons & 3 != 0 } else { guest.buttons & 6 == 6 }))
+            }
             Fighter::Tobal(_) => (false, true),
             Fighter::Psx(b) => {
                 b.escape(if native { guest.buttons & 3 != 0 } else { guest.buttons & 6 == 6 });

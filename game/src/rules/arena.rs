@@ -16,6 +16,9 @@ impl Match {
         {
             return y;
         }
+        if let Some(y) = self.state.pen.as_ref().and_then(|g| g.height(p)) {
+            return self.state.spawn[0].y + y;
+        }
         let y = self.state.spawn[seat % 2].y;
         self.state.floor.as_ref().map_or(y, |f| f.under(p * 1000., y * 1000.) / 1000.)
     }

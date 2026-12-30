@@ -43,6 +43,7 @@ const ARENA_TABS: &[(&str, &str)] = &[
     ("ZERO DIVIDE", "zerodivide:"),
     ("BUDOKAI 3", "budokai3:"),
     ("BUSHIDO BLADE 2", "bushidoblade2:"),
+    ("DEAD OR ALIVE 3", "doa3:"),
 ];
 const PER_PAGE: usize = 10;
 #[derive(Clone, Copy, Debug, PartialEq)]

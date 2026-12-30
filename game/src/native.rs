@@ -1,6 +1,6 @@
 //! The games that hand over a whole fighter of theirs, who goes on by their own rules. Each has one file here, with what
 //! is asked of it below: a fighter, how they are drawn, an arena and the pictures of the picker.
-use crate::{beast_arena::Sheet, budokai3, bushidoblade2, ehrgeiz, garouden, kofmi2, rivalschools, rules::Title, sfex3, tekken5, toshinden2, zerodivide, Camera};
+use crate::{beast_arena::Sheet, budokai3, bushidoblade2, doa3, ehrgeiz, garouden, kofmi2, rivalschools, rules::Title, sfex3, tekken5, toshinden2, zerodivide, Camera};
 use anyhow::Result;
 use glam::{Mat4, Vec3};
 use kumite_sdk::{
@@ -48,6 +48,7 @@ pub fn of(title: Title) -> Option<&'static dyn Pack> {
         Title::ZeroDivide => &zerodivide::Pack,
         Title::Budokai3 => &budokai3::Pack,
         Title::BushidoBlade2 => &bushidoblade2::Pack,
+        Title::Doa3 => &doa3::Pack,
         _ => return None,
     })
 }
@@ -93,6 +94,10 @@ pub trait Pen: Send + Sync {
     fn view(&self, _axis: Vec3) -> Option<Vec3> {
         None
     }
+    /// How high the floor is there, where it is not level.
+    fn height(&self, _at: Vec3) -> Option<f32> {
+        None
+    }
 }
 
 pub trait Native: Any + Send + Sync {
@@ -112,6 +117,12 @@ pub trait Native: Any + Send + Sync {
     fn begin_grab(&mut self, other: &View);
     /// `escape`: the other presses what breaks a throw. True when it is over.
     fn step_grab(&mut self, escape: bool) -> bool;
+    /// The other is in the hands already, without a `grab` to look for: caught in a blow of theirs, or on the floor.
+    fn holds(&self) -> bool {
+        false
+    }
+    /// The thrower's pad and the screen's right, before `step_grab`: for a throw that goes on with more.
+    fn steer(&mut self, _pad: Pad, _axis: Vec3) {}
     fn victim(&self) -> View;
     fn pose(&mut self, at: Vec3, forward: Vec3);
     fn win(&mut self, at: Vec3, forward: Vec3) -> u32;
@@ -340,6 +351,19 @@ native!(
 
 native!(bushido_blade2_pak::guest::Guest, BushidoBlade2, bushido_blade2_pak::guest::LIFE, "{}");
 
+native!(
+    doa3_pak::fight::guest::Guest,
+    Doa3,
+    i32::from(doa3_pak::fight::LIFE),
+    "doa3/sounds/{}.flac",
+    fn holds(&self) -> bool {
+        self.holds()
+    },
+    fn steer(&mut self, pad: Pad, axis: Vec3) {
+        self.steer(pad, axis)
+    }
+);
+
 /// A guest as the game it is of knows it.
 pub fn own<T: 'static>(guest: &dyn Native) -> Option<&T> {
     (guest as &dyn Any).downcast_ref()
@@ -485,6 +509,45 @@ mod tests {
         Ok(())
     }
 
+    /// A blow caught in a hold costs nothing, and the one who struck is hurt.
+    #[test]
+    #[ignore = "needs converted packs and Tekken 4 in OPENKUMITE_ASSETS"]
+    fn native_holds_catch_a_blow() -> Result<()> {
+        everybody(|title, _, name| {
+            // (Genra has none)
+            if title != Title::Doa3 || name == "Genra" {
+                return Ok(());
+            }
+            let mut caught = [0; 2];
+            // (a high punch, a middle kick, a low kick)
+            for (kind, low, wait) in [(1, false, 0), (1, false, 6), (4, false, 6), (4, false, 10), (4, true, 6), (4, true, 10)] {
+                let mut run = match_of(&format!("doa3:{}", norm(name)), "t4:Paul:1", "t4:0", &["--positions", "-0.45,0,0.45,0"])?;
+                let g = &mut run.game;
+                while g.phase != CrossPhase::Fight {
+                    g.step_pads(Default::default());
+                }
+                let mut held = false;
+                for t in 0..420 {
+                    let mut pads = [Pad::default(); 2];
+                    pads[1].buttons = if t < 3 { kind } else { 0 };
+                    pads[1].down = low && t < 3;
+                    pads[0].buttons = if (wait..wait + 3).contains(&t) { 4 } else { 0 };
+                    (pads[0].left, pads[0].up, pads[0].down) = (pads[0].buttons > 0, pads[0].buttons > 0 && !low, pads[0].buttons > 0 && low);
+                    g.step_pads(pads);
+                    held |= g.grappling() == Some(0);
+                }
+                if held {
+                    let [me, them] = [0, 1].map(|i| &g.views[i]);
+                    ensure!(me.health == 10000 && them.health < 9700 && g.grappling().is_none(), "blow {kind} caught at {wait}: health {} and {}", me.health, them.health);
+                    caught[usize::from(low)] += 1;
+                }
+            }
+            println!("{name}: {caught:?}");
+            ensure!(!caught.contains(&0), "never catches: {caught:?}");
+            Ok(())
+        })
+    }
+
     #[test]
     #[ignore = "needs converted packs and Tekken 4 in OPENKUMITE_ASSETS"]
     fn native_throws_and_is_thrown() -> Result<()> {
@@ -493,6 +556,7 @@ mod tests {
                 Title::Ehrgeiz => 7,
                 Title::T5 | Title::SfEx3 | Title::Budokai3 => 5,
                 Title::KofMi2 => 2,
+                Title::Doa3 => 8,
                 _ => 3,
             };
             for (thrower, buttons) in [(0, throw), (1, 10)] {

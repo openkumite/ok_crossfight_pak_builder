@@ -62,6 +62,7 @@ fn short(game: Title) -> &'static str {
         Title::ZeroDivide => "ZERO DIVIDE",
         Title::Budokai3 => "BUDOKAI 3",
         Title::BushidoBlade2 => "BUSHIDO BLADE 2",
+        Title::Doa3 => "DOA3",
         Title::Tobal2 => "TOBAL 2",
         Title::Sc2 => "SOULCALIBUR II",
         Title::Br1 => "BR1",
