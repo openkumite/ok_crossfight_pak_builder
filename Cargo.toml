@@ -67,6 +67,7 @@ ok_tekken_pak_builder = { git = "https://github.com/openkumite/ok_tekken_pak_bui
 ok_toshinden2_converter = { git = "https://github.com/openkumite/ok_toshinden2_converter", branch = "main" }
 ok_tobal2_pak_builder = { git = "https://github.com/openkumite/ok_tobal2_pak_builder", branch = "main" }
 ok_vf4_pak_builder = { git = "https://github.com/openkumite/ok_vf4_pak_builder", branch = "main" }
+ok_zero_divide_pak_builder = { git = "https://github.com/openkumite/ok_zero_divide_pak_builder", branch = "main" }
 
 [dev-dependencies]
 doa2_pak = { git = "https://github.com/openkumite/ok_doa2_pak_builder", branch = "main", default-features = false }

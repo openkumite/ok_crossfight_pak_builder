@@ -1,6 +1,6 @@
 //! The games that hand over a whole fighter of theirs, who goes on by their own rules. Each has one file here, with what
 //! is asked of it below: a fighter, how they are drawn, an arena and the pictures of the picker.
-use crate::{beast_arena::Sheet, ehrgeiz, garouden, kofmi2, rivalschools, rules::Title, sfex3, tekken5, toshinden2, Camera};
+use crate::{beast_arena::Sheet, ehrgeiz, garouden, kofmi2, rivalschools, rules::Title, sfex3, tekken5, toshinden2, zerodivide, Camera};
 use anyhow::Result;
 use glam::{Mat4, Vec3};
 use kumite_sdk::{
@@ -45,6 +45,7 @@ pub fn of(title: Title) -> Option<&'static dyn Pack> {
         Title::SfEx3 => &sfex3::Pack,
         Title::RivalSchools => &rivalschools::Pack,
         Title::Toshinden2 => &toshinden2::Pack,
+        Title::ZeroDivide => &zerodivide::Pack,
         _ => return None,
     })
 }
@@ -115,6 +116,10 @@ pub trait Native: Any + Send + Sync {
     fn matrices(&self) -> Vec<Mat4>;
     fn partner_pose(&self) -> Vec<Mat4>;
     fn rig(&self) -> Rig;
+    /// The bones of `partner_pose`.
+    fn partner_rig(&self) -> Rig {
+        self.rig()
+    }
     fn hush(&mut self);
     /// Files of the own pack to hear now, and how loud.
     fn calls(&self) -> Vec<(String, f32)>;
@@ -298,6 +303,19 @@ native!(
     "{}",
     fn four_limbs(&self) -> bool {
         true
+    }
+);
+
+native!(
+    zd_pak::fight::guest::Guest,
+    ZeroDivide,
+    zd_pak::fight::guest::LIFE,
+    "{}",
+    fn beast(&self) -> bool {
+        self.beast()
+    },
+    fn partner_rig(&self) -> Rig {
+        self.partner_rig()
     }
 );
 

@@ -23,9 +23,9 @@ actual stature, inspect the standing body, footwear, hair, scale and bone
 offsets together. Cross-fight shows a fighter as tall as the first number of
 the row, so a corrected figure changes the size and reach in the game. See [Fighter size](crossover.md#fighter-size).
 
-The table covers 578 entries and 1431 costume choices across nineteen games.
+The table covers 589 entries and 1453 costume choices across twenty games.
 Of these entries, 144 have a height from the same game, 88 have a reference
-from another game only and 346 have no verified number. A
+from another game only and 357 have no verified number. A
 combined slot counts once even if only one character has a published figure.
 
 ## Ehrgeiz
@@ -172,6 +172,28 @@ Gaia stands 12 feet tall in their armour.
 
 [ts1]: https://www.gamesurge.com/playstation/strategy/psx_wt/Battle_arena_toshinden_2.shtml
 [ts2]: https://secure.cdn.us.playstation.com/manuals/classic/games/battle-arena-toshinden-manual-en.pdf
+
+## Zero Divide
+
+I found no heights for these robots, neither in the [Japanese article][zd1] nor
+in reviews. All eleven keep the disc's proportions to each other, at the
+converter's one scale.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `zerodivide` | ZERO | — | — | 147.5 | [Article][zd1] |
+| `zerodivide` | TAU | — | — | 105.6 | [Article][zd1] |
+| `zerodivide` | WILD3 | — | — | 142.8 | [Article][zd1] |
+| `zerodivide` | IO | — | — | 133.1 | [Article][zd1] |
+| `zerodivide` | EOS | — | — | 144.2 | [Article][zd1] |
+| `zerodivide` | CYGNUS | — | — | 153.0 | [Article][zd1] |
+| `zerodivide` | DRACO | — | — | 188.9 | [Article][zd1] |
+| `zerodivide` | NEREID | — | — | 148.5 | [Article][zd1] |
+| `zerodivide` | ZULU | — | — | 160.7 | [Article][zd1] |
+| `zerodivide` | XTAL | — | — | 148.0 | [Article][zd1] |
+| `zerodivide` | NECO | — | — | 102.9 | [Article][zd1] |
+
+[zd1]: https://ja.wikipedia.org/wiki/%E3%82%BC%E3%83%AD%E3%83%BB%E3%83%87%E3%82%A3%E3%83%90%E3%82%A4%E3%83%89
 
 ## Street Fighter EX3
 

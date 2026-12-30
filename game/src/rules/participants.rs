@@ -341,3 +341,39 @@ impl Match {
         (0..2).for_each(|k| self.seize(k));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use anyhow::{ensure, Context as _, Result};
+    use tekken_sim::crossover::{Attack, Level};
+
+    #[test]
+    #[ignore = "needs converted Tekken 4 and Tag in OPENKUMITE_ASSETS"]
+    fn a_guarded_foreign_blow_fells_no_tekken_fighter() -> Result<()> {
+        let root: std::path::PathBuf = std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?.into();
+        for foe in ["t4:Paul:1", "t4:Jin:1", "ttt:jin"] {
+            let args = ["--player", if foe.starts_with("t4") { "ttt:jin" } else { "t4:Jin:1" }, "--opponent", foe, "--stage", "t4:0", "--mute", "--no-intros"].map(String::from);
+            let mut run = crate::Runtime::load(&root, &args, crate::Renderer { size: [320., 180.] }, &Default::default())?;
+            let g = &mut run.game;
+            while g.phase != super::super::Phase::Fight {
+                g.step_pads(Default::default());
+            }
+            let start = g.checkpoint();
+            for n in 0..240 {
+                g.rewind(&start);
+                let (level, damage) = ([Level::High, Level::Mid, Level::Low][n % 3], 50 + n as i32 / 6 * 75);
+                let mut hit = super::super::fall::tossed(0, Vec3::ZERO, damage);
+                hit.blocked = true;
+                hit.attack = Attack { level, knockdown: n / 3 % 2 == 1, ..hit.attack };
+                let source = g.views[0].clone();
+                g.fighters[1].receive(&hit, &source);
+                for t in 0..60 {
+                    g.step_pads(Default::default());
+                    ensure!(!g.views[1].down, "{foe} falls {t} frames after a guarded {level:?} of {damage}");
+                }
+            }
+        }
+        Ok(())
+    }
+}

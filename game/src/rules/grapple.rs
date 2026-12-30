@@ -141,6 +141,7 @@ impl Fighter {
             Self::Mkd(b) => b.rig(),
             Self::Tobal(b) => retarget::tobal(b),
             Self::Bronx(b) => b.rig(),
+            Self::Native(b) if role == 1 => b.partner_rig(),
             Self::Native(b) => b.rig(),
             Self::Psx(b) => retarget::psx(b.model(), b.title),
             Self::BloodyRoar(b) if role == 1 => return b.drive_rig(),

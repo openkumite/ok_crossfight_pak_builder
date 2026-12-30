@@ -2,7 +2,7 @@
 
 Play a mixed match on desktop, Android or the web. Pick fighters from at least two games.
 All player slots accept Tekken 3, Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution,
-Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools and Battle Arena Toshinden 2. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
+Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools, Battle Arena Toshinden 2 and Zero Divide. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
 
 Open [Game data](playing.md) in OpenKumite, or run `openkumite --game-data`.
 Choose **Cross-fight** and add the discs of the games you want in it. For example, a DOA2 fighter
@@ -233,6 +233,32 @@ The motions, blows, shots and damage are the disc’s. Its commands are in the p
 Uranus, Master and Vermilion have no throw of their own on the disc and use a made-up one. There is no step to the side, and nobody falls out of the ring: its edge holds them. Cross-fight uses its own camera, health and rounds, and has no gauge on the screen.
 
 The test command above takes `NATIVE=toshinden2`.
+
+## Zero Divide
+
+Choose **Zero Divide** and a second game in the builder. Use the USA PlayStation release (SLUS-00183). The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --zerodivide "Zero Divide (USA).cue" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player zerodivide:zero:1 --opponent t4:Paul:1 --stage zerodivide:1 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent zerodivide:cygnus:1 --stage t4:0 --ai 1
+```
+
+All 11 robots are there with both colours, Zulu, XTAL and Neco included. The final number is the colour. The arenas are `zerodivide:1` to `zerodivide:10`, each with its music.
+
+| Button | Action |
+| --- | --- |
+| 1 | Guard |
+| 2 | Punch |
+| 3 | Kick |
+| 4, or 1 and 2 | Throw |
+
+The commands, strings, motions, blows, shots, throws and damage are the disc’s. Blows wear down the armour above, in the middle and below. A part whose armour is gone turns dark. Tau, XTAL and Neco are not built like people: they are struck and fall by their own motions, never by Tekken’s.
+
+The flash of a blow and Wild 3’s shot are this project’s own, and so is the choice of the sound for each blow. Nobody falls out of the ring: its edge holds them. The skies of arenas 5 and 6 are closed overhead, where the disc has none. Cross-fight uses its own camera, health and rounds.
+
+The test command above takes `NATIVE=zerodivide`.
 
 ## Soulcalibur II
 
@@ -1085,7 +1111,7 @@ supported. Mapping the Evolution field lets forward taps select the converted
 
 ### Throws, cameras and foot placement
 
-All nineteen games can receive standing throws. Eighteen can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
+All twenty games can receive standing throws. Nineteen can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
 one controller advances both roles on its own clock and supplies the damage
 events. The other fighter follows the partner's motion on their own skeleton.
 The adapter matches the hip sockets and limb directions while preserving bone

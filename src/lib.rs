@@ -49,6 +49,7 @@ const GAME: Game = Game {
         any(ok_rivalschools_pak_builder::GAME.inputs[0], 480_000_000),
         SFEX3,
         TOSHINDEN2,
+        ZERODIVIDE,
     ],
 };
 /// (its own builder makes the whole original game, which a match has no use for)
@@ -59,6 +60,14 @@ const TOSHINDEN2: Input = Input {
     about: "PlayStation, USA (SLUS-00220).",
     choose: "Choose the .cue with its .bin tracks beside it, a .chd, or a .zip or .7z of the disc.",
     bytes: 645_000_000,
+    ..mkd::DISC
+};
+const ZERODIVIDE: Input = Input {
+    id: "zerodivide",
+    name: "Zero Divide",
+    about: "PlayStation, USA (SLUS-00183).",
+    choose: "Choose the .cue with its .bin beside it, a .chd, or a .zip or .7z of the disc.",
+    bytes: 500_000_000,
     ..mkd::DISC
 };
 /// What joins Tekken 3: no game to choose fighters of by itself.
@@ -88,7 +97,7 @@ impl PakBuilder for Crossfight {
         let (tobal2, sc2, doa2, vf4) = (disc("tobal2")?, disc("sc2")?, disc("doa2")?, disc("vf4")?);
         let (mkd, lastbronx, ehrgeiz, garouden) = (disc("mkd")?, disc("lastbronx")?, disc("ehrgeiz")?, disc("garouden")?);
         let (t5, kofmi2, sfex3, rivalschools) = (disc("t5")?, disc("kofmi2")?, disc("sfex3")?, disc("rivalschools")?);
-        let toshinden2 = disc("toshinden2")?;
+        let (toshinden2, zerodivide) = (disc("toshinden2")?, disc("zerodivide")?);
         let tekken = Tekken::open(from, job)?;
         let bloody_roar = BloodyRoar::open(from, job)?;
 
@@ -167,6 +176,14 @@ impl PakBuilder for Crossfight {
             let to = job.folder("others/packs/toshinden2");
             ok_toshinden2_converter::pack::convert(&job.ctx(&Renamed { to: &to, name: &name }), disc).context("Toshinden 2")?;
         }
+        if let Some(disc) = &zerodivide {
+            // (what a match shows and plays)
+            const WANTED: [&str; 9] = ["manifest.json", "arenas/", "fighters/", "images/sysall_02_", "music/bgm1_", "music/bgm2_00", "music/bgm2_01", "rules/", "sounds/effect_"];
+            let part = |name: &str| ["_translucent", "_shadow", "_parts"].iter().any(|p| name.contains(p));
+            let name = |name: &str| (WANTED.iter().any(|w| name.starts_with(w)) && !part(name)).then(|| name.to_string());
+            let to = job.folder("others/packs/zerodivide");
+            ok_zero_divide_pak_builder::convert(disc, job, &Renamed { to: &to, name: &name }, true).context("Zero Divide")?;
+        }
         if has("ttt") {
             tekken.tag(job, &job.folder("others/packs/ttt"), &NEVER)?;
         }
@@ -213,6 +230,7 @@ mod tests {
         assert!(refused(&["sfex3"]).contains("at least two"));
         assert!(refused(&["rivalschools"]).contains("at least two"));
         assert!(refused(&["toshinden2"]).contains("at least two"));
+        assert!(refused(&["zerodivide"]).contains("at least two"));
         assert!(refused(&["mkd", "t2"]).contains("at least two"));
         assert!(refused(&["vf4"]).contains("at least two"));
         assert!(refused(&["t3", "t2"]).contains("at least two"));

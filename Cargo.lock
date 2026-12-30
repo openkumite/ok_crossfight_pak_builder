@@ -951,6 +951,7 @@ dependencies = [
  "tekken_sim",
  "tobal2_pak",
  "vf4_pak",
+ "zd_pak",
 ]
 
 [[package]]
@@ -3036,6 +3037,7 @@ dependencies = [
  "ok_toshinden2_converter",
  "ok_vf4_converter",
  "ok_vf4_pak_builder",
+ "ok_zero_divide_pak_builder",
  "png",
  "serde_json",
 ]
@@ -3525,6 +3527,29 @@ dependencies = [
  "anyhow",
  "ok_pak_common",
  "ok_vf4_converter",
+]
+
+[[package]]
+name = "ok_zero_divide_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_zero_divide_converter?branch=main#ff279699f44e5cdb3465acb37ca08bafab5317b4"
+dependencies = [
+ "anyhow",
+ "libm",
+ "ok_converter_common",
+ "png",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_zero_divide_pak_builder"
+version = "0.6.0"
+dependencies = [
+ "anyhow",
+ "ok_converter_common",
+ "ok_pak_common",
+ "ok_zero_divide_converter",
+ "serde_json",
 ]
 
 [[package]]
@@ -6060,6 +6085,20 @@ dependencies = [
  "quote",
  "syn 3.0.6",
  "synstructure 0.14.0",
+]
+
+[[package]]
+name = "zd_pak"
+version = "0.6.0"
+dependencies = [
+ "anyhow",
+ "glam",
+ "gltf",
+ "image",
+ "kumite_sdk",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
