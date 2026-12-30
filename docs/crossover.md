@@ -2,7 +2,7 @@
 
 Play a mixed match on desktop, Android or the web. Pick fighters from at least two games.
 All player slots accept Tekken 3, Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution,
-Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3 and Rival Schools. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
+Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools and Battle Arena Toshinden 2. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
 
 Open [Game data](playing.md) in OpenKumite, or run `openkumite --game-data`.
 Choose **Cross-fight** and add the discs of the games you want in it. For example, a DOA2 fighter
@@ -202,6 +202,37 @@ The four buttons are light punch, heavy punch, light kick and heavy kick. Both p
 Cross-fight uses its own camera, health and rounds, and has no gauge on the screen. A round starts with three levels of vigor, and blows add to it. Fighters of other games are not thrown out of the air. The menus, the story and the partners who give life back are left out.
 
 The test command above takes `NATIVE=rivalschools`.
+
+## Battle Arena Toshinden 2
+
+Choose **Battle Arena Toshinden 2** and a second game in the builder. Use the USA PlayStation release. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --toshinden2 "Battle Arena Toshinden 2 (USA).cue" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player toshinden2:kayinamoh:1 --opponent t4:Paul:1 --stage toshinden2:8 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent toshinden2:sofia:1 --stage t4:0 --ai 1
+```
+
+All 15 fighters are there with their four costumes. The final number is the costume. The arenas are `toshinden2:1` to `toshinden2:16`, one for each fighter and that of the ending, each with music. Which tune belongs to which arena is not known, so they are in the disc’s order.
+
+The four buttons are light and heavy weapon, light and heavy kick. The blow differs with the distance, crouching, in a dash and in the air. Both weapon buttons throw at close range. Two taps ahead or back dash.
+
+The motions, blows, shots and damage are the disc’s. Its commands are in the program and not read, so those of the special moves are Cross-fight’s own, dealt out by what each move does. The heavy button gives the stronger version. Not every fighter has all of them:
+
+| Command | Button | Move |
+| --- | --- | --- |
+| Down, down-forward, forward | Weapon | The shot, on the ground or in the air |
+| Forward, down, down-forward | Weapon | The rising blow |
+| Down, down-back, back | Weapon | Another special move |
+| Any of these three | Kick | Another special move |
+| Forward, half circle to back | Weapon or kick | Another special move |
+| Down, down-forward, forward, twice | Weapon or kick | A great move, which takes the whole gauge |
+| Down, down-back, back, twice | Weapon | The desperate move, with a quarter of the health left |
+
+Uranus, Master and Vermilion have no throw of their own on the disc and use a made-up one. There is no step to the side, and nobody falls out of the ring: its edge holds them. Cross-fight uses its own camera, health and rounds, and has no gauge on the screen.
+
+The test command above takes `NATIVE=toshinden2`.
 
 ## Soulcalibur II
 
@@ -1054,7 +1085,7 @@ supported. Mapping the Evolution field lets forward taps select the converted
 
 ### Throws, cameras and foot placement
 
-All eighteen games can receive standing throws. Seventeen can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
+All nineteen games can receive standing throws. Eighteen can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
 one controller advances both roles on its own clock and supplies the damage
 events. The other fighter follows the partner's motion on their own skeleton.
 The adapter matches the hip sockets and limb directions while preserving bone

@@ -34,6 +34,7 @@ mod shell;
 mod soul;
 mod tekken5;
 mod tobal2;
+mod toshinden2;
 mod training;
 use crate::rules::party::{Party, Rules, MAX};
 use crate::rules::{

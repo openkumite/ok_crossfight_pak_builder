@@ -1,6 +1,6 @@
 //! The games that hand over a whole fighter of theirs, who goes on by their own rules. Each has one file here, with what
 //! is asked of it below: a fighter, how they are drawn, an arena and the pictures of the picker.
-use crate::{beast_arena::Sheet, ehrgeiz, garouden, kofmi2, rivalschools, rules::Title, sfex3, tekken5, Camera};
+use crate::{beast_arena::Sheet, ehrgeiz, garouden, kofmi2, rivalschools, rules::Title, sfex3, tekken5, toshinden2, Camera};
 use anyhow::Result;
 use glam::{Mat4, Vec3};
 use kumite_sdk::{
@@ -44,6 +44,7 @@ pub fn of(title: Title) -> Option<&'static dyn Pack> {
         Title::KofMi2 => &kofmi2::Pack,
         Title::SfEx3 => &sfex3::Pack,
         Title::RivalSchools => &rivalschools::Pack,
+        Title::Toshinden2 => &toshinden2::Pack,
         _ => return None,
     })
 }
@@ -284,6 +285,16 @@ native!(
     rivalschools_pak::fight::guest::Guest,
     RivalSchools,
     rivalschools_pak::fight::LIFE,
+    "{}",
+    fn four_limbs(&self) -> bool {
+        true
+    }
+);
+
+native!(
+    ok_toshinden2_fight::guest::Guest,
+    Toshinden2,
+    ok_toshinden2_fight::guest::LIFE,
     "{}",
     fn four_limbs(&self) -> bool {
         true

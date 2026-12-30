@@ -23,9 +23,9 @@ actual stature, inspect the standing body, footwear, hair, scale and bone
 offsets together. Cross-fight shows a fighter as tall as the first number of
 the row, so a corrected figure changes the size and reach in the game. See [Fighter size](crossover.md#fighter-size).
 
-The table covers 563 entries and 1371 costume choices across eighteen games.
-Of these entries, 133 have a height from the same game, 88 have a reference
-from another game only and 342 have no verified number. A
+The table covers 578 entries and 1431 costume choices across nineteen games.
+Of these entries, 144 have a height from the same game, 88 have a reference
+from another game only and 346 have no verified number. A
 combined slot counts once even if only one character has a published figure.
 
 ## Ehrgeiz
@@ -144,6 +144,34 @@ Fighter. It has none for Batsu. A better source should replace it.
 | `rivalschools` | Sakura | — | 157 | 121.5 | [Compiled][ex1] |
 | `rivalschools` | Daigo | 199 | — | 158.6 | [Compiled][ex1] |
 | `rivalschools` | Hayato | 191 | — | 145.7 | [Compiled][ex1] |
+
+## Battle Arena Toshinden 2
+
+The disc shows no heights. The figures are from a [players' guide][ts1] of this
+game, in feet and inches; it has a question mark for Uranus, Master, Vermilion
+and Sho. Those beside them are from the [US manual][ts2] of the first game, where
+Gaia stands 12 feet tall in their armour.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `toshinden2` | Eiji Shinjo | 173 | 173 | 99.0 | [Guide][ts1] |
+| `toshinden2` | Kayin Amoh | 175 | 175 | 93.3 | [Guide][ts1] |
+| `toshinden2` | Sofia | 170 | 170 | 94.8 | [Guide][ts1] |
+| `toshinden2` | Rungo Iron | 193 | 193 | 108.2 | [Guide][ts1] |
+| `toshinden2` | Fo Fai | 152 | 152 | 85.2 | [Guide][ts1] |
+| `toshinden2` | Mondo | 175 | 178 | 94.0 | [Guide][ts1] |
+| `toshinden2` | Duke B. Rambert | 188 | 188 | 98.2 | [Guide][ts1] |
+| `toshinden2` | Ellis | 157 | 155 | 75.1 | [Guide][ts1] |
+| `toshinden2` | Gaia | 213 | — | 114.5 | [Guide][ts1] |
+| `toshinden2` | Tracy | 163 | — | 91.1 | [Guide][ts1] |
+| `toshinden2` | Chaos | 213 | — | 86.0 | [Guide][ts1] |
+| `toshinden2` | Uranus | — | — | 114.5 | [Guide][ts1] |
+| `toshinden2` | Master | — | — | 85.7 | [Guide][ts1] |
+| `toshinden2` | Vermilion | — | — | 134.6 | [Guide][ts1] |
+| `toshinden2` | Sho | — | — | 100.1 | [Guide][ts1] |
+
+[ts1]: https://www.gamesurge.com/playstation/strategy/psx_wt/Battle_arena_toshinden_2.shtml
+[ts2]: https://secure.cdn.us.playstation.com/manuals/classic/games/battle-arena-toshinden-manual-en.pdf
 
 ## Street Fighter EX3
 

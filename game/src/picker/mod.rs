@@ -39,6 +39,7 @@ const ARENA_TABS: &[(&str, &str)] = &[
     ("KOF MI2", "kofmi2:"),
     ("SF EX3", "sfex3:"),
     ("RIVAL SCHOOLS", "rivalschools:"),
+    ("TOSHINDEN 2", "toshinden2:"),
 ];
 const PER_PAGE: usize = 10;
 #[derive(Clone, Copy, Debug, PartialEq)]
