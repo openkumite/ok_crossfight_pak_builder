@@ -16,6 +16,7 @@ bloody_roar_pak = { git = "https://github.com/openkumite/ok_bloody_roar_pak_buil
 doa2_pak = { git = "https://github.com/openkumite/ok_doa2_pak_builder", branch = "main", default-features = false }
 budokai3_pak = { git = "https://github.com/openkumite/ok_budokai3_pak_builder", branch = "main", default-features = false }
 bushido_blade2_pak = { git = "https://github.com/openkumite/ok_bushido_blade2_pak_builder", branch = "main", default-features = false }
+tao_feng_pak = { git = "https://github.com/openkumite/ok_tao_feng_pak_builder", branch = "main", default-features = false }
 doa3_pak = { git = "https://github.com/openkumite/ok_doa3_pak_builder", branch = "main", default-features = false }
 ehrgeiz_pak = { git = "https://github.com/openkumite/ok_ehrgeiz_pak_builder", branch = "main", default-features = false }
 egui = { version = "0.38.1", default-features = false }

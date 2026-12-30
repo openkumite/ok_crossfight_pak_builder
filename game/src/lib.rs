@@ -35,6 +35,7 @@ mod selector;
 mod sfex3;
 mod shell;
 mod soul;
+mod taofeng;
 mod tekken5;
 mod tobal2;
 mod toshinden2;
@@ -888,6 +889,8 @@ impl Runtime {
             party::camera(&mut cam, p, game, r.aspect());
         } else if celebrating.is_none() && game.result_camera.is_none() {
             let points = std::array::from_fn(|i| {
+                // (a special move that sinks into the ground does not take the picture along)
+                let lowest = if matches!(game.fighters[i], Fighter::Native(_)) { lowest.max(game.ground_height(pair[i], i)) } else { lowest };
                 let mut joints = self.feet.joints(game, i).map(|p| p.with_y(p.y.max(lowest)));
                 // Allow for hair, horns and ears above the head joint.
                 joints[1].y += 0.12;

@@ -2,7 +2,7 @@
 
 Play a mixed match on desktop, Android or the web. Pick fighters from at least two games.
 All player slots accept Tekken 3, Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution,
-Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools, Battle Arena Toshinden 2, Zero Divide, Dragon Ball Z: Budokai 3, Bushido Blade 2 and Dead or Alive 3. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
+Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools, Battle Arena Toshinden 2, Zero Divide, Dragon Ball Z: Budokai 3, Bushido Blade 2, Dead or Alive 3 and Tao Feng: Fist of the Lotus. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
 
 Open [Game data](playing.md) in OpenKumite, or run `openkumite --game-data`.
 Choose **Cross-fight** and add the discs of the games you want in it. For example, a DOA2 fighter
@@ -313,6 +313,33 @@ All 18 fighters are there with their 68 costumes. The final number is the costum
 The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_doa3_pak_builder): the disc’s strings, throws that go on, holds, stomps and critical stuns. A hold catches the blows of any game by their height. The arenas keep their slopes, walls and polished floors, but nobody falls to the next one below: those are arenas of their own here. The disc has a song for each fighter. Which arena plays which is this project’s own choice.
 
 The test command above takes `NATIVE=doa3`.
+
+## Tao Feng
+
+Choose **Tao Feng: Fist of the Lotus** and a second game in the builder. Use the European Xbox release. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --taofeng "Tao Feng (Europe).iso" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player taofeng:exile:1 --opponent t4:Paul:1 --stage taofeng:1 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent taofeng:jadedragon:2 --stage t4:0 --ai 1
+```
+
+All 13 fighters are there with both costumes. The final number is the costume. The arenas are `taofeng:1` to `taofeng:13`, each with the song the disc gives it.
+
+| Button | Action |
+| --- | --- |
+| 1, 2 | Left punch, right punch |
+| 3, 4 | Left kick, right kick |
+| The same one again | Go on with the chain; another one makes a short combination |
+| 1 and 2 | Chi attack, also with forward or down; with back, heal a broken limb |
+| 1 and 3, 2 and 4, 3 and 4 | Throws |
+| 2 and 3 | The other stance; with a wall behind, an attack off it |
+| 1 and 4 | Taunt |
+
+The chains, speeds, throws, motions, effects’ pictures and the sounds are the disc’s. What a chi attack’s pictures do and where they hit follows this project’s own rules, and so do the damage of a throw, the chi meter (it starts half full and is not shown) and what it takes to break an arm or a leg, which then hits half as hard. Sidesteps are shortened to 1.3 m. Clothes and skin tear in four stages. Things in the arenas break when somebody is thrown or runs close by them.
+
+The test command above takes `NATIVE=taofeng`.
 
 ## Bushido Blade 2
 
@@ -1191,7 +1218,7 @@ supported. Mapping the Evolution field lets forward taps select the converted
 
 ### Throws, cameras and foot placement
 
-All twenty-three games can receive standing throws. Twenty-two can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
+All twenty-four games can receive standing throws. Twenty-three can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
 one controller advances both roles on its own clock and supplies the damage
 events. The other fighter follows the partner's motion on their own skeleton.
 The adapter matches the hip sockets and limb directions while preserving bone

@@ -247,6 +247,15 @@ const REACH: i32 = 80;
 const ROW: i32 = 2 * REACH + 1;
 /// The camera has at least this room.
 const ASIDE: f32 = 2.6;
+/// Turns the camera round `focus` where a wall is right behind it: `free` says whether it has room at a place. `turn`: by how
+/// many degrees it is turned.
+pub fn go_round(cam: &mut Camera, focus: Vec3, turn: &Cell<f32>, free: impl Fn(Vec3) -> bool) {
+    let eye = (cam.eye - focus).with_y(0.).normalize_or(Vec3::Z) * ASIDE;
+    turn.set(aside(turn.get(), |turn| free(focus + Quat::from_rotation_y(turn.to_radians()) * eye)));
+    for p in [&mut cam.eye, &mut cam.target] {
+        *p = focus + Quat::from_rotation_y(turn.get().to_radians()) * (*p - focus);
+    }
+}
 /// The camera's next turn: to the nearest one that is `free`, back when there is room, and never at a jump.
 fn aside(turn: f32, free: impl Fn(f32) -> bool) -> f32 {
     let back = turn - turn.clamp(-0.5, 0.5);
@@ -501,16 +510,7 @@ impl native::Stage for Stage {
         let from = self.pen.there(focus);
         // (nobody is behind a wall, but those whom one hides from the middle already)
         let seen: Vec<_> = self.stood.iter().map(|&p| self.pen.there(p)).filter(|&p| ground.free(from, p) == 1.).chain([from]).collect();
-        // (a wall right behind the camera: it goes round to the nearest side with room)
-        let eye = (cam.eye - focus).with_y(0.).normalize_or(Vec3::Z) * ASIDE;
-        let turn = aside(self.turn.get(), |turn| {
-            let p = self.pen.there(focus + Quat::from_rotation_y(turn.to_radians()) * eye);
-            seen.iter().all(|&s| ground.free(s, p) == 1.)
-        });
-        self.turn.set(turn);
-        for p in [&mut cam.eye, &mut cam.target] {
-            *p = focus + Quat::from_rotation_y(turn.to_radians()) * (*p - focus);
-        }
+        go_round(cam, focus, &self.turn, |p| seen.iter().all(|&s| ground.free(s, self.pen.there(p)) == 1.));
         cage::within_walls(cam, focus, |p| seen.iter().any(|&s| ground.free(s, self.pen.there(p)) < 1.).then_some(false));
         let floor = ground.height(self.pen.there(cam.eye)) - self.pen.high;
         cam.eye.y = cam.eye.y.max(floor + 0.25);

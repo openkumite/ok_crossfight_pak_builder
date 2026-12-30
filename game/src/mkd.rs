@@ -392,9 +392,8 @@ impl Weather {
         let seen = storm.show(self.effects.fx.storm, self.tick, eye, target, &mut |id, points| {
             r.update_mesh(&mut scene.statics[id as usize], &points.iter().map(vertex).collect::<Vec<_>>());
         });
-        // (only a sky's meshes can be hidden)
         for (id, points) in storm.bolts.iter().filter(|_| !seen.bolt) {
-            r.update_mesh(&mut scene.statics[*id as usize], &vec![StaticVertex { pos: [0.; 3], uv: [0.; 2], color: [0.; 4], cell: [0.; 4], normal: [0.; 4] }; points.len()]);
+            crate::native::gone(r, &mut scene.statics[*id as usize], points.len());
         }
         seen.strikes
     }

@@ -53,6 +53,7 @@ const GAME: Game = Game {
         BUDOKAI3,
         BUSHIDOBLADE2,
         DOA3,
+        TAOFENG,
     ],
 };
 /// (its own builder makes the whole original game, which a match has no use for)
@@ -90,6 +91,14 @@ const BUSHIDOBLADE2: Input = Input {
     ..mkd::DISC
 };
 const DOA3: Input = Input { id: "doa3", name: "Dead or Alive 3", about: "Xbox, USA.", choose: "Choose the Xbox disc image (.iso), or a .zip or .7z of it.", bytes: 1_006_000_000, ..mkd::DISC };
+const TAOFENG: Input = Input {
+    id: "taofeng",
+    name: "Tao Feng: Fist of the Lotus",
+    about: "Xbox, Europe.",
+    choose: "Choose the Xbox disc image (.iso), or a .zip or .7z of it (it needs 8 GB for a while).",
+    bytes: 690_000_000,
+    ..mkd::DISC
+};
 /// What joins Tekken 3: no game to choose fighters of by itself.
 const EXTRAS: [&str; 3] = [T2.id, CS.id, ARCADE.id];
 
@@ -118,7 +127,7 @@ impl PakBuilder for Crossfight {
         let (mkd, lastbronx, ehrgeiz, garouden) = (disc("mkd")?, disc("lastbronx")?, disc("ehrgeiz")?, disc("garouden")?);
         let (t5, kofmi2, sfex3, rivalschools) = (disc("t5")?, disc("kofmi2")?, disc("sfex3")?, disc("rivalschools")?);
         let (toshinden2, zerodivide, budokai3) = (disc("toshinden2")?, disc("zerodivide")?, disc("budokai3")?);
-        let (bushidoblade2, doa3) = (disc("bushidoblade2")?, disc("doa3")?);
+        let (bushidoblade2, doa3, taofeng) = (disc("bushidoblade2")?, disc("doa3")?, disc("taofeng")?);
         let tekken = Tekken::open(from, job)?;
         let bloody_roar = BloodyRoar::open(from, job)?;
 
@@ -226,6 +235,13 @@ impl PakBuilder for Crossfight {
             let to = job.folder("others/packs/doa3");
             ok_doa3_pak_builder::convert(disc, job, &Renamed { to: &to, name: &name }, &[]).context("Dead or Alive 3")?;
         }
+        if let Some(disc) = &taofeng {
+            // (what a match shows and plays: neither its own game's sounds nor its title's)
+            const LEFT_OUT: [&str; 5] = ["sfx/", "shouts/", "pictures/title.png", "pictures/logo.png", "music/dm_fightsongx02.flac"];
+            let name = |name: &str| (!LEFT_OUT.iter().any(|l| name.starts_with(l))).then(|| name.to_string());
+            let to = job.folder("others/packs/taofeng");
+            ok_tao_feng_pak_builder::convert(disc, job, &Renamed { to: &to, name: &name }, true).context("Tao Feng")?;
+        }
         if has("ttt") {
             tekken.tag(job, &job.folder("others/packs/ttt"), &NEVER)?;
         }
@@ -275,6 +291,7 @@ mod tests {
         assert!(refused(&["budokai3"]).contains("at least two"));
         assert!(refused(&["bushidoblade2"]).contains("at least two"));
         assert!(refused(&["doa3"]).contains("at least two"));
+        assert!(refused(&["taofeng"]).contains("at least two"));
         assert!(refused(&["zerodivide"]).contains("at least two"));
         assert!(refused(&["mkd", "t2"]).contains("at least two"));
         assert!(refused(&["vf4"]).contains("at least two"));
