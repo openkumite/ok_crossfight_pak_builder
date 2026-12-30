@@ -25,8 +25,9 @@ const UNIT: f32 = 4.096;
 const FINE: u32 = 4;
 /// How far the view turns either way before the open side of an arena shows.
 const TURN: f32 = 0.45;
-/// The lights its effects are made of: round and white, of fire, and blue.
-const LIGHTS: [&str; 3] = ["21", "18", "14"];
+/// The pictures its effects are made of: round lights (white, blue, purple, yellow, of fire), the burst of a hit and that
+/// of a guarded one, stars of both, and dust.
+const LIGHTS: [&str; 10] = ["21", "14", "17", "22", "24", "01", "40", "60", "57", "12"];
 
 fn read(dir: &Path, name: &str) -> Result<Vec<u8>> {
     kumite_fs::read(&dir.join(name)).with_context(|| name.to_owned())
@@ -173,13 +174,11 @@ impl Drawn for Body {
     /// Flashes, dust, what flies and what gathers.
     fn sheets(&self, guest: &dyn Native, eye: Vec3, target: Vec3, sheets: &mut Vec<Sheet>) {
         let Some(guest) = native::own::<Guest>(guest) else { return };
-        const GLOW: usize = 0;
-        const FIRE: usize = 1;
-        const COLD: usize = 2;
+        let [glow, blue, purple, yellow, fire, burst, block, gold, ice, dust] = std::array::from_fn(|i| i);
         let ahead = (target - eye).normalize_or(Vec3::NEG_Z);
         let right = ahead.cross(Vec3::Y).normalize_or(Vec3::X);
         let up = right.cross(ahead);
-        let mut quads: [Vec<StaticVertex>; 3] = Default::default();
+        let mut quads: [Vec<StaticVertex>; LIGHTS.len()] = Default::default();
         // `x` and `y`: half of its sides.
         let mut light = |kind: usize, at: Vec3, x: Vec3, y: Vec3, [r, g, b]: [f32; 3]| {
             let corner = |i: f32, j: f32| StaticVertex { pos: (at + x * i + y * j).into(), uv: [0.5 + i / 2., 0.5 - j / 2.], color: [r, g, b, 1.], cell: [0.; 4], normal: [0.; 4] };
@@ -200,24 +199,19 @@ impl Drawn for Body {
                         let out = way * if ring { 0.35 + age * 0.04 } else { 0.06 + age * 0.012 };
                         let half = 0.13 + age * 0.007;
                         let puff = at + Vec3::new(out.x, 0.04 + age * 0.006, out.y);
-                        light(GLOW, puff, right * half, up * half, [fade(24.) * if ring { 0.2 } else { 0.18 }; 3]);
+                        light(dust, puff, right * half, up * half * 0.6, [fade(24.) * if ring { 0.4 } else { 0.36 }; 3]);
                     }
                 }
                 Trace::Hit | Trace::Guard => {
                     let hit = s.trace == Trace::Hit;
                     let power = (s.power as f32 / 20.).clamp(0.7, 1.3);
-                    // A guarded strike only throws sparks.
-                    if hit {
-                        let half = (0.3 + age * 0.0225) * power;
-                        light(FIRE, at, right * half, up * half, [fade(15.) * 0.9; 3]);
-                    }
-                    let color = if hit { [1., 0.92, 0.55] } else { [0.75, 0.84, 1.] };
+                    let half = (0.3 + age * 0.0225) * power * if hit { 1. } else { 0.7 };
+                    light(if hit { burst } else { block }, at, right * half, up * half, [fade(15.); 3]);
                     for i in 0..if hit { 9 } else { 5 } {
                         let way = Vec2::from_angle(i as f32 * 2.4 + s.at.x * 7.);
-                        let (along, across) = (right * way.x + up * way.y, up * way.x - right * way.y);
-                        let long = 0.09 * power * fade(12.);
-                        let far = (0.08 + age * 0.045) * power + long;
-                        light(GLOW, at + along * far, along * long, across * 0.02, color.map(|c| c * fade(12.)));
+                        let half = 0.1 * power * fade(12.);
+                        let far = (0.08 + age * 0.045) * power + half;
+                        light(if hit { gold } else { ice }, at + (right * way.x + up * way.y) * far, right * half, up * half, [1.; 3]);
                     }
                 }
             }
@@ -226,14 +220,22 @@ impl Drawn for Body {
         for s in guest.shots() {
             let look = shot(me.id);
             let at = floor + Vec3::new(s.pos.x, 1.1, s.pos.y);
+            // (of the disc's lights the one nearest to what each throws)
+            let ball = match me.id {
+                1 | 7 => fire,
+                2 | 17 => glow,
+                8 => purple,
+                9 | 11 => yellow,
+                _ => blue,
+            };
             let half = look.wide * (0.8 + 0.01 * s.power as f32) * 0.5;
             for i in 0..look.tail {
                 let part = 1. - i as f32 / look.tail as f32;
                 let back = Vec3::new(s.way.x, 0., s.way.y) * i as f32 * 0.16;
                 let half = half * (0.4 + 0.6 * part);
-                light(GLOW, at - back, right * half, up * half, look.color.map(|v| f32::from(v) / 255. * part * 0.8));
+                light(ball, at - back, right * half, up * half, [part * 0.8; 3]);
             }
-            light(GLOW, at, right * half * 0.6, up * half * 0.6, [1.; 3]);
+            light(glow, at, right * half * 0.6, up * half * 0.6, [1.; 3]);
         }
         if me.charging() > 0 {
             // It gathers, and flashes blue when it is full.
@@ -241,7 +243,7 @@ impl Drawn for Body {
             let beat = (me.charging() % 12) as f32 / 12.;
             let half = if full { 0.8 + beat * 0.5 } else { 0.6 - beat * 0.3 };
             let color = if full { [0.67; 3] } else { [0.27, 0.24, 0.16] };
-            light(if full { COLD } else { GLOW }, guest.position() + Vec3::Y, right * half, up * half, color);
+            light(if full { blue } else { glow }, guest.position() + Vec3::Y, right * half, up * half, color);
         }
         for (picture, quads) in self.lights.iter().zip(quads).filter(|q| !q.1.is_empty()) {
             sheets.push((picture.clone(), vec![], quads, vec![]));

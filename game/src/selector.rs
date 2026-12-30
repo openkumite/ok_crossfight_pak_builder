@@ -22,6 +22,16 @@ pub(crate) fn tekken_arenas(dir: &Path, title: Title) -> Vec<Value> {
     }
     all
 }
+/// Whom one meets only in a game's quest or story: they stand behind one icon.
+fn extra(game: Title, place: usize, label: &str) -> bool {
+    match game {
+        // (after the cast and its two bosses, Nork and Mark)
+        Title::Tobal2 => place > 13,
+        Title::BushidoBlade2 => place > 19,
+        Title::Garouden => label.contains("(ANOTHER") || ["ROGUE", "JIU-JITSU-KA", "YA-KU-ZA", "CHIN-PI-RA", "JUDO-KA", "BUNKERD", "KENPO-KA"].contains(&label),
+        _ => false,
+    }
+}
 /// Everything in the pak: it has no other game's saves, so nothing is locked.
 pub(crate) fn menu(root: &Path) -> Menu {
     let mut games = Vec::new();
@@ -50,7 +60,7 @@ pub(crate) fn menu(root: &Path) -> Menu {
                 }
                 for number in STAGES {
                     if kumite_fs::exists(&dir.join(format!("olk/3-{number}.bin"))) {
-                        stages.push((format!("SOULCALIBUR II · {number}"), format!("{id}:{number}")));
+                        stages.push((format!("SOULCALIBUR II · Arena {number}"), format!("{id}:{number}")));
                     }
                 }
             }
@@ -87,7 +97,7 @@ pub(crate) fn menu(root: &Path) -> Menu {
                 }
                 for n in tobal2_pak::rules::quest::STAGES {
                     if kumite_fs::exists(&dir.join(format!("raw/{n:04}.bin"))) {
-                        stages.push((format!("TOBAL 2 · {n}"), format!("{id}:{n}")));
+                        stages.push((format!("TOBAL 2 · Arena {n}"), format!("{id}:{n}")));
                     }
                 }
             }
@@ -191,13 +201,15 @@ pub(crate) fn menu(root: &Path) -> Menu {
             }
         }
         if !fighters.is_empty() {
-            games.push(Selection { game: title, fighters });
+            games.push(Selection { game: title, main: fighters.len(), fighters });
         }
     }
-    // Show a mix of installed games on the first page.
-    let featured = ["vf4:NOH", "t4:205", "ttt:1", "vf4:GDN", "doa2:stage44", "t4:204", "vf4:CAS", "ttt:6", "t4:203", "vf4:SUI"];
-    stages.sort_by_key(|s| featured.iter().position(|&id| id == s.1).unwrap_or(featured.len()));
-    Menu::new(games, stages).with_art(root)
+    for r in &mut games {
+        let (known, extra): (Vec<_>, Vec<_>) = std::mem::take(&mut r.fighters).into_iter().enumerate().partition(|(i, f)| !extra(r.game, *i, &f.label));
+        r.main = known.len();
+        r.fighters = known.into_iter().chain(extra).map(|(_, f)| f).collect();
+    }
+    Menu::new(games, stages).with_art(root).at_home()
 }
 
 #[test]

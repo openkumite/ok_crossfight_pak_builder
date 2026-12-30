@@ -262,6 +262,48 @@ fn ball(out: &mut Vec<LineVertex>, at: Vec3, radius: f32, colour: [f32; 4]) {
     }
 }
 
+/// Everybody fights a moment, struck where they are drawn. `AUDIT` names a file for all the measures, `ONLY` a game.
+#[test]
+#[ignore = "requires all local converted game packs"]
+fn blows_touch_what_is_drawn() {
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").unwrap());
+    let only = std::env::var("ONLY").unwrap_or_default();
+    let menu = crate::selector::menu(&root);
+    let keys: Vec<_> = menu.games.iter().flat_map(|g| g.fighters.iter().map(|f| f.choices[0].clone())).filter(|k| k.starts_with(&only)).collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let fight = |key: &str| -> Result<String> {
+        let foe = if key.starts_with("t4:") { "t3:3:1" } else { "t4:Paul:1" };
+        let args = ["--player", key, "--opponent", foe, "--stage", "t4:0", "--mute", "--no-intros", "--ai", "1,2", "--hitboxes", "--positions", "-0.8,0,0.8,0"].map(str::to_owned);
+        let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+        for _ in 0..900 {
+            run.step_all(Default::default())?;
+        }
+        let [me, him, ..] = &run.hitboxes.audit;
+        // (some creatures' hands are feelers, where nothing is drawn)
+        let odd = |j: &str| key.starts_with("tobal2:") && j.starts_with("Hand");
+        let bare: Vec<_> = me.bare.iter().filter(|(j, b)| !odd(j) && b.0 * 10 > me.frames).map(|b| b.0).collect();
+        anyhow::ensure!(bare.is_empty() && me.ghosts.values().sum::<u32>() < 4, "BAD {bare:?} {:?}", me.ghosts);
+        Ok(format!("{} {}", me.report(), him.report()))
+    };
+    let mut all: Vec<_> = std::thread::scope(|s| {
+        let work = || {
+            let mut out = vec![];
+            while let Some(key) = keys.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                out.push(format!("{key}\t{}", fight(key).unwrap_or_else(|e| format!("{e:#}"))));
+            }
+            out
+        };
+        let hands: Vec<_> = (0..6).map(|_| s.spawn(work)).collect();
+        hands.into_iter().flat_map(|h| h.join().unwrap()).collect()
+    });
+    all.sort();
+    if let Some(file) = std::env::var_os("AUDIT") {
+        std::fs::write(file, all.join("\n")).unwrap();
+    }
+    let bad: Vec<_> = all.iter().filter(|l| !l.contains("\t{")).collect();
+    assert!(!all.is_empty() && bad.is_empty(), "{bad:#?}");
+}
+
 #[test]
 fn a_ball_is_as_large_as_the_volume() {
     let mut out = vec![];

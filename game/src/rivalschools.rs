@@ -6,12 +6,12 @@ use crate::{
     norm, Camera,
 };
 use anyhow::{anyhow, Context, Result};
-use glam::{Mat4, Vec3, Vec3Swizzles};
+use glam::{Mat4, Vec2, Vec3, Vec3Swizzles};
 use kumite_assets::console::formats::gltf_model::{rest_globals, ModelData};
 use kumite_sdk::gpu::{self, Renderer, SkinVertex, SkinnedModel, StaticVertex, Texture};
 use rivalschools_pak::{
     data::{Catalog, Kit, Pick, COUNT},
-    fight::guest::Guest,
+    fight::{guest::Guest, Glow},
 };
 use std::{path::Path, sync::Arc};
 use tekken_pak::Scene;
@@ -35,6 +35,44 @@ fn number(c: &Catalog, id: &str) -> Option<usize> {
     id.parse::<usize>().ok()?.checked_sub(1).filter(|n| *n < c.arenas.len())
 }
 
+/// What a fighter throws, on the sheet of their own effects.
+struct Shot {
+    id: &'static str,
+    /// Its pictures one after another: x, y, width, height.
+    cells: &'static [[f32; 4]],
+    look: Look,
+}
+#[derive(Clone, Copy, PartialEq)]
+enum Look {
+    Light,
+    /// A light with its head to the left in the picture.
+    Comet,
+    Ball,
+    /// With its point to the left in the picture.
+    Knife,
+}
+const SHEET: f32 = 256.;
+// shortcut: one look for all that a fighter throws, chosen by eye, until the moves' own choice is read
+const SHOTS: [Shot; 16] = [
+    Shot { id: "pl01", cells: &[[208., 176., 48., 48.]], look: Look::Light },
+    Shot { id: "pl02", cells: &[[96., 64., 48., 48.], [144., 64., 48., 48.]], look: Look::Light },
+    Shot { id: "pl03", cells: &[[128., 128., 64., 64.]], look: Look::Light },
+    Shot { id: "pl04", cells: &[[128., 32., 32., 32.], [160., 32., 32., 32.], [192., 32., 32., 32.], [224., 32., 32., 32.]], look: Look::Ball },
+    Shot { id: "pl05", cells: &[[0., 64., 32., 32.], [32., 64., 32., 32.], [64., 64., 32., 32.], [96., 64., 32., 32.]], look: Look::Ball },
+    Shot { id: "pl06", cells: &[[192., 32., 64., 64.]], look: Look::Ball },
+    Shot { id: "pl07", cells: &[[144., 64., 48., 80.]], look: Look::Light },
+    Shot { id: "pl10", cells: &[[0., 64., 64., 16.]], look: Look::Knife },
+    Shot { id: "pl11", cells: &AKIRA, look: Look::Light },
+    Shot { id: "pl12", cells: &[[128., 0., 64., 64.], [192., 0., 64., 64.]], look: Look::Light },
+    Shot { id: "pl13", cells: &[[96., 112., 80., 80.]], look: Look::Light },
+    Shot { id: "pl16", cells: &[[128., 160., 48., 48.]], look: Look::Light },
+    Shot { id: "pl17", cells: &AKIRA, look: Look::Light },
+    Shot { id: "pl18", cells: &[[0., 64., 64., 64.], [64., 64., 64., 64.]], look: Look::Light },
+    Shot { id: "pl19", cells: &[[128., 32., 32., 32.], [160., 32., 32., 32.], [192., 32., 32., 32.]], look: Look::Light },
+    Shot { id: "pl20", cells: &[[192., 160., 64., 32.], [192., 192., 64., 32.], [192., 224., 64., 32.]], look: Look::Comet },
+];
+const AKIRA: [[f32; 4]; 3] = [[0., 112., 64., 64.], [64., 112., 64., 64.], [128., 112., 64., 64.]];
+
 pub struct Pack;
 
 impl native::Pack for Pack {
@@ -55,8 +93,12 @@ impl native::Pack for Pack {
         let [me, partner] = guest.kits().map(|k| Body::new(r, k));
         let sparks = image::load_from_memory_with_format(&read(dir, "sparks.png")?, image::ImageFormat::Png)?.into_rgba8();
         let sparks = r.texture_smooth(sparks.width(), sparks.height(), &sparks);
+        let shot = SHOTS.iter().find(|s| c.fighters[id].file.ends_with(&format!("/{}.glb", s.id))).map(|s| -> Result<_> {
+            let sheet = image::load_from_memory_with_format(&read(dir, &format!("effects/{}.png", s.id))?, image::ImageFormat::Png)?.into_rgba8();
+            Ok((r.texture_smooth(sheet.width(), sheet.height(), &sheet), s))
+        });
         let name = c.fighters[id].name.clone();
-        Ok((Box::new(guest), Box::new(Team { me: me?, partner: partner?, sparks }), name))
+        Ok((Box::new(guest), Box::new(Team { me: me?, partner: partner?, sparks, shot: shot.transpose()? }), name))
     }
     fn arena(&self, r: &Renderer, dir: &Path, id: &str) -> Result<(Scene, Box<dyn native::Stage>, String)> {
         let c = catalog(dir)?;
@@ -183,6 +225,53 @@ struct Team {
     me: Body,
     partner: Body,
     sparks: Arc<Texture>,
+    shot: Option<(Arc<Texture>, &'static Shot)>,
+}
+
+/// The guest gives each shot as so many lights: the shot itself (always from one place of the common sheet), its flicker
+/// in four steps, and three it leaves behind.
+const LIGHTS: usize = 5;
+const SHOT_AT: f32 = 832.;
+/// The lights of the blows, and those of each shot.
+fn parted(lights: &[Glow]) -> (&[Glow], &[[Glow; LIGHTS]]) {
+    let (blows, shots) = lights.split_at(lights.iter().position(|l| l.cell[0] == SHOT_AT).unwrap_or(lights.len()));
+    (blows, shots.as_chunks().0)
+}
+
+/// Two triangles of a cell of a sheet, `right` and `up` reaching from the middle to its edges.
+fn card(at: Vec3, [right, up]: [Vec3; 2], [x, y, w, h]: [f32; 4], sheet: [f32; 2], color: [f32; 4]) -> [StaticVertex; 6] {
+    [(-1., 1.), (1., 1.), (1., -1.), (-1., 1.), (1., -1.), (-1., -1.)].map(|(a, b)| {
+        let uv = [(x + w * (a + 1.) / 2.) / sheet[0], (y + h * (1. - b) / 2.) / sheet[1]];
+        StaticVertex { pos: (at + right * a + up * b).into(), uv, color, cell: [0.; 4], normal: [0.; 4] }
+    })
+}
+
+impl Shot {
+    /// What covers and what is added to draw one of them.
+    fn draw(&self, lights: &[Glow; LIGHTS], side: Vec3, up: Vec3) -> [Vec<StaticVertex>; 2] {
+        let [head, flicker, left @ ..] = lights;
+        let step = ((flicker.cell[0] - 512.) / 64.) as usize;
+        let cell = self.cells[step % self.cells.len()];
+        let way = head.at - left[0].at;
+        let way = Vec2::new(way.dot(side), way.dot(up)).normalize_or(Vec2::NEG_X);
+        let axes = |wide: f32| {
+            let [half, tall] = [wide / 2., wide * cell[3] / cell[2] / 2.];
+            if matches!(self.look, Look::Comet | Look::Knife) {
+                // (the picture looks to the left, and stays upright)
+                let over = if way.x > 0. { Vec2::new(-way.y, way.x) } else { Vec2::new(way.y, -way.x) };
+                [-(side * way.x + up * way.y) * half, (side * over.x + up * over.y) * tall]
+            } else {
+                [side * half, up * tall]
+            }
+        };
+        let one = |l: &Glow, wide: f32, light: f32| card(l.at, axes(wide), cell, [SHEET; 2], [light, light, light, 1.]);
+        if matches!(self.look, Look::Ball | Look::Knife) {
+            // (a light is this much wider than what it shines on)
+            return [one(head, head.wide - 0.6, 1.).to_vec(), vec![]];
+        }
+        let behind = left.iter().flat_map(|l| one(l, l.wide, 0.15));
+        [vec![], one(head, head.wide, 1.).into_iter().chain(behind).collect()]
+    }
 }
 
 impl Drawn for Team {
@@ -199,17 +288,22 @@ impl Drawn for Team {
         let ahead = (target - eye).normalize_or(Vec3::NEG_Z);
         let side = ahead.cross(Vec3::Y).normalize_or(Vec3::X);
         let up = side.cross(ahead);
-        let mut points = vec![];
-        for l in guest.lights() {
-            let [x, y, w, h] = l.cell;
-            let (r, tall) = (l.wide / 2., l.wide * h / w / 2.);
-            let [red, green, blue] = l.tint.map(|c| f32::from(c) / 255.);
-            let color = [red, green, blue, 1.];
-            for (a, b) in [(-1., 1.), (1., 1.), (1., -1.), (-1., 1.), (1., -1.), (-1., -1.)] {
-                let uv = [(x + w * (a + 1.) / 2.) / 1024., (y + h * (1. - b) / 2.) / 128.];
-                points.push(StaticVertex { pos: (l.at + side * r * a + up * tall * b).into(), uv, color, cell: [0.; 4], normal: [0.; 4] });
+        let lights = guest.lights();
+        let (mut blows, shots) = parted(&lights);
+        if let Some((sheet, shot)) = &self.shot {
+            for lights in shots {
+                let [covers, adds] = shot.draw(lights, side, up);
+                sheets.push((sheet.clone(), covers, adds, vec![]));
             }
+        } else {
+            blows = &lights;
         }
+        let spark = |l: &Glow| {
+            let [_, _, w, h] = l.cell;
+            let [red, green, blue] = l.tint.map(|c| f32::from(c) / 255.);
+            card(l.at, [side * l.wide / 2., up * l.wide * h / w / 2.], l.cell, [1024., 128.], [red, green, blue, 1.])
+        };
+        let points: Vec<_> = blows.iter().flat_map(spark).collect();
         if !points.is_empty() {
             sheets.push((self.sparks.clone(), vec![], points, vec![]));
         }
@@ -234,4 +328,18 @@ impl native::Stage for Stage {
         // (the floor lies there in every arena)
         cam.eye.y = cam.eye.y.max(0.15);
     }
+}
+
+#[test]
+fn a_shot_is_told_from_blows_and_flies_with_its_point_ahead() {
+    let light = |x: f32, at: f32| Glow { at: Vec3::X * at, wide: 1., cell: [x, 0., 64., 32.], tint: [255; 3] };
+    let lights = [light(512., 0.), light(832., 3.), light(640., 3.), light(832., 2.), light(832., 1.), light(832., 0.)];
+    let (blows, shots) = parted(&lights);
+    assert_eq!((blows.len(), shots.len()), (1, 1));
+    let knife = SHOTS.iter().find(|s| s.look == Look::Knife).unwrap();
+    let [covers, adds] = knife.draw(&shots[0], Vec3::X, Vec3::Y);
+    assert!(adds.is_empty() && covers.len() == 6);
+    // (its point is at the left of the picture, and its upper edge stays up)
+    assert!(covers.iter().all(|p| (p.uv[0] == 0.) == (p.pos[0] > 3.) && (p.uv[1] == 0.25) == (p.pos[1] > 0.)));
+    assert!(SHOTS.iter().flat_map(|s| s.cells).all(|c| c[0] + c[2] <= SHEET && c[1] + c[3] <= SHEET));
 }

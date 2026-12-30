@@ -82,6 +82,12 @@ pub fn gone(r: &Renderer, mesh: &mut StaticMesh, count: usize) {
 
 pub trait Stage {
     fn pen(&self) -> Arc<dyn Pen>;
+    /// Loads the floors below the first, for a fight.
+    fn deepen(&mut self, _r: &Renderer, _dir: &Path) -> Result<()> {
+        Ok(())
+    }
+    /// Has the picture on this one of the floors.
+    fn floor(&mut self, _scene: &mut Scene, _level: usize) {}
     /// Moves what moves, and leaves out what stands before the fighters.
     fn show(&mut self, r: &Renderer, scene: &mut Scene, look: &Look);
     /// Keeps the camera, which looks at `focus`, where it can see.
@@ -98,6 +104,22 @@ pub trait Pen: Send + Sync {
     fn hold(&self, at: Vec3) -> Vec3;
     /// The screen's right for two fighters in a line along `axis`, where the arena is built to be seen from one side.
     fn view(&self, _axis: Vec3) -> Option<Vec3> {
+        None
+    }
+    /// How far one falls who is `at` a height past the edge of an open ring.
+    fn below(&self, _at: Vec3) -> Option<f32> {
+        None
+    }
+    /// Which of the arena's floors this is, 0 the one a round starts on.
+    fn level(&self) -> usize {
+        0
+    }
+    /// Is there an edge on the way between two places, over which one who is knocked falls to a floor below? The way back.
+    fn edge(&self, _from: Vec3, _to: Vec3) -> Option<Vec3> {
+        None
+    }
+    /// The floor below, one of them if there are more, and what the fall takes, of 10000.
+    fn next(&self, _pick: usize) -> Option<(Arc<dyn Pen>, i32)> {
         None
     }
     /// How high the floor is there, where it is not level.
@@ -585,7 +607,8 @@ mod tests {
                 let mut frames = 0;
                 for t in 0..500 {
                     let mut pads = [Pad::default(); 2];
-                    pads[thrower].buttons = if t < 3 { buttons } else { 0 };
+                    // (a stance may push the other out of reach at first: he tries again)
+                    pads[thrower].buttons = if t < 3 || thrower == 1 && frames == 0 && t % 60 < 3 { buttons } else { 0 };
                     pads[thrower].right = title == Title::KofMi2 && thrower == 0 && t < 3;
                     pads[1 - thrower].up = t > 300 && t % 20 < 3;
                     g.step_pads(pads);

@@ -2,7 +2,7 @@
 use super::*;
 
 /// The music waits for a paused match without a sound.
-const PAUSED: (f32, u32) = (0., 1);
+pub(super) const PAUSED: (f32, u32) = (0., 1);
 
 pub(super) fn load_scene(renderer: &Renderer, title: Title, base: &Path, id: usize) -> Scene {
     let gd = base.join("gamedata");
@@ -30,6 +30,11 @@ struct Loader<'a> {
     br3: bool,
     cage: bool,
     audio: bool,
+}
+/// A fighter of no match.
+pub(super) fn alone(renderer: &Renderer, root: &Path, who: &Choice) -> Result<(Fighter, Body)> {
+    let loader = Loader { root, renderer, vf_stage: None, floor: None, floor_y: 0., br3: false, cage: false, audio: false };
+    loader.player(who, false).map(|(fighter, body, _)| (fighter, body))
 }
 impl Loader<'_> {
     fn player(&self, choice: &Choice, ai: bool) -> Result<(Fighter, Body, String)> {
@@ -196,8 +201,66 @@ pub(super) fn installed(root: &Path, title: Title) -> bool {
         _ => kumite_fs::exists(&root.join("packs").join(title.kind()).join("manifest.json")),
     }
 }
+/// Is this from Tekken 2?
+fn second(source: &serde_json::Value) -> bool {
+    source.as_str().is_some_and(|s| s.starts_with("Tekken 2 "))
+}
+
+/// Tekken 3's red splash as one of Tekken Tag's bursts: thrown along the blow, slower and slower, dimmer at the end.
+fn splash(t3: &tekken::vfx::EffectsData, sheet: usize) -> tekken::vfx::BurstSet {
+    let (strip, mut at, mut speed) = (&t3.spark, 0., 0.05);
+    let frames = (1..=strip.life.max(1)).map(|age| {
+        if age > 1 {
+            speed *= 118. / 128.;
+            at += speed;
+        }
+        let cell = strip.cells.get(age as usize - 1).or(strip.cells.last()).copied().unwrap_or(0);
+        let late = (age + 10).saturating_sub(strip.life) as f32;
+        [0., 0., at, 1., late * 9.6 / 128., cell as f32]
+    });
+    tekken::vfx::BurstSet { cell: 0, sheet, alpha: false, size: 0.754, level: 1., random: false, paths: Arc::new(vec![frames.collect()]) }
+}
+
+/// An arena's song out of Tekken 3's pack: that of the fighter whose home it is.
+fn home_song(dir: &Path, id: usize) -> Result<Option<ok_pak_assets::sound::Track>> {
+    let homes: serde_json::Value = serde_json::from_slice(&kumite_fs::read(&dir.join("gamedata/stages.json"))?)?;
+    let place = homes["stages"].as_array().into_iter().flatten().find(|s| s["id"] == id);
+    let home = place.and_then(|s| s["home_names"][0].as_str());
+    let songs = tekken::sound::SoundData::load(&ok_pak_assets::Assets { root: dir.to_owned() });
+    // (the first game's arenas have their own; Counter-Strike has none: a fighter's)
+    let own = dir.join(format!("audio/music/t1_{id}.flac"));
+    Ok(if kumite_fs::exists(&own) {
+        Some(ok_pak_assets::sound::Track::plain(&own, true))
+    } else if place.is_some_and(|s| second(&s["source"])) {
+        // (many of its fighters have a song in Tekken 3 too)
+        let list: serde_json::Value = serde_json::from_slice(&kumite_fs::read(&dir.join("gamedata/music.json"))?)?;
+        let song = list["bgm"].as_array().into_iter().flatten().position(|b| second(&b["source"]) && b["characters"].as_array().is_some_and(|c| c.iter().any(|c| c.as_str() == home)));
+        // (as in the arcade: the disc's own set 0 is the PlayStation's arrangement)
+        songs.ok().zip(song).and_then(|(s, id)| s.music_column(id, 1).or_else(|| s.music(id)).cloned())
+    } else {
+        songs.ok().and_then(|s| home.map_or_else(|| s.music(7 + id % 20), |h| s.music_for(h)).cloned())
+    })
+}
+
+/// How many times `Runtime::load_by_steps` waits, but for the players.
+pub(super) const STEPS: usize = 6;
+async fn next_picture() {
+    let mut waited = false;
+    std::future::poll_fn(|_| if std::mem::replace(&mut waited, true) { std::task::Poll::Ready(()) } else { std::task::Poll::Pending }).await
+}
+
 impl Runtime {
+    /// At once, without a page to show meanwhile.
     pub(super) fn load(root: &Path, args: &[String], renderer: Renderer, ctx: &egui::Context) -> Result<Self> {
+        let mut task = std::pin::pin!(Self::load_by_steps(root, args, renderer, ctx));
+        loop {
+            if let std::task::Poll::Ready(run) = task.as_mut().poll(&mut std::task::Context::from_waker(std::task::Waker::noop())) {
+                return run;
+            }
+        }
+    }
+    /// Waits for the next picture after every slow part: `STEPS` times, and once more for each player.
+    pub(super) async fn load_by_steps(root: &Path, args: &[String], renderer: Renderer, ctx: &egui::Context) -> Result<Self> {
         ensure!(arg(args, "--rules").is_none_or(|s| s == "crossover-v1"), "only --rules crossover-v1 is supported");
         ensure!(!args.iter().any(|s| ["--host", "--join"].contains(&s.as_str())), "use --online CODE or --net-local PORT --net-peer ADDRESS:PORT --net-player 0|1");
         let player = arg(args, "--player").unwrap_or_else(|| "ttt:paul".into());
@@ -293,8 +356,6 @@ impl Runtime {
                 let stage = stage_name.parse::<usize>()?;
                 ensure!(soulcalibur2_pak::rules::STAGES.contains(&stage), "unknown Soulcalibur II arena");
                 let ground = soulcalibur2_pak::rules::arena::Arena::load(&dir, stage)?;
-                let x = ground.start_x();
-                spawn = Some([-x, x].map(|p| Vec3::X * p));
                 soul_ground = Some(Arc::new(ground));
                 soul_arena = Some(Box::new(sc2::view::Preview::load(&dir, &renderer, stage, true)?));
                 (None, None, format!("Soulcalibur II · {stage}"))
@@ -351,21 +412,7 @@ impl Runtime {
                 let scene = load_scene(&renderer, title_id, &dir, id);
                 ensure!(!scene.sky.is_empty() || !scene.statics.is_empty(), "the arena did not load");
 
-                let track = if title_id == Title::T3 {
-                    // (its songs are the fighters': the one whose home this is)
-                    let homes: serde_json::Value = serde_json::from_slice(&kumite_fs::read(&dir.join("gamedata/stages.json"))?)?;
-                    let home = homes["stages"].as_array().into_iter().flatten().find(|s| s["id"] == id).and_then(|s| s["home_names"][0].as_str());
-                    let songs = tekken::sound::SoundData::load(&ok_pak_assets::Assets { root: dir.clone() });
-                    // (the first game's arenas have their own; Counter-Strike has none: a fighter's)
-                    let own = dir.join(format!("audio/music/t1_{id}.flac"));
-                    if kumite_fs::exists(&own) {
-                        Some(ok_pak_assets::sound::Track::plain(&own, true))
-                    } else {
-                        songs.ok().and_then(|s| home.map_or_else(|| s.music(7 + id % 20), |h| s.music_for(h)).cloned())
-                    }
-                } else {
-                    sound.as_ref().and_then(|s| s.arena_music(id)).cloned()
-                };
+                let track = if title_id == Title::T3 { home_song(&dir, id)? } else { sound.as_ref().and_then(|s| s.arena_music(id)).cloned() };
                 (Some(scene), track, stage["name"].as_str().unwrap_or(stage_name).to_string())
             }
             Title::T4 => {
@@ -390,11 +437,14 @@ impl Runtime {
             }
             _ => {
                 let pack = native::of(title_id).context("no arenas")?;
-                let (scene, around, label) = pack.arena(&renderer, &assets(root, title_id), stage_name)?;
+                let dir = assets(root, title_id);
+                let (scene, mut around, label) = pack.arena(&renderer, &dir, stage_name)?;
+                around.deepen(&renderer, &dir)?;
                 stage = Some(around);
                 (Some(scene), None, label)
             }
         };
+        next_picture().await;
         let loader = Loader {
             root,
             renderer: &renderer,
@@ -406,16 +456,22 @@ impl Runtime {
             audio: !args.iter().any(|a| a == "--mute"),
         };
         let (f0, b0, n0) = loader.player(&lineup.players[0], ai[0]).context("loading player one")?;
+        next_picture().await;
         let (f1, b1, n1) = loader.player(&lineup.players[1], ai[1]).context("loading player two")?;
+        next_picture().await;
         let mut guests = Vec::new();
         let mut extra_fighters = Vec::new();
         for (i, pick) in picks.iter().enumerate().skip(2) {
             let (fighter, body, name) = loader.player(pick, ai[i]).with_context(|| format!("loading player {}", i + 1))?;
             guests.push((body, name));
+            next_picture().await;
             extra_fighters.push(fighter);
         }
         let shown = [(&f0, &n0), (&f1, &n1)].into_iter().chain(extra_fighters.iter().zip(guests.iter().map(|g| &g.1)));
-        let sizes: Vec<_> = picks.iter().zip(shown).map(|(pick, (f, name))| size::of(pick.title, name, f.rig(0))).collect();
+        let sizes: Vec<_> = picks.iter().zip(shown).map(|(pick, (f, name))| (size::of(pick.title, name, f.rig(0)), flesh::Body::of(pick.title, name))).collect();
+        let blows = [&f0, &f1].into_iter().chain(&extra_fighters).map(|f| blows::Own::load(root, f)).collect();
+        let sparks = [&f0, &f1].into_iter().chain(&extra_fighters).map(|f| sparks::Own::load(&renderer, root, f)).collect::<Result<_>>()?;
+        next_picture().await;
         let names = [n0, n1];
         let bodies = [b0, b1];
         let mut game = Match::new([f0, f1], vf_arena, vf_code.is_some());
@@ -434,6 +490,9 @@ impl Runtime {
         game.pen = stage.as_ref().map(|s| s.pen());
         if title_id == Title::Tobal2 {
             game.ring_half_width = Some(tobal2_pak::rules::fight::EDGE * tobal2_pak::rules::fight::guest::UNIT);
+        }
+        if title_id == Title::Toshinden2 {
+            game.ring_half_width = Some(crate::toshinden2::EDGE);
         }
         game.walls = scene.as_ref().and_then(|s| s.walls.clone());
         if let Some(p) = spawn {
@@ -483,14 +542,15 @@ impl Runtime {
             t.crossover_calibrate();
             t
         });
+        next_picture().await;
         let walls = scene.as_ref().map_or(&[][..], |s| &s.t4_quads);
-        for (r, &k) in game.reactions.iter_mut().zip(&sizes) {
-            r.grow(k);
+        for (r, (k, flesh)) in game.reactions.iter_mut().zip(&sizes) {
+            r.grow(*k, flesh.clone());
         }
         let party = if group {
             let mut p = Party::new(&mut game, extra_fighters, if teams { Rules::Teams } else { Rules::Free })?;
-            for (i, &k) in sizes.iter().enumerate().skip(2) {
-                p.grow(&mut game, i, k);
+            for (i, (k, flesh)) in sizes.iter().enumerate().skip(2) {
+                p.grow(&mut game, i, *k, flesh.clone());
             }
             p.set_world(&mut game, body.as_ref(), walls);
             Some(Box::new(p))
@@ -504,6 +564,7 @@ impl Runtime {
             None
         };
 
+        next_picture().await;
         let (overlay, announcer) = {
             let everyone: Vec<String> = names.iter().chain(guests.iter().map(|g| &g.1)).cloned().collect();
             overlay::Overlay::load(ctx, root, args, &everyone, br3)?
@@ -513,6 +574,7 @@ impl Runtime {
             track = announcer.as_ref().and_then(|a| a.music(16)).cloned();
             ensure!(track.is_some(), "T3 Jin Arena music missing from HUD asset pack");
         }
+        next_picture().await;
         let t3 = ok_pak_assets::Assets { root: assets(root, Title::T3) };
         let mut vfx = tekken::vfx::Vfx::new(&tag);
         let mut effect_root = ttt_root;
@@ -521,14 +583,21 @@ impl Runtime {
             if vfx.data.is_none() {
                 vfx = tekken::vfx::Vfx::new(&t3);
                 effect_root = t3.root;
-            } else if let Some(tag) = vfx.data.as_mut().filter(|data| data.objects_sheet == 0)
+            } else if let Some(tag) = &mut vfx.data
                 && let Some(data) = tekken::vfx::EffectsData::load(&t3)
             {
                 let file = "t3_atlas.png";
-                tag.add_t3_objects(data, file);
+                tag.bursts.insert("spark".into(), splash(&data, tag.sheets.len() + 1));
+                if tag.objects_sheet == 0 {
+                    tag.add_t3_objects(data, file);
+                } else {
+                    tag.sheets.push((file.to_owned(), data.cols, data.rows));
+                }
                 effect_sheets.insert(file.to_owned(), effect_atlas(&renderer, &t3.root.join("pictures/effects/atlas.png"), true));
             }
         }
+        // (another game's arena, which has no dust of Tekken Tag's: that of its first)
+        vfx.set_stage(stage_name.parse().ok().filter(|_| title_id == Title::Ttt).unwrap_or(0));
         let effect_texture = effect_atlas(&renderer, &effect_root.join("pictures/effects/atlas.png"), true).unwrap_or_else(|| renderer.texture(1, 1, &[0; 4]));
         let mut sparring = crate::rules::sparring::Sparring::default();
         if let Some(i) = game.seat(Title::Ttt)
@@ -554,10 +623,8 @@ impl Runtime {
             }
         };
         let scripts = [script(0)?, script(1)?, script(2)?, script(3)?];
+        next_picture().await;
         let mut audio = (!args.iter().any(|a| a == "--mute")).then(Audio::default);
-        if let Some(a) = &audio {
-            kumite_sdk::levels(a.music_volume, a.sfx_volume, a.mono, PAUSED);
-        }
         if let Some(a) = &mut audio {
             if let Some(stage) = &soul_arena {
                 match sc2::soundtrack::decode(&assets(root, Title::Sc2), sc2::soundtrack::battle(stage.id, None, false)) {
@@ -612,6 +679,9 @@ impl Runtime {
             beast_stage,
             slam: [false; 4],
             tag_sound: sound,
+            blows,
+            sparks,
+            struck: [false; MAX],
             striker: body.map(Box::new),
             effect_sheets,
             effect_root,
@@ -632,7 +702,8 @@ impl Runtime {
             replay_start: None,
             audio,
             paused: false,
-            training_row: 0,
+            menu: None,
+            quiet: ["--no-music", "--no-sfx"].map(|off| args.iter().any(|a| a == off)),
             hitboxes: crate::hitboxes::Hitboxes::new(args.iter().any(|a| a == "--hitboxes")),
             skip: false,
             sound_state: Default::default(),
@@ -680,8 +751,9 @@ fn yoshimitsu_skin_follows_a_bakuryu_drive_and_replay() -> Result<()> {
 
 #[cfg(test)]
 fn yoshimitsu_night(root: &Path, seed: u32, drives: &mut std::collections::BTreeSet<u16>, replay_frames: &mut usize) -> Result<()> {
-    let seed = seed.to_string();
-    let args = ["--player", "br3:bakuryu", "--opponent", "ttt:yoshimitsu", "--stage", "ttt:1", "--ai", "1,2", "--rounds", "2", "--seed", &seed].map(String::from);
+    // (another start is another fight)
+    let x = 0.6 + seed as f32 * 0.1;
+    let args = ["--player", "br3:bakuryu", "--opponent", "ttt:yoshimitsu", "--stage", "ttt:1", "--ai", "1,2", "--rounds", "2", "--positions", &format!("-{x},0,{x},0")].map(String::from);
     let mut run = Runtime::load(root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
     for frame in 0..8000 {
         run.step_all([Pad::default(); MAX])?;
@@ -1081,7 +1153,7 @@ fn uranus_chain_and_devil_tail_on_castle() -> Result<()> {
             pads[0].buttons = 6;
         }
         run.step_all(pads)?;
-        if run.game.phase != CrossPhase::Fight {
+        if run.game.phase != ok_pak_common::versus::Phase::Fight {
             continue;
         }
         run.draw(&mut screen, [640., 360.])?;
@@ -1250,5 +1322,174 @@ fn deceptions_fighters_stand_on_the_ground() -> Result<()> {
         }
     }
     ensure!(off.is_empty(), "{}", off.join("\n"));
+    Ok(())
+}
+
+/// One fighter of every game.
+#[cfg(test)]
+const EACH: [&str; 24] = [
+    "t3:Paul:1",
+    "ttt:Yoshimitsu:1",
+    "t4:Paul:1",
+    "t5:jinkazama",
+    "vf4:JDK",
+    "doa2:Kasumi",
+    "doa3:Hayate",
+    "br1:fox",
+    "br2:yugo",
+    "br3:jenny",
+    "sc2:Mitsurugi",
+    "mkd:baraka:1",
+    "tobal2:Chuji",
+    "lastbronx:Joe",
+    "ehrgeiz:Sephiroth",
+    "garouden:bunshichitanba",
+    "kofmi2:kyokusanagi",
+    "bushidoblade2:Matsumushi",
+    "taofeng:divinefist",
+    "sfex3:Ryu",
+    "rivalschools:Batsu",
+    "budokai3:Goku",
+    "toshinden2:kayinamoh",
+    "zerodivide:Zero",
+];
+#[cfg(test)]
+#[test]
+#[ignore = "needs every pack in OPENKUMITE_ASSETS"]
+fn every_game_lends_its_reactions() -> Result<()> {
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let (root, only) = (&*root, std::env::var("ONLY").unwrap_or_default());
+    let failed: Vec<_> = std::thread::scope(|scope| {
+        let runs: Vec<_> = EACH
+            .into_iter()
+            .filter(|w| w.starts_with(&only))
+            .map(|who| {
+                (
+                    who,
+                    scope.spawn(move || -> Result<()> {
+                        let renderer = Renderer { size: [320., 180.] };
+                        let loader = Loader { root, renderer: &renderer, vf_stage: None, floor: None, floor_y: 0., br3: who.starts_with("br3"), cage: false, audio: false };
+                        let load = |id: &str| -> Result<_> { Ok(loader.player(&Choice::parse(id)?, false)?.0) };
+                        let victim = if who.starts_with("t3") { "ttt:Paul:1" } else { "t3:Paul:1" };
+                        let mut m = Match::new([load(who)?, load(victim)?], None, false);
+                        let start = std::time::Instant::now();
+                        m.set_world(None, &[]);
+                        println!("{who}: {:?}, {} ms", m.reactions[1].lent(), start.elapsed().as_millis());
+                        ensure!(m.reactions[1].lent().is_some_and(|k| k.all()), "{who} lends too little");
+                        Ok(())
+                    }),
+                )
+            })
+            .collect();
+        runs.into_iter().filter_map(|(who, r)| r.join().map_or_else(|_| Some(format!("{who}: panicked")), |r| r.err().map(|e| format!("{who}: {e:#}")))).collect()
+    });
+    ensure!(failed.is_empty(), "{failed:#?}");
+    Ok(())
+}
+
+/// Whoever is struck moves as in the game of the one who strikes: `by` fights somebody who only stands there.
+#[cfg(test)]
+fn struck_by(root: &Path, by: &str, victim: &str) -> Result<String> {
+    let args = ["--player", by, "--opponent", victim, "--stage", "t4:0", "--mute", "--no-intros", "--ai", "1", "--rounds", "9", "--positions", "-0.8,0,0.8,0"].map(str::to_owned);
+    let mut run = Runtime::load(root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+    let (mut seen, mut last) = (std::collections::BTreeMap::<String, Vec<String>>::new(), None::<String>);
+    let (mut blows, mut own, mut longest, mut deepest) = (0, 0, 0, f32::INFINITY);
+    let title = run.game.fighters[0].title();
+    for _ in 0..2400 {
+        run.step_all(Default::default())?;
+        if run.game.phase != ok_pak_common::versus::Phase::Fight {
+            last = None;
+            continue;
+        }
+        let hit = run.game.hits.iter().rfind(|h| h.attacker == 0 && !h.blocked).map(|h| h.attack.name.clone());
+        let held = run.game.grappling().is_some();
+        let stand = run.game.reactions[1].stands_in();
+        if let Some(name) = hit.filter(|_| !held) {
+            blows += 1;
+            own += usize::from(stand.as_ref().is_none_or(|s| s.0 != title));
+            last = Some(name);
+        }
+        let Some((_, motion, frames, hips)) = stand else { continue };
+        (longest, deepest) = (longest.max(frames), deepest.min(hips));
+        if let Some(name) = &last {
+            let all = seen.entry(name.clone()).or_default();
+            if all.last() != Some(&motion) && all.len() < 12 {
+                all.push(motion);
+            }
+        }
+    }
+    let list: Vec<_> = seen.iter().map(|(k, v)| format!("    {k}: {}", v.join(" "))).collect();
+    let told = format!("{by} on {victim}: {blows} blows, {own} not lent, held {longest} at most, hips {deepest:.2} at least\n{}", list.join("\n"));
+    // (in Tekken whoever is down lies until he presses for it)
+    let lies = matches!(title, Title::T3 | Title::Ttt | Title::T4);
+    ensure!(own == 0 && (lies || longest < 599) && deepest > 0.05, "{told}");
+    Ok(told)
+}
+#[cfg(test)]
+#[test]
+#[ignore = "needs every pack in OPENKUMITE_ASSETS"]
+fn the_struck_react_as_in_the_strikers_game() -> Result<()> {
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let (root, only) = (&*root, std::env::var("ONLY").unwrap_or_default());
+    let pairs: Vec<_> = EACH
+        .into_iter()
+        .flat_map(|by| ["t3:Paul:1", "br2:yugo", "t4:Paul:1", "mkd:scorpion:1"].into_iter().filter(move |v| v[..3] != by[..3]).map(move |v| (by, v)))
+        .filter(|(by, _)| by.starts_with(&only))
+        .collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let all: Vec<_> = std::thread::scope(|s| {
+        let work = || {
+            std::iter::from_fn(|| pairs.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)))
+                .map(|(by, v)| struck_by(root, by, v).unwrap_or_else(|e| format!("BAD {by} on {v}: {e:#}")))
+                .collect::<Vec<_>>()
+        };
+        let hands: Vec<_> = (0..6).map(|_| s.spawn(work)).collect();
+        hands.into_iter().flat_map(|h| h.join().unwrap_or_else(|_| vec!["BAD: panicked".into()])).collect()
+    });
+    all.iter().for_each(|l| println!("{l}"));
+    let bad = all.iter().filter(|l| l.starts_with("BAD")).count();
+    for by in EACH.into_iter().filter(|by| by.starts_with(&only)) {
+        ensure!(all.iter().any(|l| l.starts_with(by) && !l.contains(": 0 blows")), "{by} strikes nobody");
+    }
+    ensure!(bad == 0, "{bad} of {} are not lent every reaction", all.len());
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "needs every pack in OPENKUMITE_ASSETS"]
+fn the_bar_is_full_when_the_match_is_loaded() -> Result<()> {
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let args = "--player t3:Paul:1 --opponent br2:yugo --stage t4:0 --mute --no-intros".split(' ').map(str::to_owned).collect::<Vec<_>>();
+    let ctx = Default::default();
+    let mut task = std::pin::pin!(Runtime::load_by_steps(&root, &args, Renderer { size: [320., 180.] }, &ctx));
+    let mut waits = 0;
+    let run = loop {
+        match task.as_mut().poll(&mut std::task::Context::from_waker(std::task::Waker::noop())) {
+            std::task::Poll::Ready(run) => break run,
+            std::task::Poll::Pending => waits += 1,
+        }
+    };
+    run?;
+    ensure!(waits == STEPS + 2, "{waits} waits");
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "needs Tekken 3's pack in OPENKUMITE_ASSETS"]
+fn tekken_2_arenas_play_the_arcades_songs() -> Result<()> {
+    let dir = assets(&PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?), Title::T3);
+    let songs = tekken::sound::SoundData::load(&ok_pak_assets::Assets { root: dir.clone() })?;
+    let homes: serde_json::Value = serde_json::from_slice(&kumite_fs::read(&dir.join("gamedata/stages.json"))?)?;
+    let arenas: Vec<_> = homes["stages"].as_array().context("stages")?.iter().filter(|s| second(&s["source"])).collect();
+    ensure!(!arenas.is_empty());
+    for s in arenas {
+        let id = s["id"].as_u64().context("id")? as usize;
+        let path = home_song(&dir, id)?.with_context(|| format!("no song in {}", s["name"]))?.file;
+        println!("{id} {} {}", s["name"], path.display());
+        ensure!(kumite_fs::exists(&path), "{} is missing", path.display());
+        ensure!((0..99).all(|n| songs.music_column(n, 0).is_none_or(|t| t.file != path)), "{}: arranged", s["name"]);
+    }
     Ok(())
 }

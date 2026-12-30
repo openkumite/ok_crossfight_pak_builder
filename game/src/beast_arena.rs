@@ -3,9 +3,11 @@
 use super::{beast_show as show, Camera, Context, Path, Renderer, Result, Title, Vec3};
 use crate::rules::ring::Ring;
 use anyhow::{anyhow, bail, ensure};
-use bloody_roar_pak::audio::Audio;
 use bloody_roar_pak::present::{backdrop, br1_props};
-use bloody_roar_pak::rules::assets::Assets;
+use bloody_roar_pak::rules::assets::{
+    game_tables::{self, GameTables},
+    Assets,
+};
 use bloody_roar_pak::rules::fight::stage::{anim, br1, Stage};
 use bloody_roar_pak::rules::fight::{fight_data, version};
 use bloody_roar_pak::rules::formats::br3_ti;
@@ -19,8 +21,11 @@ use std::{
     sync::Arc,
 };
 
+/// The PlayStation games' rooms are built so much larger here: their fences reach their own people's chests, and beside
+/// the arenas of the other games everybody looked a giant in them.
+const ROOM: f32 = 1.25;
 /// The PlayStation games' units to the metre, and what a unit of Bloody Roar 2's converted models has of them.
-const UNITS: f32 = 256.;
+const UNITS: f32 = 256. / ROOM;
 const GROW: f32 = 300. / UNITS;
 /// The ways out over the walls, in the order the scenery and the rules have them.
 const WAYS: [Vec3; 4] = [Vec3::X, Vec3::NEG_X, Vec3::Z, Vec3::NEG_Z];
@@ -230,6 +235,15 @@ pub(super) fn offered(dir: &Path, title: Title) -> Vec<(String, String)> {
     }
 }
 
+/// Whom the stories of Bloody Roar 2 meet most often in an arena; the extra ones are built from the first nine.
+fn dweller(t: &GameTables, stage: usize) -> usize {
+    let met = |who: usize, there: bool| {
+        let fights = t.story_count.iter().zip(t.story_opponents.iter().zip(&t.story_stages));
+        fights.flat_map(|(&n, (o, s))| o.iter().zip(s).take(n.into())).filter(|&(&o, &s)| usize::from(o) == who && (!there || usize::from(s) == stage % 9)).count()
+    };
+    (0..11).max_by_key(|&who| (met(who, true), std::cmp::Reverse(met(who, false)))).unwrap_or(0)
+}
+
 /// Its song: how fast, and the samples of both sides.
 pub(super) fn song(dir: &Path, title: Title, code: &str) -> Result<(u32, Vec<i16>)> {
     use bloody_roar_pak::rules::formats::{adp, music};
@@ -240,7 +254,8 @@ pub(super) fn song(dir: &Path, title: Title, code: &str) -> Result<(u32, Vec<i16
             music::decode(kumite_fs::read(&dir.join(br1::music_file(br1::music_track(s.g94))))?)
         }
         Title::Br2 => {
-            let track = fight_data::music_tracks(true, 0, number(offered(dir, title))?).0;
+            // (the game plays its fighters' songs: that of the one whose place this is)
+            let track = fight_data::music_tracks(false, dweller(game_tables::get(), number(offered(dir, title))?), 0).0;
             music::decode(kumite_fs::read(&dir.join(format!("audio/music/BR2_MC{:02}_ch{}.xa", track / 8 + 1, track % 8)))?)
         }
         // (its first song is the menus')
@@ -271,7 +286,7 @@ impl Arena {
         stage.debris_count = data.debris.len();
         let hp = stage.walls.hp;
         // (the first game's walls stand a quarter of a metre outside its ring, but for Mitsuko's thick ones)
-        let out = if imported && code != "MIT00" { 0.25 } else { 0. };
+        let out = if imported && code != "MIT00" { 0.25 * ROOM } else { 0. };
         let half = Vec2::new(stage.ring.hx.into(), stage.ring.hz.into()) / UNITS + out;
         let ring = Ring::new(half, NATIVE.map(|k| hp[k] != 0), hp.iter().any(|&h| h > 0), [f32::from(stage.ring.drop) / UNITS; 4]);
 
@@ -280,12 +295,13 @@ impl Arena {
         let mut parts = vec![];
         let plain = |_: usize| None;
         if imported {
+            let place = Mat4::from_scale(Vec3::splat(ROOM));
             let glb = kumite_fs::read(&dir.join(format!("stages/{code}.glb")))?;
             let back = format!("{code}_background");
             let sky = ModelData::from_glb_with(&glb, None, &|n| n == back).map_err(|e| anyhow!(e))?;
-            parts.extend(build(r, &sky, &white, Mat4::IDENTITY, What::Sky, &|_| true, &plain));
+            parts.extend(build(r, &sky, &white, place, What::Sky, &|_| true, &plain));
             let wall = |p: &_| data.stage.prim_node(p).strip_prefix("tmd_023_wall").and_then(|k| k.parse::<usize>().ok());
-            parts.extend(build(r, &data.stage, &white, Mat4::IDENTITY, What::Still, &|p| wall(p).is_none(), &plain));
+            parts.extend(build(r, &data.stage, &white, place, What::Still, &|p| wall(p).is_none(), &plain));
             for k in 0..4 {
                 parts.extend(build(r, &data.stage, &white, Mat4::IDENTITY, What::Wall(k), &|p| wall(p) == Some(k), &plain));
                 if let Some(m) = data.br1_walls.get(k) {
@@ -326,15 +342,7 @@ impl Arena {
         let props = data.br1_props.as_ref().zip(data.br1_stage.as_ref()).map(|(t, b)| RefCell::new(br1_props::Props::new(t, b)));
         // (the stage's own bank: 0x80 and on)
         let bank = if imported { data.br1_banks.get(2) } else { data.sound_banks.get(2) };
-        let sounds = std::array::from_fn(|tone| {
-            let Some((_, bytes, volumes)) = bank else { return [].into() };
-            let mut mixer = Audio::offline(48000.);
-            mixer.load_bank("stage", bytes);
-            mixer.play_tone("stage", tone, volumes.get(tone).copied().unwrap_or(0x1000), 60);
-            let mut pcm = mixer.render_offline(3 * 48000);
-            pcm.truncate(pcm.iter().rposition(|s| s.abs() > 1e-5).map_or(0, |i| (i + 2) & !1));
-            pcm.into()
-        });
+        let sounds = std::array::from_fn(|tone| crate::blows::tone(bank, tone, 60));
         let console = Console { data, stage, cycled, props, sounds, imported };
         Ok((Self { parts, console: Some(console), show: None, frame: 0, stood: NATIVE.map(|k| hp[k] > 0), white, heard: vec![] }, ring))
     }
@@ -450,7 +458,7 @@ impl Arena {
         let near = WAYS.map(|w| away.dot(w) > 70f32.to_radians().cos());
         let console = self.console.as_ref();
         let native = (cam.target * UNITS * Vec3::new(1., -1., -1.)).to_array().map(|v| v as i16);
-        let own = Mat4::from_scale(Vec3::splat(if console.is_some_and(|c| c.imported) { 1. / GROW } else { 1. }));
+        let own = Mat4::from_scale(Vec3::splat(if console.is_some_and(|c| c.imported) { ROOM / GROW } else { 1. }));
         let grow = Mat4::from_scale(Vec3::splat(GROW));
         let props = console.and_then(|c| c.props.as_ref()).map(|p| {
             let mut p = p.borrow_mut();
@@ -483,7 +491,7 @@ impl Arena {
                 What::Wall(k) if !stands[k] || near[k] => None,
                 What::Wall(k) => {
                     let shake = console.map_or(0, |c| c.stage.walls.offset[NATIVE[k]].abs());
-                    let size = if console.is_some_and(|c| !c.imported) { grow } else { Mat4::IDENTITY };
+                    let size = console.map_or(Mat4::IDENTITY, |c| if c.imported { Mat4::from_scale(Vec3::splat(ROOM)) } else { grow });
                     Some(Mat4::from_translation(WAYS[k] * shake as f32 / UNITS) * size)
                 }
                 What::Object(k) => console.and_then(|c| anim::object_xf(c.data.stage_no, k, &anim::View::Frame(frame), native, &c.data.trig)).map(|m| grow * m),

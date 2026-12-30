@@ -110,7 +110,7 @@ mod tests {
     fn runtime(slots: [u32; 2]) -> Runtime {
         let vm = Box::new(Machine::with_ram(Ram::default(), Box::new(GameImage(Default::default()))));
         let initial = vm.ram.bytes.clone().into_boxed_slice();
-        Runtime { vm, slots, brain: 0, initial, cpu: false, decisions: Default::default(), previous_pad: 0, clock: Clock::new(50) }
+        Runtime { vm, slots, brain: 0, initial: initial.into(), cpu: false, decisions: Default::default(), previous_pad: 0, clock: Clock::new(50) }
     }
 
     #[test]

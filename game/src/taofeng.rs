@@ -4,6 +4,7 @@ use crate::{
     beast_arena::Sheet,
     cage,
     doa3::go_round,
+    garouden::{cards, effects, seed},
     kofmi2::{flat, over},
     native::{self, Drawn, Native},
     norm, Camera,
@@ -76,7 +77,7 @@ impl native::Pack for Pack {
         let fighter = all.fighters.iter().find(|f| norm(&f.name) == norm(name)).context("unknown Tao Feng fighter")?;
         let costume = outfit.parse::<usize>()?.checked_sub(1).context("costumes begin at 1")?;
         let (guest, looks) = Guest::load(&|file: &str| read(dir, file), fighter, costume)?;
-        Ok((Box::new(guest), Box::new(Body::new(r, looks)), fighter.name.clone()))
+        Ok((Box::new(guest), Box::new(Body::new(r, dir, looks)?), fighter.name.clone()))
     }
     fn arena(&self, r: &Renderer, dir: &Path, id: &str) -> Result<(Scene, Box<dyn native::Stage>, String)> {
         let all = index(dir)?;
@@ -124,6 +125,42 @@ fn linear([r, g, b, a]: [f32; 4]) -> [f32; 4] {
     [r, g, b, a]
 }
 
+/// How many ticks the guest tells of a blow.
+const TOLD: f32 = 16.;
+/// What a blow gives off, of the disc's common pictures. The game's own arrangement of them is in a compiled script; the
+/// numbers of the flying sparks (100 a second for 0.2 seconds, 1.5-2 metres a second, each 0.1-0.2 seconds long) are of its
+/// particle file "geist_doubleblades_enemyimpact", and the rest is this pak's.
+fn blow(blocked: bool, heavy: bool) -> Vec<effects::Emitter> {
+    let grow = if heavy { 1.5 } else { 1. };
+    let one = |texture: &str, size: [f32; 2], color: [f32; 3], life: f32| effects::Emitter {
+        kind: String::new(),
+        texture: texture.into(),
+        flags: ["Light", "RandAngle"].map(String::from).into(),
+        time: 0.,
+        lasts: 1.,
+        generation: 60.,
+        most: 1.,
+        size: size.map(|s| s * grow),
+        color: [color, [0.; 3]].concat(),
+        life: [life; 2],
+        place: [0.; 5],
+        speed: [0.; 5],
+        wind: [0.; 3],
+    };
+    let sparks = |texture: &str| effects::Emitter { lasts: 12., generation: 100., most: 0., life: [6., 12.], speed: [0., 0., 3., 3., 3.], ..one(texture, [14., 9.], [255.; 3], 0.) };
+    if blocked {
+        vec![one("blue_star_corona_02", [60., 130.], [255.; 3], 10.), one("explosiona_cloud", [15., 60.], [70., 80., 95.], 14.), sparks("blue_sparks")]
+    } else {
+        vec![one("corona_white_02", [40., 110.], [255., 225., 170.], 10.), one("explosiona_sparks", [20., 100.], [255., 220., 160.], 14.), sparks("spark02a")]
+    }
+}
+/// How old the guest's spark is, whether it was guarded and heavy, from how it is drawn: its light goes out evenly, a
+/// guarded one is blue, and a heavy one is wider.
+fn told(color: [f32; 4], wide: f32) -> (f32, bool, bool) {
+    let age = (TOLD * (1. - color[3])).round();
+    (age, color[2] > color[0], wide / (0.6 + age / 12.) > 0.45)
+}
+
 struct Body {
     /// With the stages of damage each is for. The first ones cast the shadow of all.
     skins: Vec<(SkinnedModel, [bool; 4])>,
@@ -132,10 +169,12 @@ struct Body {
     meshes: HashMap<String, Vec<scene::Vertex>>,
     /// To cover what is behind them, and to light it.
     effects: HashMap<String, [Arc<Texture>; 2]>,
+    /// Light and heavy, then the same guarded.
+    blows: [Vec<effects::Emitter>; 4],
 }
 
 impl Body {
-    fn new(r: &Renderer, looks: Looks) -> Self {
+    fn new(r: &Renderer, dir: &Path, looks: Looks) -> Result<Self> {
         let more = Some([(Vec3::new(0.24, 0.27, 0.36), Vec3::new(-0.6, 0.4, -0.66)), (Vec3::ZERO, Vec3::Y)]);
         let light = gpu::StageLight { ambient: Vec3::new(0.62, 0.62, 0.66), key: Vec3::new(0.55, 0.51, 0.46), toward: LIGHT, more, fill: Vec3::ZERO, material: Vec3::ONE, pulse: None };
         // (all skins are one here: each begins with this bone)
@@ -172,13 +211,14 @@ impl Body {
                 skins.push((model, of.map(|l| l == of[stage])));
             }
         }
-        // a round glow: the light of blows
-        let glow = image::RgbaImage::from_fn(64, 64, |x, y| {
-            let at = Vec2::new(x as f32 - 31.5, y as f32 - 31.5).length() / 31.5;
-            let light = ((1. - at).max(0.).powf(1.5) * 255.) as u8;
-            image::Rgba([light, light, light, 255])
-        });
-        let effects = looks.effects.into_iter().chain([(String::new(), glow)]);
+        let blows = [(false, false), (false, true), (true, false), (true, true)].map(|(blocked, heavy)| blow(blocked, heavy));
+        let mut sparks = HashMap::new();
+        for e in blows.iter().flatten() {
+            let file = format!("sparks/{}.png", e.texture);
+            let picture = image::load_from_memory_with_format(&read(dir, &file)?, image::ImageFormat::Png)?.into_rgba8();
+            sparks.insert(e.texture.clone(), picture);
+        }
+        let effects = looks.effects.into_iter().chain(sparks);
         let effects = effects
             .map(|(name, mut p)| {
                 let covers = r.texture_smooth(p.width(), p.height(), &p);
@@ -187,7 +227,7 @@ impl Body {
                 (name, [covers, r.texture_smooth(p.width(), p.height(), &p)])
             })
             .collect();
-        Self { skins, bones: looks.skins.concat(), meshes: looks.meshes, effects }
+        Ok(Self { skins, bones: looks.skins.concat(), meshes: looks.meshes, effects, blows })
     }
 }
 
@@ -210,6 +250,15 @@ impl Drawn for Body {
     fn sheets(&self, guest: &dyn Native, eye: Vec3, _: Vec3, sheets: &mut Vec<Sheet>) {
         let Some(guest) = native::own::<Guest>(guest) else { return };
         for e in guest.effects() {
+            if let ("", Shape::Card(at, size)) = (e.picture.as_str(), &e.shape) {
+                let (age, blocked, heavy) = told(e.color, size.x);
+                let out = (eye - *at).normalize_or(Vec3::Z);
+                let right = Vec3::Y.cross(out).normalize_or(Vec3::X);
+                let specks = effects::specks(&self.blows[usize::from(blocked) * 2 + usize::from(heavy)], age, seed(*at));
+                let picture = |name: &str| self.effects.get(name).map(|e| &e[1]);
+                cards(&specks, *at + out * 0.15, [right, out.cross(right)], ((TOLD - age) / 4.).min(1.), picture, sheets);
+                continue;
+            }
             let Some([covers, glows]) = self.effects.get(&e.picture) else { continue };
             let color = linear(e.color);
             let point = |(pos, uv): (Vec3, [f32; 2])| StaticVertex { pos: pos.into(), uv, color, cell: [0.; 4], normal: [0.; 4] };
@@ -330,4 +379,15 @@ fn the_edge_goes_round_without_a_jump() {
     assert_eq!([Vec2::Y, Vec2::X, Vec2::NEG_Y].map(|w| (edge(&room, w) * 100.).round()), [400., 200., 300.]);
     let turns: Vec<_> = (0..=720).map(|k| edge(&room, Vec2::from_angle(k as f32 * TAU / 720.))).collect();
     assert!(turns.windows(2).all(|w| (w[0] - w[1]).abs() < 0.02));
+}
+
+#[test]
+fn a_blow_is_told_from_the_light_of_the_guest() {
+    // (as `Guest::effects` draws it)
+    for (age, blocked, heavy) in (0..16).flat_map(|a| [(a, false, false), (a, false, true), (a, true, false), (a, true, true)]) {
+        let color = if blocked { [0.35, 0.55, 1.] } else { [1., 0.8, 0.35] };
+        let wide = if heavy { 0.55 } else { 0.35 } * (0.6 + age as f32 / 12.);
+        assert_eq!(told([color[0], color[1], color[2], 1. - age as f32 / 16.], wide), (age as f32, blocked, heavy));
+        assert_eq!(effects::specks(&blow(blocked, heavy), 0., 1).len(), 3);
+    }
 }

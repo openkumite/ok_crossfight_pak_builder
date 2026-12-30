@@ -50,7 +50,7 @@ impl native::Pack for Pack {
         let (who, arm) = pick(name, costume.parse()?).context("unknown Bushido Blade 2 fighter")?;
         let guest = Guest::load(who, arm, &|file| read(dir, file))?;
         let shape = Shape::read(&read(dir, &roster::model(who))?, None)?;
-        let mut body = Body { skins: skins(r, &shape), bones: shape.skin.clone(), things: vec![], spots: spots(r) };
+        let mut body = Body { skins: skins(r, &shape), bones: shape.skin.clone(), things: vec![], effects: effects(r, dir)? };
         for (thing, file) in things(who, arm) {
             body.things.push((thing, skins(r, &Shape::read(&read(dir, &file)?, None)?)));
         }
@@ -179,21 +179,49 @@ fn points(p: &Piece) -> Vec<SkinVertex> {
     };
     p.points.iter().enumerate().map(point).collect()
 }
-/// A round spot which fades outwards: to lay over the picture, and to add to it.
-fn spots(r: &Renderer) -> [Arc<Texture>; 2] {
-    let spot = |over: bool| {
-        let dot = |i: i32| {
-            let far = Vec2::new((i % 32) as f32 - 15.5, (i / 32) as f32 - 15.5).length() / 15.5;
-            let v = ((1. - far).clamp(0., 1.) * 255.) as u8;
-            if over {
-                [255, 255, 255, v]
-            } else {
-                [v; 4]
-            }
-        };
-        r.texture_smooth_clamped(32, 32, &(0..32 * 32).flat_map(dot).collect::<Vec<u8>>())
-    };
-    [spot(true), spot(false)]
+/// The disc's sheet of effects, twice: to lay over the picture in any color, and to add to it.
+fn effects(r: &Renderer, dir: &Path) -> Result<[Arc<Texture>; 2]> {
+    let sheet = png(&read(dir, "images/effects.png")?)?;
+    let texture = |texel: fn([u8; 4]) -> [u8; 4]| r.texture_smooth_clamped(sheet.width(), sheet.height(), &sheet.pixels().flat_map(|p| texel(p.0)).collect::<Vec<u8>>());
+    // (some parts have the faintest grey around them, which would show as a square)
+    Ok([texture(|[r, g, b, _]| [255, 255, 255, r.max(g).max(b)]), texture(|t| t.map(|c| c.saturating_sub(8)))])
+}
+/// Parts of the sheet: left, top, width and height.
+type Part = [f32; 4];
+const STAR: Part = [0., 0., 64., 64.];
+const GLOW: Part = [0., 64., 64., 64.];
+/// It is bright at its end.
+const STREAK: Part = [320., 144., 14., 2.];
+/// Sparks which fly apart.
+const BURST: [Part; 4] = [[320., 64., 64., 64.], [256., 64., 64., 64.], [384., 64., 64., 64.], [384., 0., 64., 64.]];
+const RINGS: [Part; 2] = [[320., 180., 64., 64.], [384., 180., 64., 64.]];
+/// One of two kinds of small splashes, in four steps.
+fn splash(kind: usize, step: usize) -> Part {
+    let step = step.min(3);
+    [448. + 32. * (step % 2) as f32, 64. * (kind % 2) as f32 + 32. * (step / 2) as f32, 32., 32.]
+}
+/// A puff in seven steps.
+fn smoke(step: usize) -> Part {
+    [192., 32. * step.min(6) as f32, 64., 32.]
+}
+fn flame(n: usize) -> Part {
+    [256. + 32. * (n % 6) as f32, 149., 32., 31.]
+}
+/// Of a firearm seen from ahead, in two steps.
+fn muzzle(step: usize) -> Part {
+    [32. * step.min(1) as f32, 192., 32., 32.]
+}
+/// Where a corner of a part is on the sheet, from its left and its top (0 to 1).
+fn spot([left, top, wide, high]: Part, [u, v]: [f32; 2]) -> [f32; 2] {
+    // (half a texel inside, or its neighbours would shine through)
+    [(left + 0.5 + u * (wide - 1.)) / 512., (top + 0.5 + v * (high - 1.)) / 252.]
+}
+#[test]
+fn parts_stay_on_the_sheet() {
+    let steps = (0..9).flat_map(|n| [splash(n, n), smoke(n), flame(n), muzzle(n)]);
+    for part in steps.chain([STAR, GLOW, STREAK]).chain(BURST).chain(RINGS) {
+        assert!([[0.; 2], [1.; 2]].iter().all(|c| spot(part, *c).iter().all(|v| (0. ..1.).contains(v))), "{part:?}");
+    }
 }
 
 struct Body {
@@ -201,7 +229,7 @@ struct Body {
     /// Of each joint its bone, and what takes a vertex to it.
     bones: Vec<(usize, Mat4)>,
     things: Vec<(Thing, Vec<SkinnedModel>)>,
-    spots: [Arc<Texture>; 2],
+    effects: [Arc<Texture>; 2],
 }
 
 impl Drawn for Body {
@@ -228,7 +256,7 @@ impl Drawn for Body {
             }
         }
     }
-    // The disc's own sprites for blood and sparks are not converted: these looks are this project's.
+    // The pictures are the disc's; how they fly, grow and fade, and the colors of the grey ones, are this project's.
     fn sheets(&self, guest: &dyn Native, eye: Vec3, target: Vec3, sheets: &mut Vec<Sheet>) {
         let Some(guest) = native::own::<Guest>(guest) else { return };
         let ahead = (target - eye).normalize_or(Vec3::NEG_Z);
@@ -236,20 +264,20 @@ impl Drawn for Body {
         let up = side.cross(ahead);
         let (mut over, mut light) = (vec![], vec![]);
         // `along` and `across`: half of the length and of the width
-        let quad = |to: &mut Vec<StaticVertex>, at: Vec3, along: Vec3, across: Vec3, color: [f32; 4]| {
+        let quad = |to: &mut Vec<StaticVertex>, at: Vec3, along: Vec3, across: Vec3, part: Part, color: [f32; 4]| {
             to.extend([(-1., 1.), (1., 1.), (1., -1.), (-1., 1.), (1., -1.), (-1., -1.)].map(|(a, b)| StaticVertex {
                 pos: (at + along * a + across * b).into(),
-                uv: [(a + 1.) / 2., (1. - b) / 2.],
+                uv: spot(part, [(a + 1.) / 2., (1. - b) / 2.]),
                 color,
                 cell: [0.; 4],
                 normal: [0.; 4],
             }));
         };
-        let round = |to: &mut Vec<StaticVertex>, at: Vec3, size: f32, color: [f32; 4]| quad(to, at, side * size, up * size, color);
+        let round = |to: &mut Vec<StaticVertex>, at: Vec3, size: f32, part: Part, color: [f32; 4]| quad(to, at, side * size, up * size * part[3] / part[2], part, color);
         // a streak from one place to another
         let streak = |to: &mut Vec<StaticVertex>, a: Vec3, b: Vec3, wide: f32, color: [f32; 4]| {
             let along = (b - a) / 2.;
-            quad(to, (a + b) / 2., along, along.cross(ahead).normalize_or(up) * wide, color);
+            quad(to, (a + b) / 2., along, along.cross(ahead).normalize_or(up) * wide, STREAK, color);
         };
         // The n-th of many ways about one.
         let about = |n: usize, way: Vec3, wide: f32| {
@@ -257,8 +285,8 @@ impl Drawn for Body {
             way + Vec3::new(turn.cos(), rise, turn.sin()) * wide
         };
         for [[a, b], [c, d]] in guest.trails() {
-            let point = |p: Vec3, v: f32| StaticVertex { pos: p.into(), uv: [0.5; 2], color: [0.75 * v, 0.85 * v, v, 1.], cell: [0.; 4], normal: [0.; 4] };
-            light.extend([(a, 0.), (b, 0.1), (d, 0.35), (a, 0.), (d, 0.35), (c, 0.)].map(|(p, v)| point(p, v)));
+            let point = |p: Vec3, u: f32, v: f32| StaticVertex { pos: p.into(), uv: spot(STREAK, [u, 0.5]), color: [0.75 * v, 0.85 * v, v, 1.], cell: [0.; 4], normal: [0.; 4] };
+            light.extend([(a, 0., 0.), (b, 0., 0.6), (d, 1., 0.6), (a, 0., 0.), (d, 1., 0.6), (c, 1., 0.)].map(|(p, u, v)| point(p, u, v)));
         }
         if let Some(hit) = guest.spark() {
             let (t, power) = (hit.age as f32, if hit.heavy { 1.5 } else { 1. });
@@ -269,16 +297,17 @@ impl Drawn for Body {
                     let way = about(n, Vec3::Y * 0.6 + hit.way * 0.5, 1.) * 0.045 * (0.5 + (n % 5) as f32 * 0.2);
                     streak(&mut light, falls(way, (t - 2.).max(0.)), falls(way, t + 0.5), 0.012, [1. * fade, 0.8 * fade, 0.4 * fade, 1.]);
                 }
+                round(&mut light, hit.at, 0.18 + t * 0.03, BURST[(hit.age as usize / 5).min(3)], [fade, 0.75 * fade, 0.4 * fade, 1.]);
                 let flash = (1. - t / 6.).max(0.);
-                round(&mut light, hit.at, 0.16 + t * 0.03, [flash, 0.85 * flash, 0.5 * flash, 1.]);
+                round(&mut light, hit.at, 0.3 + t * 0.03, STAR, [flash, 0.85 * flash, 0.5 * flash, 1.]);
             } else {
-                for n in 0..(22. * power) as usize {
+                for n in 0..(14. * power) as usize {
                     let way = about(n, hit.way * 0.9 + Vec3::Y * 0.5, 0.6) * 0.04 * power * (0.4 + (n % 7) as f32 * 0.14);
-                    let size = 0.012 + (n % 3) as f32 * 0.008;
-                    streak(&mut over, falls(way, (t - 2.5).max(0.)), falls(way, t + 0.5), size, [0.42, 0.01, 0.01, fade.sqrt()]);
+                    let size = 0.05 + (n % 3) as f32 * 0.025 + t * 0.003;
+                    round(&mut over, falls(way, t), size, splash(n, hit.age as usize / 6), [0.42, 0.01, 0.01, fade.sqrt()]);
                 }
-                let mist = (1. - t / 10.).max(0.);
-                round(&mut over, hit.at + hit.way * t * 0.01, (0.1 + t * 0.025) * power, [0.5, 0.02, 0.02, 0.6 * mist]);
+                let mist = (1. - t / 12.).max(0.);
+                round(&mut over, hit.at + hit.way * t * 0.01, (0.12 + t * 0.02) * power, BURST[(hit.age as usize / 4).min(2)], [0.5, 0.02, 0.02, 0.9 * mist]);
             }
         }
         for (at, age, wide) in guest.clouds() {
@@ -286,17 +315,23 @@ impl Drawn for Body {
             let color = if bomb { [0.3, 0.28, 0.27] } else { [0.36, 0.27, 0.17] };
             for n in 0..14 {
                 let spot = at + about(n, Vec3::Y * 0.6, 1.) * wide * (0.15 + t * 0.6) * (0.4 + (n % 4) as f32 * 0.2);
-                round(&mut over, spot, wide * (0.16 + t * 0.3), [color[0], color[1], color[2], 0.55 * (1. - t).max(0.)]);
+                round(&mut over, spot, wide * (0.22 + t * 0.35), smoke((t * 7.) as usize + n % 2), [color[0], color[1], color[2], (1. - t).max(0.)]);
+            }
+            let fire = (1. - age as f32 / 20.).max(0.);
+            for n in 0..if bomb && fire > 0. { 7 } else { 0 } {
+                let spot = at + about(n, Vec3::Y, 1.) * wide * (0.1 + t * 0.5);
+                round(&mut light, spot, wide * (0.35 + t * 0.4), flame(n + age as usize / 3), [fire, fire, fire, 1.]);
             }
             let flash = (1. - age as f32 / 9.).max(0.);
             if bomb && flash > 0. {
-                round(&mut light, at + Vec3::Y * 0.2, 0.5 + age as f32 * 0.12, [flash, 0.6 * flash, 0.25 * flash, 1.]);
+                round(&mut light, at + Vec3::Y * 0.2, 0.4 + age as f32 * 0.2, RINGS[1], [flash, 0.8 * flash, 0.6 * flash, 1.]);
+                round(&mut light, at + Vec3::Y * 0.2, 0.5 + age as f32 * 0.12, GLOW, [flash, 0.6 * flash, 0.25 * flash, 1.]);
             }
         }
         if let Some((at, age)) = guest.flash() {
             let v = 1. - age as f32 / 7.;
-            round(&mut light, at, 0.2, [v, 0.8 * v, 0.45 * v, 1.]);
-            round(&mut light, at, 0.08, [v; 4]);
+            round(&mut light, at, 0.2, GLOW, [v, 0.8 * v, 0.45 * v, 1.]);
+            round(&mut light, at, 0.14, muzzle(age as usize / 3), [v, 0.9 * v, 0.7 * v, 1.]);
         }
         for [a, b] in guest.bullets() {
             streak(&mut light, a, b, 0.02, [1., 0.85, 0.5, 1.]);
@@ -308,20 +343,14 @@ impl Drawn for Body {
                 if !(0. ..1.).contains(&t) {
                     continue;
                 }
-                let spot = |n: usize| {
-                    let way = Vec2::from_angle(n as f32 * std::f32::consts::TAU / 32.);
-                    at + (side * way.x + up * way.y) * (0.2 + t * 2.)
-                };
-                for n in 0..32 {
-                    streak(&mut light, spot(n), spot(n + 1), 0.05, [0.5 * (1. - t), 0.55 * (1. - t), 0.6 * (1. - t), 1.]);
-                }
+                round(&mut light, at, 0.2 + t * 2., RINGS[ring % 2], [0.8 * (1. - t), 0.85 * (1. - t), 0.95 * (1. - t), 1.]);
             }
         }
         if !over.is_empty() {
-            sheets.push((self.spots[0].clone(), over, vec![], vec![]));
+            sheets.push((self.effects[0].clone(), over, vec![], vec![]));
         }
         if !light.is_empty() {
-            sheets.push((self.spots[1].clone(), vec![], light, vec![]));
+            sheets.push((self.effects[1].clone(), vec![], light, vec![]));
         }
     }
 }

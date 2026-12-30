@@ -232,7 +232,7 @@ mod tests {
     fn a_room_is_typed_chosen_and_left_by_keys_and_mouse() {
         let ctx = egui::Context::default();
         let mut m = Menu::new(
-            [Title::T4, Title::Br3].map(|game| Roster { game, fighters: vec![Character { label: "A".into(), choices: vec![format!("{}:0:1", game.kind())] }] }).into(),
+            [Title::T4, Title::Br3].map(|game| Roster { game, main: 1, fighters: vec![Character { label: "A".into(), choices: vec![format!("{}:0:1", game.kind())] }] }).into(),
             vec![("Cage".into(), "doa2:stage36".into())],
         );
         m.picker.list = true;

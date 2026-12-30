@@ -1,6 +1,6 @@
 //! Converted PlayStation skins drawn by the common skinned renderer.
 use super::{load::assets, norm, Context, Path, Renderer, Result, SkinVertex, SkinnedModel, Title};
-use crate::rules::psx::Guest;
+use crate::{beast_fx::Effects, rules::psx::Guest};
 use anyhow::{anyhow, ensure};
 use bloody_roar_pak::present::br1_fighter::{self, Chains, Rig};
 use bloody_roar_pak::rules::{
@@ -53,7 +53,10 @@ fn place_imported(skin: &mut [Mat4], pose: &[Mat4], inverse_bind: &[Mat4], ancho
     }
 }
 
+pub(super) use crate::rules::psx::UNITS_PER_METRE as NATIVE_PER_METRE;
+
 pub(super) struct Body {
+    pub(super) effects: RefCell<Effects>,
     forms: [Vec<SkinnedModel>; 2],
     imported: Option<Imported>,
 }
@@ -109,7 +112,7 @@ impl Body {
             let chr = br1_anm::CHARACTERS.iter().position(|c| *c == res.code).unwrap_or(0) as u8;
             Imported { rigs: models.each_ref().map(Rig::new), anchors: models.each_ref().map(attachment_anchors), chains: RefCell::new([0, 1].map(|k| Chains::new(res, k, chr))), chr }
         });
-        Ok((Self { forms, imported }, Guest::new(game, data)?, name))
+        Ok((Self { effects: RefCell::default(), forms, imported }, Guest::new(game, data)?, name))
     }
     pub fn draw(&self, r: &Renderer, g: &Guest, paired: Option<&[Mat4]>, grow: Mat4) -> Vec<&SkinnedModel> {
         let form = g.form();

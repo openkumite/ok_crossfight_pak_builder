@@ -6,7 +6,7 @@ use crate::{
     norm, Camera,
 };
 use anyhow::{Context, Result};
-use glam::{Mat4, Vec2, Vec3};
+use glam::{Mat4, Vec3};
 use kumite_sdk::gpu::{self, Renderer, SkinVertex, SkinnedModel, StaticVertex, Texture};
 use std::{path::Path, sync::Arc};
 use tekken_pak::Scene;
@@ -25,6 +25,14 @@ const TILE: u32 = 256;
 const ROW: u32 = 5;
 /// The arenas by day, where the sky ends lower than the camera sees. Around the others it is dark.
 const DAY: [usize; 2] = [5, 6];
+/// The flashes of a blow, `x`, `y`, width and height in the disc's sheet of them: of a strike, a heavy one and a guarded one.
+const STAR: [[u16; 4]; 5] = [[0, 168, 48, 48], [48, 168, 48, 48], [96, 168, 48, 48], [144, 168, 48, 48], [192, 168, 48, 48]];
+const BLAST: [[u16; 4]; 4] = [[0, 5, 72, 64], [74, 1, 78, 71], [153, 0, 79, 72], [0, 75, 80, 69]];
+const RING: [[u16; 4]; 6] = [[0, 219, 32, 27], [32, 219, 32, 27], [64, 219, 32, 27], [96, 219, 32, 27], [128, 219, 32, 27], [160, 219, 32, 27]];
+/// Its two balls of light.
+const BALL: [[u16; 4]; 2] = [[145, 73, 45, 45], [195, 74, 29, 29]];
+/// A dot of that sheet, in metres.
+const DOT: f32 = 0.018;
 /// How bright a broken plate still is.
 const BROKEN: f32 = 0.43;
 
@@ -56,7 +64,8 @@ impl native::Pack for Pack {
         let id = fighter(name).context("unknown Zero Divide fighter")?;
         let costume = outfit.parse::<usize>()?.checked_sub(1).filter(|n| *n < 2).context("no such costume")?;
         let guest = Guest::load(id, costume, &|file| read(dir, file))?;
-        let body = Body::new(r, &guest, &read(dir, &Guest::file(id, costume))?)?;
+        let sheet = |palette: u8| png(&read(dir, &format!("images/systim_01_pal{palette:02}.png"))?);
+        let body = Body::new(r, &guest, &read(dir, &Guest::file(id, costume))?, [sheet(1)?, sheet(4)?])?;
         Ok((Box::new(guest), Box::new(body), NAMES[id].to_owned()))
     }
     fn arena(&self, r: &Renderer, dir: &Path, id: &str) -> Result<(Scene, Box<dyn native::Stage>, String)> {
@@ -122,11 +131,12 @@ struct Body {
     clear: Option<SkinnedModel>,
     /// Of each joint its node, what takes a vertex to it, and its armour: above, in the middle or below.
     joints: Vec<(usize, Mat4, usize)>,
-    glow: Arc<Texture>,
+    /// The sheet of the flashes: golden and blue.
+    flashes: [Arc<Texture>; 2],
 }
 
 impl Body {
-    fn new(r: &Renderer, guest: &Guest, file: &[u8]) -> Result<Self> {
+    fn new(r: &Renderer, guest: &Guest, file: &[u8], [golden, blue]: [image::RgbaImage; 2]) -> Result<Self> {
         let glb = open(file)?;
         let (parts, images) = (pieces(&glb, true)?, pictures(&glb)?);
         let skin = &guest.bones().skin;
@@ -194,14 +204,28 @@ impl Body {
         r.set_shadow(&mut solid, &points, &faces);
         let (points, faces) = mesh(true)?;
         let clear = (!faces.is_empty()).then(|| model(true, &points, &faces));
-        // a spot of light which fades outwards
-        let spot: Vec<u8> = (0..32 * 32)
-            .flat_map(|i| {
-                let far = Vec2::new((i % 32) as f32 - 15.5, (i / 32) as f32 - 15.5).length() / 15.5;
-                [((1. - far).max(0.).powi(2) * 255.) as u8; 4]
-            })
-            .collect();
-        Ok(Self { solid, clear, joints, glow: r.texture_smooth_clamped(32, 32, &spot) })
+        let flashes = [golden, blue].map(|p| r.texture_smooth_clamped(p.width(), p.height(), &p));
+        Ok(Self { solid, clear, joints, flashes })
+    }
+}
+
+/// What a blow shows in each of its 15 ticks.
+fn flash(blocked: bool, heavy: bool, age: u8) -> [u16; 4] {
+    let frames: &[_] = match (blocked, heavy) {
+        (true, _) => &RING,
+        (_, true) => &BLAST,
+        _ => &STAR,
+    };
+    frames[(usize::from(age) * frames.len() / 15).min(frames.len() - 1)]
+}
+
+#[test]
+fn a_flash_goes_through_all_its_pictures_inside_the_sheet() {
+    for (blocked, heavy, count) in [(true, false, 6), (false, true, 4), (false, false, 5)] {
+        let mut shown: Vec<_> = (0..16).map(|age| flash(blocked, heavy, age)).collect();
+        shown.dedup();
+        assert_eq!(shown.len(), count);
+        assert!(shown.iter().all(|[x, y, w, h]| x + w <= 256 && y + h <= 256));
     }
 }
 
@@ -232,39 +256,25 @@ impl Drawn for Body {
         let ahead = (target - eye).normalize_or(Vec3::NEG_Z);
         let side = ahead.cross(Vec3::Y).normalize_or(Vec3::X);
         let up = side.cross(ahead);
-        let mut points = vec![];
-        // `along` and `across`: half of the length and of the width
-        let mut quad = |at: Vec3, along: Vec3, across: Vec3, [r, g, b]: [f32; 3]| {
-            points.extend([(-1., 1.), (1., 1.), (1., -1.), (-1., 1.), (1., -1.), (-1., -1.)].map(|(a, b_)| StaticVertex {
-                pos: (at + along * a + across * b_).into(),
-                uv: [(a + 1.) / 2., (1. - b_) / 2.],
-                color: [r, g, b, 1.],
+        let mut show = |picture: usize, at: Vec3, [x, y, w, h]: [u16; 4], size: f32, light: f32| {
+            let (wide, high) = (side * f32::from(w) * DOT * size / 2., up * f32::from(h) * DOT * size / 2.);
+            let corner = |(i, j): (u16, u16)| StaticVertex {
+                pos: (at + wide * (f32::from(i) * 2. - 1.) - high * (f32::from(j) * 2. - 1.)).into(),
+                uv: [f32::from(x + i * w) / 256., f32::from(y + j * h) / 256.],
+                color: [light, light, light, 1.],
                 cell: [0.; 4],
                 normal: [0.; 4],
-            }));
+            };
+            let quad = [(0, 0), (1, 0), (1, 1), (0, 0), (1, 1), (0, 1)].map(corner);
+            sheets.push((self.flashes[picture].clone(), vec![], quad.into(), vec![]));
         };
-        // The disc's sprites for these two are not converted: the lights are the ones this project's own game has.
-        if let Some((at, ..)) = guest.shot() {
-            for (size, color) in [(0.45, [0.1, 0.3, 1.]), (0.3, [0.25, 0.7, 1.]), (0.16, [1.; 3])] {
-                quad(at, side * size, up * size, color);
-            }
+        if let Some((at, _, age)) = guest.shot() {
+            show(1, at, BALL[usize::from(age / 2 % 2)], 1., 1.);
         }
         if let Some(hit) = guest.impact() {
-            let (at, age) = (hit.point - ahead * 0.3, f32::from(hit.age));
-            let (power, fade) = (if hit.heavy { 1.5 } else { 1. }, 1. - age / 15.);
-            let tint = if hit.blocked { [0.15, 0.65, 1.] } else { [1., 0.6, 0.15] };
-            let size = (0.22 + age * 0.03) * power;
-            quad(at, side * size, up * size, tint.map(|c| c * fade));
-            for i in 0..if hit.heavy { 23 } else { 14 } {
-                let way = Vec2::from_angle(i as f32 * 2.4);
-                let (way, wide) = (side * way.x + up * way.y, side * -way.y + up * way.x);
-                let far = (0.08 + age * 0.045) * (1. + (i % 3) as f32 * 0.44) * power;
-                let color = if i % 2 == 0 { [1.; 3] } else { tint };
-                quad(at + way * far, way * 0.09 * power, wide * 0.018, color.map(|c| c * fade));
-            }
-        }
-        if !points.is_empty() {
-            sheets.push((self.glow.clone(), vec![], points, vec![]));
+            // (the heavy one is a solid ball: at full size and light it hid both fighters)
+            let (size, light) = if hit.heavy && !hit.blocked { (0.7, 0.8 * (1. - f32::from(hit.age) / 15.)) } else { (1., 1.) };
+            show(usize::from(hit.blocked), hit.point - ahead * 0.3, flash(hit.blocked, hit.heavy, hit.age), size, light);
         }
     }
 }

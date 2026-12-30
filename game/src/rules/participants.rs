@@ -62,6 +62,41 @@ impl Fighter {
         g.bodies[1] = g.bodies[0].clone();
         Ok(Self::Tekken(title, Box::new(g)))
     }
+    /// Another of the same fighter, at the same moment.
+    pub(super) fn twin(&self) -> Self {
+        match self {
+            Self::Tekken(id, g) => Self::Tekken(*id, g.clone()),
+            Self::Tekken4(t) => Self::Tekken4(t.clone()),
+            Self::Virtua(v) => Self::Virtua(Box::new(Virtua { fight: v.fight.clone(), setup: v.setup.clone(), enclosed: v.enclosed })),
+            Self::Doa(d, c) => Self::Doa(d.clone(), c.clone()),
+            Self::BloodyRoar(b) => Self::BloodyRoar(Box::new(b.twin())),
+            Self::Soul(b) => Self::Soul(b.clone()),
+            Self::Mkd(b) => Self::Mkd(b.clone()),
+            Self::Tobal(b) => Self::Tobal(b.clone()),
+            Self::Bronx(b) => Self::Bronx(b.clone()),
+            Self::Native(b) => Self::Native(b.clone()),
+            Self::Psx(b) => Self::Psx(b.clone()),
+        }
+    }
+    /// Does nothing hold him any more? (Tekken 4's say it by their moves: `reaction::Body`)
+    pub(super) fn recovered(&self) -> bool {
+        use vf4::fight::State;
+        let v = self.view();
+        let free = match self {
+            Self::Tekken(_, g) => !g.fight.crossover_reacts(),
+            Self::Tekken4(t) => t.fight.p[0].crossover_ready(&t.lists[0]),
+            Self::Virtua(v) => v.fight.f[0].state.free() && !matches!(v.fight.f[0].state, State::Hitstun | State::Blockstun),
+            Self::Doa(d, _) => d.f.sides[0].state <= 1,
+            Self::BloodyRoar(b) => b.free() && !b.stunned(),
+            Self::Soul(b) => b.free(),
+            Self::Mkd(b) => b.free(),
+            Self::Tobal(b) => b.free(),
+            Self::Bronx(b) => b.free(),
+            Self::Native(b) => b.free(),
+            Self::Psx(b) => b.free(),
+        };
+        free && !v.down && !v.air
+    }
     /// True if this adapter needs the shared sparring driver.
     pub fn set_cpu(&mut self, enabled: bool, fighting: bool) -> bool {
         match self {
@@ -76,7 +111,7 @@ impl Fighter {
         false
     }
     /// Below [`FORMS`].
-    pub(super) fn form_index(&self) -> usize {
+    pub(crate) fn form_index(&self) -> usize {
         match self {
             Self::BloodyRoar(b) => usize::from(b.shown_beast()),
             Self::Psx(b) => b.form(),
@@ -102,7 +137,7 @@ impl Fighter {
     pub fn tekken_buttons(&self) -> bool {
         matches!(self, Self::Tekken(..) | Self::Tekken4(_) | Self::Mkd(_)) || matches!(self, Self::Native(b) if b.four_limbs())
     }
-    pub(super) fn reset(&mut self, spawn: Vec3, other: Vec3, first: bool) {
+    pub(crate) fn reset(&mut self, spawn: Vec3, other: Vec3, first: bool) {
         let dir = other - spawn;
         let yaw = dir.x.atan2(dir.z);
         match self {
@@ -143,7 +178,7 @@ impl Fighter {
             }
         }
     }
-    pub(super) fn advance(&mut self, pad: Pad, other: &View, axis: Vec3, phase: Phase) {
+    pub(crate) fn advance(&mut self, pad: Pad, other: &View, axis: Vec3, phase: Phase) {
         let b = actions(pad);
         match self {
             Self::Tekken(_, g) => {
@@ -262,6 +297,14 @@ impl Fighter {
             Self::BloodyRoar(g) => g.connected(h),
         }
     }
+    /// [`Self::receive`] from `by`: one of the same game is struck as there.
+    pub(super) fn receive_from(&mut self, h: &Contact, source: &View, by: &Fighter) {
+        match (self, by) {
+            (Self::Psx(g), Self::Psx(by)) if g.title == by.title => g.hit(h, Some(by)),
+            (Self::BloodyRoar(g), Self::BloodyRoar(by)) => g.hit(h, Some(by)),
+            (f, _) => f.receive(h, source),
+        }
+    }
     pub(super) fn receive(&mut self, h: &Contact, source: &View) {
         match self {
             Self::Tekken(_, g) => g.fight.crossover_hit(h, source.position),
@@ -273,8 +316,8 @@ impl Fighter {
             Self::Tobal(g) => g.hit(h, source),
             Self::Bronx(g) => g.hit(h, source),
             Self::Native(g) => g.hit(h, source),
-            Self::Psx(g) => g.hit(h),
-            Self::BloodyRoar(g) => g.hit(h, source),
+            Self::Psx(g) => g.hit(h, None),
+            Self::BloodyRoar(g) => g.hit(h, None),
         }
     }
     pub fn motion(&self) -> String {

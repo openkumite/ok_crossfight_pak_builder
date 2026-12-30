@@ -155,7 +155,7 @@ impl Fighter {
             Self::BloodyRoar(b) => b.rig(),
         })
     }
-    pub(super) fn pose(&self, role: usize) -> Vec<glam::Mat4> {
+    pub(crate) fn pose(&self, role: usize) -> Vec<glam::Mat4> {
         let (pose, place) = match self {
             Self::Tekken(_, g) => g.pose(role),
             Self::Tekken4(t) => t.crossover_pose(role),
@@ -201,6 +201,8 @@ impl Match {
         {
             let seen = &self.state.views[1 - attacker];
             if seen.down {
+                let mould = self.reactions[attacker].mould.clone();
+                self.reactions[1 - attacker].hire(&self.fighters[attacker], mould.as_ref());
                 self.reactions[1 - attacker].lie(&self.fighters[1 - attacker], seen, floor, pose.clone());
             }
             self.state.pose_fade = Some(Fade { seat: 1 - attacker, frame: 0, pose });
@@ -374,13 +376,17 @@ impl Match {
         for i in if self.state.frame & 1 == 0 { [0, 1] } else { [1, 0] } {
             let other = &self.reactions[i].native(&self.fighters[i], &self.state.views[1 - i]);
             let Some(mut g) = self.fighters[i].grab(other) else { continue };
-            // (Tekken's are points for its own broad bodies: they went by other games' narrow ones)
-            g.volumes.iter_mut().for_each(|v| v.radius = v.radius.max(0.1));
-            // (and they pass over the head of a child: the hands reach down for whoever stands, but not for one who ducks)
-            if let Some(head) = other.head.filter(|_| !other.crouch && !other.down && !other.air) {
-                let lowest = g.volumes.iter().map(|v| v.from.y.min(v.to.y)).fold(f32::MAX, f32::min);
-                let down = Vec3::Y * (lowest - head.y).clamp(0., 0.3);
-                g.volumes.iter_mut().for_each(|v| (v.from, v.to) = (v.from - down, v.to - down));
+            let from = g.volumes.first().map_or(self.state.views[i].position, |v| v.from);
+            if let Some(near) = other.hurt.iter().min_by(|a, b| a.to.distance_squared(from).total_cmp(&b.to.distance_squared(from))) {
+                // (Tekken's are points for its own broad bodies: they went by other games' narrow ones)
+                g.volumes.iter_mut().for_each(|v| v.radius = v.radius.max(0.1).max(0.24 - near.radius));
+                // (and over a child, under a giant or beside whoever leans: the hands go to the nearest part of him who
+                // stands, but not after one who ducks or steps out of the line between the two)
+                if !other.crouch && !other.down && !other.air {
+                    let aside = (other.position - self.state.views[i].position).with_y(0.).normalize_or_zero().cross(Vec3::Y);
+                    let by = aside * aside.dot(near.to - other.position).clamp(-0.3, 0.3) + Vec3::Y * (near.to.y - from.y).clamp(-0.3, 0.3);
+                    g.volumes.iter_mut().for_each(|v| (v.from, v.to) = (v.from + by, v.to + by));
+                }
             }
             if !g.touches(other) {
                 continue;

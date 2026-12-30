@@ -1,51 +1,28 @@
 //! The choice of fighters and arena: the picture grid, and the same as rows (`rows`), a page of ten entries, which
 //! keeps large rosters reachable on small windows.
 use crate::rules::Title;
-use egui::{pos2, vec2, Align2, Color32, FontFamily, FontId, Pos2, Rect, Stroke};
-use kumite_sdk::gpu::{Camera, Renderer};
+use egui::{pos2, vec2, Align2, Color32, FontFamily, FontId, Pos2, Rect, Stroke, Vec2};
+use kumite_sdk::gpu::{self, Camera, Renderer};
 use kumite_sdk::Touch;
 use kumite_settings::{controls::PadButton, KeyCode};
 use std::path::PathBuf;
 use std::time::Instant;
 use tekken_pak::gamepad::Gamepads;
 mod art;
+mod cup;
 mod feedback;
+mod grid;
+mod home;
 mod paint;
+mod pause;
 mod picks;
 mod rows;
-use picks::{Op, Phase, Picker, MAX};
+pub(crate) use pause::{Go, Pause};
+use picks::{Mode, Op, Phase, Picker, MAX};
 use rows::{Row, Rows};
 
 const GOLD: Color32 = Color32::from_rgb(242, 193, 78);
 
-// Controller cycling, pointer hit targets and stage matching share the same order.
-const ARENA_TABS: &[(&str, &str)] = &[
-    ("ALL", ""),
-    ("T4", "t4:"),
-    ("T5", "t5:"),
-    ("TAG", "ttt:"),
-    ("T3", "t3:"),
-    ("VF4", "vf4:"),
-    ("DOA2", "doa2:"),
-    ("SC2", "sc2:"),
-    ("TOBAL 2", "tobal2:"),
-    ("BR1", "br1:"),
-    ("BR2", "br2:"),
-    ("BR3", "br3:"),
-    ("MKD", "mkd:"),
-    ("LAST BRONX", "lastbronx:"),
-    ("EHRGEIZ", "ehrgeiz:"),
-    ("GAROUDEN", "garouden:"),
-    ("KOF MI2", "kofmi2:"),
-    ("SF EX3", "sfex3:"),
-    ("RIVAL SCHOOLS", "rivalschools:"),
-    ("TOSHINDEN 2", "toshinden2:"),
-    ("ZERO DIVIDE", "zerodivide:"),
-    ("BUDOKAI 3", "budokai3:"),
-    ("BUSHIDO BLADE 2", "bushidoblade2:"),
-    ("DEAD OR ALIVE 3", "doa3:"),
-    ("TAO FENG", "taofeng:"),
-];
 const PER_PAGE: usize = 10;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Field {
@@ -88,6 +65,8 @@ pub(crate) struct Character {
 pub(crate) struct Roster {
     pub game: Title,
     pub fighters: Vec<Character>,
+    /// So many stand in the grid; the others open in a window behind one more cell.
+    pub main: usize,
 }
 #[derive(Clone, Copy, Default)]
 struct Seat {
@@ -113,6 +92,13 @@ pub(crate) struct Menu {
     room: String,
     signal: String,
     rows: Rows,
+    loading: Option<Loading>,
+}
+/// A match is loading: since when, how much of it the bar shows, and since when it is done.
+struct Loading {
+    since: Instant,
+    bar: f32,
+    left: Option<Instant>,
 }
 
 impl Menu {
@@ -123,8 +109,18 @@ impl Menu {
     fn fighter(&self, s: Seat) -> &Character {
         &self.games[s.game].fighters[s.fighter]
     }
+    /// How much there is to choose from.
+    fn total(&self) -> String {
+        let fighters: usize = self.games.iter().map(|g| g.fighters.len()).sum();
+        let outfits: usize = self.games.iter().flat_map(|g| &g.fighters).map(|f| f.choices.len()).sum();
+        format!("TOTAL FIGHTERS  {fighters}      GAMES  {}      OUTFITS  {outfits}", self.games.len())
+    }
     fn count(&self) -> usize {
-        self.picker.count.max(2)
+        if self.picker.count == 0 {
+            2
+        } else {
+            self.picker.count
+        }
     }
     fn pick(&self, i: usize) -> &str {
         let seat = self.seats[i];
@@ -168,6 +164,11 @@ impl Menu {
     fn args(&self, host: Option<bool>) -> Vec<String> {
         let [a, b] = [0, 1].map(|i| self.pick(i).to_owned());
         let mut args = vec!["--player".into(), a, "--opponent".into(), b, "--stage".into(), self.stages[self.stage].1.clone()];
+        for (flag, off) in ["--no-music", "--no-sfx"].into_iter().zip(self.picker.fx.off()) {
+            if off {
+                args.push(flag.into());
+            }
+        }
         if let Some(host) = host {
             args.extend(["--online".into(), self.room.clone(), "--signal".into(), self.signal.clone()]);
             if host {
@@ -175,13 +176,19 @@ impl Menu {
             }
             return args;
         }
+        let (rules, usual) = (self.picker.rules, home::Rules::default());
+        for (flag, now, usual) in [("--rounds", rules.rounds, usual.rounds), ("--round-time", rules.time, usual.time)] {
+            if now != usual {
+                args.extend([flag.into(), now.to_string()]);
+            }
+        }
         for i in 2..self.count() {
             args.extend([format!("--player{}", i + 1), self.pick(i).to_owned()]);
         }
         if self.count() == MAX && self.picker.teams {
             args.push("--teams".into())
         }
-        if self.count() == 2 && self.picker.training {
+        if self.count() == 2 && self.picker.mode == Mode::Practice {
             args.push("--training".into());
             return args;
         }
@@ -298,8 +305,8 @@ impl Menu {
             }
             push("ARENA".into(), Action::Edit(Field::Arena), Some(self.stages[self.stage].0.clone()));
             push("SWAP FIGHTERS".into(), Action::Swap, None);
-            push("TRAINING".into(), Action::Training, Some(if self.picker.training { "ON" } else { "OFF" }.into()));
-            push(if self.picker.training { "TRAIN" } else { "FIGHT" }.into(), Action::Start, None);
+            push("TRAINING".into(), Action::Training, Some(if self.picker.mode == Mode::Practice { "ON" } else { "OFF" }.into()));
+            push(if self.picker.mode == Mode::Practice { "TRAIN" } else { "FIGHT" }.into(), Action::Start, None);
             push("ONLINE".into(), Action::Online, None);
         }
         rows.push(Row { text: "BACK".into(), on: true, act: Action::Back, right: None });
@@ -308,15 +315,32 @@ impl Menu {
 }
 
 impl Menu {
-    /// A match begins: its lineup stays for when the players come back, nothing else does.
+    /// A match begins: its lineup stays for when the players come back, nothing else but the small pictures does.
     pub fn close(&mut self) {
+        self.loading = None;
         self.picker.clear_session();
         self.online = false;
         self.rows = Rows::default();
         if self.show_picker() {
-            self.picker.phase = Phase::Fighters;
+            if self.picker.phase == Phase::Arena {
+                self.picker.phase = Phase::Fighters;
+            }
             self.picker.ready.fill(false);
         }
+    }
+    /// Out of a match by its pause menu.
+    pub fn go(&mut self, to: Go) {
+        if to == Go::Home {
+            self.home();
+        } else if self.picker.phase == Phase::Ladder {
+            (self.picker.phase, self.picker.count) = (Phase::Fighters, 1);
+        }
+    }
+    /// Music and sound as the pause menu left them.
+    pub fn heard(&mut self, [music, sound]: [bool; 2]) {
+        let [.., still] = self.picker.fx.off();
+        self.picker.fx.set([music, sound, still]);
+        self.keep_options();
     }
     /// Back to the grid, or out of one of the rows' pages.
     fn back_row(&mut self) -> Option<Next> {
@@ -357,7 +381,7 @@ impl Menu {
             }
             Action::Control(i) => self.seats[i].cpu ^= true,
             Action::Swap => self.swap(),
-            Action::Training => self.picker.training ^= true,
+            Action::Training => self.picker.mode = if self.picker.mode == Mode::Practice { Mode::Versus } else { Mode::Practice },
             Action::Online => {
                 self.online = true;
                 self.rows.go(None);
@@ -423,33 +447,59 @@ impl Menu {
         if !self.show_picker() {
             return self.frame_rows(ctx, message);
         }
-        let layout = paint::Layout::new(ctx.content_rect(), self.count());
+        let opens = self.opens();
+        let mut layout = paint::Layout::new(ctx.content_rect(), self);
         let before = (self.picker.phase, self.count(), self.picker.settings);
         let next = self.interact(&layout).and_then(|a| self.select(a));
         if before != (self.picker.phase, self.count(), self.picker.settings) || !self.show_picker() {
             self.picker.pressed.clear();
+            layout = paint::Layout::new(ctx.content_rect(), self);
         }
         if self.show_picker() {
-            self.paint(ctx, self.rows.pointer, message);
+            self.paint(ctx, layout, self.rows.pointer, message);
+        }
+        if opens {
+            self.opening(ctx);
         }
         next
     }
     /// The arena behind the grid.
     pub fn backdrop(&mut self, r: &mut Renderer) -> anyhow::Result<()> {
+        let loading = self.loading.is_some();
+        let backs = std::mem::take(&mut self.picker.backs);
+        let root = self.picker.root.clone().unwrap_or_default();
+        let backs = backs.iter().map(|b| b.draw(r, &mut self.picker.art, &root, r.aspect())).collect();
+        r.set_backdrop(backs);
         if self.show_picker()
-            && self.picker.phase != Phase::Fighters
+            && !loading
+            && self.picker.phase == Phase::Arena
             && let Some(root) = self.picker.root.as_deref()
         {
             let id = &self.stages[self.stage].1;
             return crate::preview::Preview::show(&mut self.picker.art.preview, r, root, id, self.picker.fx.still);
         }
         self.picker.art.preview = None;
+        if (loading || self.show_picker())
+            && let Some(root) = self.picker.root.clone()
+        {
+            let n = self.count();
+            let champion = self.picker.cup.champion().filter(|_| self.picker.phase == Phase::Cup && !loading);
+            let seats = match champion {
+                Some(side) => self.picker.cup.side(side),
+                None if self.picker.phase == Phase::Home && !loading => &self.picker.home.duel[..],
+                None => &self.seats[..n],
+            };
+            let key = |s: &Seat| self.fighter(*s).choices[s.costume].clone();
+            // (who stand on the left look to the right)
+            let who: Vec<_> = seats.iter().zip(self.picker.stands).filter_map(|(s, at)| at.map(|at| (key(s), at, at[0] < 0.6))).collect();
+            return self.picker.art.figures.show(r, &root, &who, &std::mem::take(&mut self.picker.slabs), self.picker.fx.still);
+        }
         r.render_with(&Camera::new(glam::Vec3::Z, glam::Vec3::ZERO, 1.), &[], &[], &[], None, &[], None)?;
         Ok(())
     }
 }
 
-fn install_fonts(ctx: &egui::Context) {
+pub(crate) fn install_fonts(ctx: &egui::Context) {
     let id = egui::Id::unique("ok_cross_fonts");
     if ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false) {
         return;
@@ -484,7 +534,8 @@ mod tests {
         use Action::*;
         let select = |m: &mut Menu, all: &[Action]| all.iter().filter_map(|&a| m.select(a)).last();
         assert_eq!(select(&mut Menu::default(), &[Start]), None);
-        let roster = |game: Title| Roster { game, fighters: (0..12).map(|i| Character { label: i.to_string(), choices: (1..=2).map(|j| format!("{}:{i}:{j}", game.kind())).collect() }).collect() };
+        let roster =
+            |game: Title| Roster { game, main: 12, fighters: (0..12).map(|i| Character { label: i.to_string(), choices: (1..=2).map(|j| format!("{}:{i}:{j}", game.kind())).collect() }).collect() };
         let mut m = Menu::new(vec![roster(Title::T4), roster(Title::Br3)], vec![("Cage".into(), "doa2:stage36".into())]);
         let fight = |m: &mut Menu, all: &[Action]| match select(m, all) {
             Some(super::Next::Fight(args)) => args,

@@ -97,12 +97,12 @@ impl Party {
     pub fn set_world(&mut self, game: &mut Match, body: Option<&tekken::t4::T4Fight>, walls: &[tekken_sim::t4::Wall]) {
         game.set_world(body, walls);
         for g in &mut self.guests {
-            g.reaction = Match::reaction(&mut g.fighter, body, walls, g.reaction.grown());
+            g.reaction = Match::reaction(&mut g.fighter, body, walls, &g.reaction);
         }
         self.reset(game);
     }
-    pub fn grow(&mut self, game: &mut Match, i: usize, k: f32) {
-        self.seat_mut(game, i).1.grow(k);
+    pub(crate) fn grow(&mut self, game: &mut Match, i: usize, k: f32, flesh: flesh::Body) {
+        self.seat_mut(game, i).1.grow(k, flesh);
     }
     pub(crate) fn seat<'a>(&'a self, game: &'a Match, i: usize) -> (&'a Fighter, &'a Reaction) {
         if i < 2 {
@@ -186,7 +186,7 @@ impl Party {
         let layout = if self.count() == 3 { [a - z * 0.55, b - z * 0.55, mid + z * 1.35, mid] } else { [a - z * 0.82, b - z * 0.82, a + z * 0.82, b + z * 0.82] };
         let spawn: [Vec3; MAX] = std::array::from_fn(|i| {
             let origin = game.spawn[i % 2];
-            let p = game.bound_position(origin, layout[i]).0;
+            let p = game.bound_position(origin, layout[i], false).0;
             p.with_y(game.ground_height(p, i % 2))
         });
         game.raise_walls(Some(self));
@@ -309,7 +309,8 @@ impl Party {
                 game.break_wall(i, &seen, before[i], to, Some(self));
             }
             game.step_ring(i, to);
-            let (p, _) = game.bound_position(before[i], to);
+            let loose = game.phase != Phase::Fight && self.winner.is_some_and(|w| w != self.rules.side(i));
+            let (p, _) = game.bound_position(before[i], to, loose);
             let floor = game.ground_height(p, i);
             let terrain = game.floors.is_some() || game.ring.is_some();
             let (f, r) = self.seat_mut(game, i);

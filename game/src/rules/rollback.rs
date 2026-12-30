@@ -2,7 +2,7 @@
 //! controllers, keeping assets, GPU handles and the host window alive.
 use super::*;
 use bloody_roar_pak::rules::fight::sim;
-enum Controller {
+pub(super) enum Controller {
     Tekken(Box<Game>),
     Tekken4(Box<tekken::t4::T4Fight>),
     Virtua(Box<Fight>, f32),
@@ -18,11 +18,11 @@ enum Controller {
 pub struct Checkpoint {
     common: RoundState,
     controllers: [Controller; 2],
-    reactions: [Reaction; 2],
+    reactions: [reaction::Checkpoint; 2],
     arena: Option<Box<Fight>>,
 }
 impl Fighter {
-    fn checkpoint(&self) -> Controller {
+    pub(super) fn checkpoint(&self) -> Controller {
         match self {
             Self::Tekken(_, g) => Controller::Tekken(g.clone()),
             Self::Tekken4(t) => Controller::Tekken4(t.clone()),
@@ -37,7 +37,7 @@ impl Fighter {
             Self::Psx(p) => Controller::Psx(p.sim.clone(), p.place),
         }
     }
-    fn rewind(&mut self, s: &Controller) {
+    pub(super) fn rewind(&mut self, s: &Controller) {
         match (self, s) {
             (Self::Tekken(_, g), Controller::Tekken(t)) => g.clone_from(t),
             (Self::Tekken4(g), Controller::Tekken4(t)) => g.clone_from(t),
@@ -122,6 +122,9 @@ impl Match {
         if let Some(f) = &self.floors {
             add(f.stage().into());
             add(f.fallen().into());
+        }
+        if let Some(p) = &self.pen {
+            add(p.level() as u64);
         }
         if let Some(r) = &self.ring {
             for i in 0..4 {

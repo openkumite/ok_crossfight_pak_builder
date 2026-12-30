@@ -128,7 +128,7 @@ impl Overlay {
             }
         }
         let call = if paused {
-            "PAUSE".into()
+            String::new()
         } else {
             match phase {
                 CrossPhase::Ready => "READY".into(),

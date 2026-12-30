@@ -6,7 +6,7 @@ use crate::{
     norm, Camera,
 };
 use anyhow::{Context, Result};
-use glam::{Mat4, Vec3};
+use glam::{Mat4, Vec3, Vec3Swizzles};
 use kumite_sdk::gpu::{self, Renderer, SkinVertex, SkinnedModel, StaticVertex, Texture};
 use ok_toshinden2_fight::{
     guest::Guest,
@@ -18,8 +18,8 @@ use tekken_pak::Scene;
 
 /// Where its light comes from.
 const LIGHT: Vec3 = Vec3::new(-0.35, 0.84, 0.42);
-/// How far from the middle one may go: the ring ends 7.76 metres from it on each side.
-const EDGE: f32 = 7.3;
+/// How far from the middle the ring ends on each side: past it one falls.
+pub const EDGE: f32 = 7.76;
 const COSTUMES: usize = 4;
 
 fn read(dir: &Path, name: &str) -> Result<Vec<u8>> {
@@ -95,7 +95,9 @@ impl native::Pack for Pack {
                 Blend::Solid | Blend::Backdrop => mesh,
             });
         }
-        Ok((scene, Box::new(Stage), format!("Toshinden 2 · {}", arena.name)))
+        let low = model.groups.iter().filter(|g| g.blend != Blend::Backdrop).flat_map(|g| g.faces.as_chunks::<3>().0.iter().map(|f| [0, 1, 2].map(|i| g.points[f[i] as usize].pos)));
+        let low = low.filter(|t| t.iter().all(|p| p.y < -1.)).collect();
+        Ok((scene, Box::new(Stage(Arc::new(Pen(low)))), format!("Toshinden 2 · {}", arena.name)))
     }
     fn music(&self, dir: &Path, id: &str) -> Option<native::Song> {
         let c = catalog(dir).ok()?;
@@ -244,21 +246,38 @@ impl Drawn for Body {
     }
 }
 
-struct Pen;
+/// The faces of an arena that lie lower than its ring.
+struct Pen(Vec<[Vec3; 3]>);
 impl native::Pen for Pen {
+    fn below(&self, at: Vec3) -> Option<f32> {
+        let under = |t: &[Vec3; 3]| {
+            let [a, b, c] = t.map(|p| p.xz() - at.xz());
+            let [u, v, w] = [b.perp_dot(c), c.perp_dot(a), a.perp_dot(b)];
+            let all = u + v + w;
+            (all.abs() > 1e-6 && [u, v, w].iter().all(|s| s * all >= 0.)).then(|| (t[0].y * u + t[1].y * v + t[2].y * w) / all)
+        };
+        self.0.iter().filter_map(under).filter(|&y| y < at.y + 0.05).max_by(f32::total_cmp)
+    }
     fn hold(&self, at: Vec3) -> Vec3 {
-        Vec3::new(at.x.clamp(-EDGE, EDGE), at.y, at.z.clamp(-EDGE, EDGE))
+        at
     }
 }
 
-struct Stage;
+struct Stage(Arc<Pen>);
 impl native::Stage for Stage {
     fn pen(&self) -> Arc<dyn native::Pen> {
-        Arc::new(Pen)
+        self.0.clone()
     }
     fn show(&mut self, _: &Renderer, _: &mut Scene, _: &native::Look) {}
     fn camera(&self, cam: &mut Camera, _focus: Vec3) {
         // (the ring lies there in every arena)
         cam.eye.y = cam.eye.y.max(0.15);
     }
+}
+
+#[test]
+fn the_ground_under_a_ring_stops_a_fall() {
+    use native::Pen as _;
+    let pen = Pen(vec![[Vec3::new(0., -2., 0.), Vec3::new(4., -2., 0.), Vec3::new(0., -2., 4.)]]);
+    assert_eq!([Vec3::ONE, Vec3::new(3., 0., 3.), Vec3::new(1., -3., 1.)].map(|at| pen.below(at)), [Some(-2.), None, None]);
 }

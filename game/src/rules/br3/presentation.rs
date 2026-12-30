@@ -19,6 +19,7 @@ const fn revert(motion: u16, frame: u32, voice: &'static [(u32, u32)]) -> Scene 
     Scene { motion, voice, revert: Some(frame) }
 }
 
+#[derive(Clone)]
 pub(super) struct Presentation {
     pub intro: Scene,
     pub round: [Scene; 2],

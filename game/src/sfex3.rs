@@ -131,7 +131,8 @@ impl native::Pack for Pack {
     }
     fn portrait(&self, dir: &Path, name: &str, _: usize) -> Option<image::RgbaImage> {
         let person = catalog(dir).ok()?.fighters.into_iter().find(|f| norm(&f.name) == norm(name))?;
-        png(&read(dir, &format!("sfex3/faces/{}.png", person.id)).ok()?).ok()
+        // (the disc keeps its pictures bottom row first, and so does the pack)
+        png(&read(dir, &format!("sfex3/faces/{}.png", person.id)).ok()?).ok().map(|p| image::imageops::flip_vertical(&p))
     }
     fn arena_card(&self, _: &Path, _: &str) -> Option<image::RgbaImage> {
         None

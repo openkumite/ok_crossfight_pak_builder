@@ -4,7 +4,9 @@
 use doa2_pak::rules as doa2;
 use tekken_pak::rules as tekken;
 mod beast_arena;
+mod beast_fx;
 mod beast_show;
+mod blows;
 mod br3;
 mod budokai3;
 mod bushidoblade2;
@@ -12,6 +14,7 @@ mod cage;
 mod doa3;
 mod ehrgeiz;
 mod embu_show;
+mod figure;
 mod framing;
 mod garouden;
 mod hitboxes;
@@ -22,6 +25,7 @@ mod load;
 mod mkd;
 #[path = "../../mkd_catalog.rs"]
 mod mkd_catalog;
+mod mkd_sway;
 mod native;
 mod network;
 mod overlay;
@@ -35,6 +39,7 @@ mod selector;
 mod sfex3;
 mod shell;
 mod soul;
+mod sparks;
 mod taofeng;
 mod tekken5;
 mod tobal2;
@@ -47,7 +52,7 @@ use crate::rules::{
     registry::{Choice, Lineup},
     Fighter, Title, Virtua,
 };
-use crate::rules::{size, Match, Phase as CrossPhase};
+use crate::rules::{flesh, size, Match, Phase as CrossPhase};
 use anyhow::{bail, ensure, Context, Result};
 use glam::Vec3;
 use kumite_sdk::gpu::{self, Camera, Renderer, SkinVertex, SkinnedModel};
@@ -200,6 +205,10 @@ struct Runtime {
     /// The ring's walls hit since the last picture.
     slam: [bool; 4],
     tag_sound: Option<tekken::sound::SoundData>,
+    blows: Vec<Option<blows::Own>>,
+    sparks: Vec<Option<sparks::Own>>,
+    /// Who was struck in the tick before.
+    struck: [bool; MAX],
     /// Tekken 4's own hit sounds, for the blows neither fighter's game has one for.
     striker: Option<Box<tekken::t4::T4Fight>>,
     effect_sheets: HashMap<String, Option<Arc<gpu::Texture>>>,
@@ -223,7 +232,10 @@ struct Runtime {
     replay_start: Option<u64>,
     audio: Option<Audio>,
     paused: bool,
-    training_row: usize,
+    /// The menu over the match.
+    menu: Option<crate::picker::Pause>,
+    /// Music and sound: which are off.
+    quiet: [bool; 2],
     hitboxes: hitboxes::Hitboxes,
     skip: bool,
     sound_state: tekken::sound::SoundState,
@@ -266,6 +278,20 @@ impl Runtime {
         let scene = !self.paused && matches!(self.game.phase, CrossPhase::Intro | CrossPhase::Replay | CrossPhase::Result);
         self.skip |= scene;
         scene
+    }
+    /// The match from its beginning.
+    fn start_over(&mut self) {
+        self.restart();
+        if let Some(stage) = &mut self.doa_stage {
+            stage.restart();
+        }
+        self.input_frame = 0;
+    }
+    fn set_levels(&self) {
+        if let Some(a) = &self.audio {
+            let [music, sfx] = self.quiet;
+            kumite_sdk::levels(if music { 0. } else { a.music_volume }, if sfx { 0. } else { a.sfx_volume }, a.mono, load::PAUSED);
+        }
     }
     fn pause(&mut self, paused: bool) {
         if self.net.is_some() {
@@ -473,10 +499,34 @@ impl Runtime {
                 self.sound_count += mkd::play(mk_deception_pak::sound::Cue::Slam.calls());
             }
         }
+        let mut wanted: Vec<(String, i64, i64)> = vec![];
+        let mut struck = [false; MAX];
         if g.phase != CrossPhase::Over {
             let events = Self::hit_events(g, self.party.as_deref());
+            // (one fighter's own, in which it is fighter 0)
+            let own_hits = |i: usize, other: usize| {
+                let mine = events.iter().filter(|h| h.attacker == i || h.victim == i).cloned();
+                mine.map(|mut h| {
+                    (h.attacker, h.victim) = if h.attacker == i { (0, 1) } else { (other, 0) };
+                    h
+                })
+                .collect::<Vec<_>>()
+            };
             for i in 0..n {
+                for clip in self.blows[i].as_mut().map_or_else(Vec::new, |b| b.moves(actor(i))) {
+                    audio.pcm(&clip);
+                    self.sound_count += 1;
+                }
                 match actor(i) {
+                    Fighter::Tekken(Title::T3, t) => {
+                        if let (Some(data), Some(b)) = (self.announcer.as_ref(), self.blows[i].as_mut()) {
+                            // (out of range: nobody whose blow it could sound)
+                            for sound in b.tekken(data, t, &own_hits(i, MAX)) {
+                                audio.sound(&sound);
+                                self.sound_count += 1;
+                            }
+                        }
+                    }
                     Fighter::Tekken4(t) => {
                         for sound in &t.sounds {
                             audio.sound(sound);
@@ -486,17 +536,7 @@ impl Runtime {
                     }
                     Fighter::Tekken(Title::Ttt, t) => {
                         if let Some(data) = self.tag_sound.as_ref() {
-                            let events = events
-                                .iter()
-                                .filter(|h| h.attacker == i || h.victim == i)
-                                .cloned()
-                                .map(|mut h| {
-                                    h.attacker = usize::from(h.attacker != i);
-                                    h.victim = 1 - h.attacker;
-                                    h
-                                })
-                                .collect::<Vec<_>>();
-                            for sound in data.crossover(t, &events, &mut self.sound_state) {
+                            for sound in data.crossover(t, &own_hits(i, 1), &mut self.sound_state) {
                                 audio.sound(&sound);
                                 self.sound_count += 1;
                             }
@@ -505,18 +545,55 @@ impl Runtime {
                     _ => {}
                 }
             }
-            // Tag has sounded its own blows, and Tekken 4's duel controller both sides'.
+            // The Tekkens have sounded their own blows.
             // A mixed BR3 pair can resolve hits directly from GAME10 even
             // with no Tekken HUD or Tag sound pack installed.
             for (index, h) in events.iter().enumerate() {
-                // (these say so themselves, below)
-                if (actor(h.attacker).title() == Title::Ttt || matches!(actor(h.attacker), Fighter::Mkd(_) | Fighter::Bronx(_) | Fighter::Native(_)))
-                    || (self.party.is_none() && [h.attacker, h.victim].iter().any(|&seat| actor(seat).title() == Title::T4))
-                {
+                struck[h.victim] = true;
+                // (these say so themselves)
+                if matches!(actor(h.attacker), Fighter::Tekken(..) | Fighter::Mkd(_) | Fighter::Bronx(_) | Fighter::Native(_)) || (self.party.is_none() && actor(h.attacker).title() == Title::T4) {
                     continue;
                 }
                 let c = self.party.as_ref().map_or_else(|| &g.displayed_hits()[index], |p| &p.hits[index].2);
-                let impact = [h.attacker, h.victim].into_iter().find_map(|i| {
+                if let Some(clip) = self.blows[h.attacker].as_mut().and_then(|b| b.blow(actor(h.attacker), c, g.frame)) {
+                    audio.pcm(&clip);
+                    self.sound_count += 1;
+                    continue;
+                }
+                if let (Fighter::Doa(x, _), Body::Doa(body)) = (actor(h.attacker), model(h.attacker))
+                    && let Some(s) = &body.sounds
+                {
+                    for sound in s.of(blows::doa2(c), [x.f.sides[0].chr; 2], x.f.e2e0) {
+                        audio.sound(&sound);
+                        self.sound_count += 1;
+                    }
+                    continue;
+                }
+                if let Fighter::Virtua(v) = actor(h.attacker)
+                    && let Some(motion) = v.setup.info(0, &v.fight.f[0].mot.name)
+                {
+                    use vf4_pak::rules::sound::{contact_cues, Contact, ContactKind, Source};
+                    let who = v.setup.fighters[0].char_id;
+                    let crouch = self.party.as_ref().map_or(&g.views[h.victim.min(1)], |p| p.view(g, h.victim)).crouch;
+                    let kind = if c.blocked { ContactKind::Guard { crouch } } else { ContactKind::Hit { counter: c.counter } };
+                    let mut cues = contact_cues(&Contact { actor: 0, motion: String::new(), kind }, motion, [who; 2], &self.sound_ids);
+                    // (its cry comes with the motion's own)
+                    cues.retain(|c| matches!(c.source, Source::Shared | Source::Character(_)));
+                    let ids = &self.sound_ids;
+                    let own = || {
+                        let file = ids["sound_file"][ids["characters"][who]["se_bank"].as_u64()? as usize][0].as_str()?;
+                        Some(Path::new(file).file_stem()?.to_str()?.to_uppercase())
+                    };
+                    let before = wanted.len();
+                    wanted.extend(cues.iter().filter_map(|c| {
+                        let (set, seq) = vf_sound(ids, c.id)?;
+                        Some((if c.source == Source::Shared { "SE_FD".into() } else { own()? }, set, seq))
+                    }));
+                    if wanted.len() > before {
+                        continue;
+                    }
+                }
+                let impact = Some(h.attacker).and_then(|i| {
                     let Body::Beast(body) = model(i) else { return None };
                     use tekken_sim::crossover::Level;
                     // BR3's motion opcode 0x17, ordinary and heavy hit classes.
@@ -550,7 +627,6 @@ impl Runtime {
                 }
             }
         }
-        let mut wanted = vec![];
         // Tag has its own announcer table at the root of its pack.
         // Reuse it for calls only, never for a Tekken 3 music override.
         let calls = self.announcer.as_ref().or(self.tag_sound.as_ref());
@@ -573,7 +649,7 @@ impl Runtime {
             self.sound_count += 1;
         }
         if phase == CrossPhase::Fight && g.phase == CrossPhase::Ko && g.ring_out.is_some() {
-            wanted.push(("SE_SYSTEM", 1, 17));
+            wanted.push(("SE_SYSTEM".into(), 1, 17));
         }
         if phase == CrossPhase::Fight
             && g.phase == CrossPhase::Ko
@@ -616,7 +692,9 @@ impl Runtime {
             let Some(s) = &body.sounds else { continue };
             // the sounds the DOA2 side's move scripts asked for this frame (0x29CA40, at most 4)
             let d = &x.f.sides[0];
-            for sound in d.sc.sounds.iter().take(d.sc.sn as usize).flat_map(|&id| s.of(id, [d.chr; 2], x.f.e2e0)) {
+            // (what its reaction to a blow lets hear besides its cry is the blow's, which sounded as the other game's)
+            let heard = d.sc.sounds.iter().take(d.sc.sn as usize).filter(|&&id| !self.struck[i] || id >= 0x37);
+            for sound in heard.flat_map(|&id| s.of(id, [d.chr; 2], x.f.e2e0)) {
                 audio.sound(&sound);
                 self.voice_count[i] += 1;
                 self.sound_count += 1;
@@ -635,18 +713,13 @@ impl Runtime {
                     }
                 }
                 for e in info.timeline.iter().filter(|e| e.kind == "sound" && e.id >= 0 && e.frame as f32 > from && e.frame as f32 <= m.f) {
-                    let id = e.id as usize;
-                    let entry = if id < 3201 { &self.sound_ids["ids"][id] } else { &self.sound_ids["added"][id - 3201] };
-                    if let (Some(set), Some(seq)) = (entry[0].as_i64(), entry[1].as_i64())
-                        && (0..0x7ffd).contains(&set)
-                    {
-                        wanted.push(("SE_FD", set, seq));
-                    }
+                    wanted.extend(vf_sound(&self.sound_ids, e.id).map(|(set, seq)| ("SE_FD".into(), set, seq)));
                 }
             }
         }
+        self.struck = struck;
         for (bank, set, seq) in wanted {
-            if let Some(path) = self.se["banks"][bank]["sequences"][format!("{set}_{seq}")].as_str() {
+            if let Some(path) = self.se["banks"][&bank]["sequences"][format!("{set}_{seq}")].as_str() {
                 audio.sfx(&self.vf_root.join(path), 1.0, 1.0);
                 self.sound_count += 1;
             }
@@ -674,6 +747,7 @@ impl Runtime {
                 ki: false,
                 point: h.point * 1000.0,
                 health: view(victim).health,
+                finishing: view(victim).health <= 0,
                 throw: false,
             }
         };
@@ -689,6 +763,7 @@ impl Runtime {
         let reset = (g.phase == CrossPhase::Ready && g.phase_frame <= 1) || (matches!(g.phase, CrossPhase::Intro | CrossPhase::Replay | CrossPhase::Result) && g.phase_frame == 0);
         if reset {
             self.vfx.clear();
+            self.sparks.iter_mut().flatten().for_each(sparks::Own::clear);
         }
         // The KO replay displays two ticks per recorded sample. Keep the
         // burst on the in-between frame without spawning or advancing it twice.
@@ -701,11 +776,17 @@ impl Runtime {
         let drawn = |i| g.drawn_pose(party, i, self.feet.shown(g, party, i));
         for (i, model) in self.bodies.iter_mut().chain(self.guests.iter_mut().map(|g| &mut g.0)).enumerate() {
             let fighter = |i| party.map_or_else(|| &g.fighters[i], |p| p.fighter(g, i));
-            if matches!(fighter(i), Fighter::Bronx(_) | Fighter::Native(_)) {
-                events.retain(|hit| hit.attacker != i);
+            // (Virtua Fighter 4's disc has dust only, and Bloody Roar 3 shows no guarded blow: they keep the shared flash)
+            let own = self.sparks[i].is_some() && !matches!(fighter(i), Fighter::Virtua(_) | Fighter::BloodyRoar(_));
+            if let Some(sparks) = &mut self.sparks[i] {
+                sparks.step(fighter(i), events.iter().filter(|h| h.attacker == i), matches!(g.phase, CrossPhase::Fight | CrossPhase::Ko), (self.eye, self.target));
+                sparks.follow(fighter(i), || drawn(i));
+            }
+            // (they show their guarded blows and empty throws themselves; Tekken 3's red splash is everybody's)
+            if own || matches!(fighter(i), Fighter::Bronx(_) | Fighter::Native(_) | Fighter::Mkd(_) | Fighter::Psx(_)) {
+                events.retain(|hit| hit.attacker != i || !hit.blocked && hit.base_damage > 0);
             }
             if let (Body::Mkd(body), Fighter::Mkd(guest)) = (model, fighter(i)) {
-                events.retain(|hit| hit.attacker != i);
                 let foe = party.map_or(i ^ 1, |p| p.targets[i]);
                 let (pose, rig) = (drawn(foe), fighter(foe).rig(0));
                 let middle = party.map_or(&g.views[foe.min(1)], |p| p.view(g, foe)).position + Vec3::Y;
@@ -749,7 +830,8 @@ impl Runtime {
         for &(_, at) in &g.landings {
             self.vfx.burst_at(3, at, None, false, 0.0);
         }
-        if vf_landed && let Some(i) = g.seat(Title::Vf4) {
+        // (its own dust, when the pack has it, is the game's: `sparks::Own::follow`)
+        if vf_landed && let Some(i) = g.seat(Title::Vf4).filter(|&i| self.sparks[i].is_none()) {
             self.vfx.burst_at(3, g.views[i].position, None, false, 0.0);
         }
         if mkd_active || !self.vfx.sprites().is_empty() || g.beast().is_some_and(|(_, b)| b.change_frame().is_some() || !b.attack_effects().is_empty()) {
@@ -765,8 +847,11 @@ impl Runtime {
         let r = &mut self.renderer;
         let game = &self.game;
         let mut scene = self.scene.as_mut();
-        // (who falls ten metres off a Soulcalibur ring drops out of the picture, which stays with the ring)
-        let lowest = if self.soul_arena.is_some() || self.beast_stage.is_some() { game.spawn[0].y - 1.2 } else { f32::MIN };
+        if let (Some(stage), Some(scene)) = (&mut self.stage, scene.as_deref_mut()) {
+            stage.floor(scene, game.pen.as_ref().map_or(0, |p| p.level()));
+        }
+        // (who falls ten metres off a ring drops out of the picture, which stays with the ring)
+        let lowest = if self.soul_arena.is_some() || self.beast_stage.is_some() || game.ring_half_width.is_some() { game.spawn[0].y - 1.2 } else { f32::MIN };
         let pair = game.views.each_ref().map(|v| v.position.with_y(v.position.y.max(lowest)));
         let mid = (pair[0] + pair[1]) * 0.5;
         let distance = pair[0].distance(pair[1]);
@@ -953,44 +1038,8 @@ impl Runtime {
             let search = self.vf_stage.as_ref().and_then(|s| s.searchlight(&cam, i, (at, 0)));
             let first = models.len();
             match (body, f) {
-                (Body::Doa(b), Fighter::Doa(d, _)) => models.extend(b.draw(r, d, paired, search.map(|l| l.0).or(cam.light).as_ref(), grow)),
-                (Body::Soul(b), Fighter::Soul(_)) => {
-                    b.meshes(&mut souls);
-                    models.extend(self.casters[i].iter().map(soul::Caster::model));
-                }
-                (Body::Mkd(b), Fighter::Mkd(_)) => {
-                    b.models(&mut models);
-                    b.meshes(&mut souls);
-                }
-                (Body::Tobal(m), Fighter::Tobal(f)) => {
-                    let pose = paired.map_or_else(|| f.matrices(), <[_]>::to_vec);
-                    r.update_bones(m, &pose.into_iter().map(|m| grow * m).collect::<Vec<_>>());
-                    models.push(&**m);
-                }
-                (Body::Bronx(b), Fighter::Bronx(f)) => {
-                    let pose = paired.map_or_else(|| f.matrices(), <[_]>::to_vec);
-                    r.update_bones(&b.skin, &pose.iter().zip(f.inverse_bind()).map(|(m, rest)| grow * *m * *rest).collect::<Vec<_>>());
-                    models.push(&b.skin);
-                }
-                (Body::Native(b), Fighter::Native(f)) => b.draw(r, &**f, paired, grow, &mut models),
-                (Body::Psx(b), Fighter::Psx(f)) => models.extend(b.draw(r, f, paired, grow)),
-                (Body::Beast(b), Fighter::BloodyRoar(f)) => models.extend(b.draw(r, f, paired, grow)),
-                (Body::Virtua(b), Fighter::Virtua(v)) => {
-                    let own = grown_pose(growth, world, || v.setup.pose(0, &v.fight.f[0]));
-                    models.extend(b.draw(r, &v.setup, &v.fight, own.as_deref().or(world))?)
-                }
                 (Body::Tekken(model), f) => {
-                    let (mut pose, mut place, character) = match f {
-                        Fighter::Tekken(_, t) => {
-                            let (p, m) = t.pose(0);
-                            (p, m, &t.bodies[0].character)
-                        }
-                        Fighter::Tekken4(t) => {
-                            let (p, m) = t.crossover_pose(0);
-                            (p, m, &*t.characters[0])
-                        }
-                        _ => bail!("missing Tekken controller"),
-                    };
+                    let (mut pose, mut place, character) = figure::tekken_pose(f)?;
                     if let Some(world) = paired {
                         pose = world.to_vec();
                         place = glam::Mat4::IDENTITY;
@@ -1017,7 +1066,7 @@ impl Runtime {
                     }
                     models.push(&**model);
                 }
-                _ => bail!("body does not match active controller"),
+                _ => figure::show(r, body, f, world, growth, search.map(|l| l.0).or(cam.light).as_ref(), self.casters[i].as_ref(), &mut models, &mut souls)?,
             }
             if let Some((light, shadow)) = search {
                 for model in &models[first..] {
@@ -1038,12 +1087,19 @@ impl Runtime {
             // (some of its rings are cages)
             let focus = celebrating.map_or(mid, |i| pair[i]) + Vec3::Y;
             cage::within_walls(&mut cam, focus, |p| game.behind_ring_wall(focus, p).then_some(false));
-            // (with a fighter at the wall there is no room before it: look through it)
-            cam.cutaway = game.behind_ring_wall(focus, cam.eye).then(|| (pair.map(|p| p + Vec3::Y * 0.5), 0.35));
+            // (with a fighter at the wall there is no room before it: look through it, be it a rim to the knee)
+            cam.cutaway = game.behind_ring_wall(focus, cam.eye).then(|| (pair.map(|p| p + Vec3::Y * 0.05), 0.35));
             cam.cutaway_all = false;
         } else if let Some(stage) = &self.stage {
             let focus = if self.party.is_some() { cam.target } else { celebrating.map_or(mid, |i| pair[i]) + Vec3::Y };
             stage.camera(&mut cam, focus);
+        }
+        // (all this has moved the camera since the backdrop was placed around it)
+        if let Some(scene) = scene.as_deref().filter(|s| s.camera_drum || s.strip.is_some() || s.wall_z.is_some()) {
+            let mut last = Camera::new(cam.eye, cam.target, cam.fov_y);
+            last.roll = cam.roll;
+            stage_view(&mut last, scene, pair, true);
+            (cam.sky, cam.floor_clip) = (last.sky, last.floor_clip);
         }
         let seats = self.party.as_ref().map_or(2, |p| p.count());
         let stood = (0..seats).filter(|&i| self.party.as_ref().is_none_or(|p| !p.out[i])).map(|i| self.party.as_ref().map_or_else(|| game.views[i].position, |p| p.view(game, i).position));
@@ -1085,22 +1141,31 @@ impl Runtime {
             models.extend(scene.people.iter().filter(|p| p.walker.now().is_some() && !p.hidden.get()).filter_map(|p| p.body().map(|b| &b.2)));
         }
         screen.run(size, |ctx| {
-            self.overlay.draw(ctx, &board(game, self.party.as_deref(), &self.names, &self.guests), self.paused && game.training.is_none());
+            self.overlay.draw(ctx, &board(game, self.party.as_deref(), &self.names, &self.guests), self.menu.is_some());
             if self.party.is_none() {
-                training::draw(ctx, game, self.paused, self.training_row, self.hitboxes.on);
+                training::draw(ctx, game);
             }
             self.hitboxes.labels(ctx, game, self.party.as_deref());
             if let Some(net) = &self.net {
                 network::draw(net, ctx);
+            }
+            if let Some(m) = &mut self.menu {
+                m.draw(ctx, &self.names, game.training.as_ref().map(|t| t.dummy.name()), self.hitboxes.on, self.quiet);
             }
         });
         for (i, body) in self.bodies.iter().chain(self.guests.iter().map(|g| &g.0)).enumerate() {
             if let Body::Mkd(m) = body {
                 m.sheets(&mut sheets);
             }
+            let party = self.party.as_deref();
+            if let Some(sparks) = &self.sparks[i] {
+                sparks.draw(party.map_or_else(|| &game.fighters[i.min(1)], |p| p.fighter(game, i)), body, &cam, &mut sheets)?;
+            }
+            let shown = party.map_or(i > 1 || game.pose_override[i].is_none(), |p| !p.out[i] && p.pose(game, i).is_none()) && celebrating.is_none_or(|seat| seat == i);
             match (body, self.party.as_ref().map_or_else(|| &game.fighters[i], |p| p.fighter(game, i))) {
                 (Body::Bronx(b), Fighter::Bronx(guest)) => b.sheets(guest, cam.eye, cam.target, &mut sheets),
                 (Body::Native(b), Fighter::Native(guest)) => b.sheets(&**guest, cam.eye, cam.target, &mut sheets),
+                (Body::Psx(b), Fighter::Psx(guest)) if shown => b.effects.borrow_mut().draw(r, guest, &cam, &mut sheets),
                 _ => {}
             }
         }
@@ -1239,6 +1304,14 @@ fn strike_sound(damage: i32, kick: bool, blocked: bool) -> u16 {
     } else {
         [0xC, 0xD, 0xE, 0x10][band]
     }
+}
+
+/// The set and sequence of one of Virtua Fighter 4's sounds.
+fn vf_sound(ids: &serde_json::Value, id: i32) -> Option<(i64, i64)> {
+    let id = usize::try_from(id).ok()?;
+    let entry = if id < 3201 { &ids["ids"][id] } else { &ids["added"][id - 3201] };
+    let (set, seq) = (entry[0].as_i64()?, entry[1].as_i64()?);
+    (0..0x7ffd).contains(&set).then_some((set, seq))
 }
 
 #[test]

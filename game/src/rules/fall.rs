@@ -1,4 +1,4 @@
-//! Over the edge, as Dead or Alive 2 has it: one who is knocked past an arena's edge falls to the floor below, hurts
+//! Over the edge, as Dead or Alive 2 and 3 have it: one who is knocked past an arena's edge falls to the floor below, hurts
 //! himself there (it never finishes him), and the others jump down after him. The fight goes on where he landed.
 use super::*;
 use party::Party;
@@ -10,8 +10,12 @@ pub(super) const GRAVITY: f32 = 0.006_533_3;
 /// Frames he lies below before the others arrive, and from how high they come.
 const WAIT: u32 = 24;
 const LEAP: f32 = 3.5;
+const FULL: i32 = doa2::action::crossover::HEALTH;
 /// He flies out this fast at least.
 const OUT: f32 = 0.045;
+/// How far below lies a floor that is an arena of its own (the disc does not say), and how far out of its middle he starts.
+const DEEP: f32 = 9.;
+const ASIDE: f32 = 2.;
 
 /// A floor under someone in the air: how high it is and how fast it sinks.
 #[derive(Clone, Copy, Debug, Default)]
@@ -44,6 +48,8 @@ pub struct Fall {
     landed: Option<u32>,
     /// The others on their way down.
     after: Option<Sinking>,
+    /// What it costs, of 10000.
+    damage: i32,
 }
 impl Fall {
     pub(super) fn floor(&self, seat: usize) -> Option<f32> {
@@ -59,10 +65,11 @@ impl Fall {
     }
 }
 
-/// A blow without an attacker.
+/// A blow without an attacker, and its name.
+pub(super) const NOBODY: &str = "ring_out";
 pub(super) fn tossed(attacker: usize, point: Vec3, damage: i32) -> Contact {
     let attack = Attack {
-        name: "ring_out".into(),
+        name: NOBODY.into(),
         level: Level::Mid,
         damage,
         native_damage: 0,
@@ -110,17 +117,34 @@ impl Match {
         if self.state.fall.is_some() || !matches!(self.state.phase, Phase::Fight | Phase::Ko) || !(seen.air || seen.down) {
             return false;
         }
-        let Some(floors) = &self.state.floors else { return false };
-        let around = [Vec3::ZERO, Vec3::X, Vec3::NEG_X, Vec3::Z, Vec3::NEG_Z].map(|d| to + d * 0.3);
-        let Some(m) = floors.meet(to, around.into_iter()).filter(|m| m.opens) else { return false };
-        let out = -Vec3::new(m.out.x, 0., m.out.y).normalize_or_zero();
+        let back = if let Some(floors) = &self.state.floors {
+            let around = [Vec3::ZERO, Vec3::X, Vec3::NEG_X, Vec3::Z, Vec3::NEG_Z].map(|d| to + d * 0.3);
+            floors.meet(to, around.into_iter()).filter(|m| m.opens).map(|m| Vec3::new(m.out.x, 0., m.out.y))
+        } else {
+            self.state.pen.as_ref().and_then(|p| p.edge(from, to))
+        };
+        let Some(back) = back else { return false };
+        let out = -back.normalize_or_zero();
         // (one who only lies by the edge stays)
         let speed = (to - from).dot(out);
         if speed < 0.01 {
             return false;
         }
         let under = Sinking { y: self.ground_height(to, i), speed: 0. };
-        self.state.fall = Some(Fall { seat: i, drift: out * speed.clamp(OUT, 2. * OUT), at: to, under, begun: false, landed: None, after: None });
+        self.state.fall = Some(Fall { seat: i, drift: out * speed.clamp(OUT, 2. * OUT), at: to, under, begun: false, landed: None, after: None, damage: 0 });
+        true
+    }
+
+    /// Takes the fight to the pen below, where he comes down in the middle.
+    fn next_pen(&mut self, fall: &mut Fall) -> bool {
+        let Some((below, damage)) = self.state.pen.as_ref().and_then(|p| p.next(self.state.frame as usize)) else { return false };
+        let top = self.state.pen.replace(below);
+        self.state.top = self.state.top.take().or(top);
+        let out = fall.drift.normalize_or(Vec3::X);
+        fall.at = -out * ASIDE;
+        fall.under.y = self.under(Vec3::ZERO, 0) + DEEP;
+        fall.drift = out * (ASIDE / frames(DEEP));
+        fall.damage = damage;
         true
     }
 
@@ -130,30 +154,40 @@ impl Match {
         let Some(mut fall) = self.state.fall else { return };
         let i = fall.seat;
         if !fall.begun {
-            let (Some(floors), foe) = (&mut self.state.floors, usize::from(i == 0)) else { return };
-            let Some(way) = floors.fall(fall.at) else {
-                self.state.fall = None;
-                return;
-            };
-            fall.begun = true;
-            fall.at = way.place(fall.at);
-            fall.under.y += way.by.y;
-            let ground = floors.ground();
-            let time = frames(fall.under.y - ground.height(fall.at.x, fall.at.z)).max(1.);
-            // He comes down clear of the walls below.
-            let mut to = fall.at + way.way(fall.drift) * time;
-            for _ in 0..8 {
-                let around = [Vec3::ZERO, Vec3::X, Vec3::NEG_X, Vec3::Z, Vec3::NEG_Z].map(|d| to + d);
-                let Some(m) = floors.meet(to, around.into_iter()) else { break };
-                to += Vec3::new(m.out.x, 0., m.out.y) * 1.01;
+            let foe = usize::from(i == 0);
+            let mut turn = 0.;
+            if self.state.floors.is_none() {
+                if !self.next_pen(&mut fall) {
+                    self.state.fall = None;
+                    return;
+                }
+            } else if let Some(floors) = &mut self.state.floors {
+                let Some(way) = floors.fall(fall.at) else {
+                    self.state.fall = None;
+                    return;
+                };
+                fall.damage = i32::from(floors.damage()) * 10000 / FULL;
+                turn = way.turn;
+                fall.at = way.place(fall.at);
+                fall.under.y += way.by.y;
+                let ground = floors.ground();
+                let time = frames(fall.under.y - ground.height(fall.at.x, fall.at.z)).max(1.);
+                // He comes down clear of the walls below.
+                let mut to = fall.at + way.way(fall.drift) * time;
+                for _ in 0..8 {
+                    let around = [Vec3::ZERO, Vec3::X, Vec3::NEG_X, Vec3::Z, Vec3::NEG_Z].map(|d| to + d);
+                    let Some(m) = floors.meet(to, around.into_iter()) else { break };
+                    to += Vec3::new(m.out.x, 0., m.out.y) * 1.01;
+                }
+                fall.drift = (to - fall.at).with_y(0.) / time;
+                self.state.screen_right = way.way(self.state.screen_right).normalize_or(Vec3::X);
             }
-            fall.drift = (to - fall.at).with_y(0.) / time;
-            self.state.screen_right = way.way(self.state.screen_right).normalize_or(Vec3::X);
+            fall.begun = true;
             self.raise_walls(party.as_deref_mut());
             let point = fall.at + Vec3::Y;
             let (f, r) = seat(self, &mut party, i);
             let seen = r.view(f);
-            r.turn(f, way.turn);
+            r.turn(f, turn);
             if !seen.air {
                 r.toss(f, &seen, &tossed(foe, point, 0));
             }
@@ -161,16 +195,13 @@ impl Match {
             *n += 1;
         } else {
             fall.at += fall.drift;
-            let floors = self.state.floors.as_ref();
-            let ground = floors.map_or(0., |f| f.ground().height(fall.at.x, fall.at.z));
+            let ground = self.under(fall.at, i);
             if !fall.under.step(ground) {
                 fall.landed = Some(0);
                 // (0x2BFEB0: a fall leaves him the last of his health)
-                let full = doa2::action::crossover::HEALTH;
-                let damage = floors.map_or(0, |f| i32::from(f.damage())) * 10000 / full;
                 let (f, r) = seat(self, &mut party, i);
                 let seen = r.view(f);
-                let damage = damage.min(seen.health - 10000 / full).max(0);
+                let damage = fall.damage.min(seen.health - 10000 / FULL).max(0);
                 match f {
                     Fighter::Tekken4(t) => t.fight.p[0].health = ((seen.health - damage) * tekken_sim::t4::HEALTH + 9999) / 10000,
                     f => f.receive(&tossed(usize::from(i == 0), fall.at, damage), &seen),
@@ -178,10 +209,8 @@ impl Match {
                 self.state.landings.push((i, fall.at));
             }
         }
-        let floors = self.state.floors.clone();
-        let height = |p: Vec3| floors.as_ref().map_or(p.y, |f| f.ground().height(p.x, p.z));
         if fall.after.is_none() && fall.landed.is_some_and(|n| n >= WAIT) {
-            fall.after = Some(Sinking { y: height(fall.at) + LEAP, speed: 0. });
+            fall.after = Some(Sinking { y: self.under(fall.at, i) + LEAP, speed: 0. });
             for (place, k) in (0..count).filter(|&k| k != i).enumerate() {
                 // side by side, on the inner side of him
                 let side = self.state.screen_right.cross(Vec3::Y) * (place as f32 * 1.1);
@@ -195,15 +224,16 @@ impl Match {
                             -1.6
                         }
                     + side;
-                let spot = self.bound_position(fall.at, spot).0;
+                let spot = self.bound_position(fall.at, spot, false).0;
+                let high = self.under(spot, k) + LEAP;
                 let (f, r) = seat(self, &mut party, k);
                 if r.view(f).health > 0 {
                     let to = (fall.at - spot).with_y(0.).normalize_or(Vec3::Z);
-                    r.leap(f, spot.with_y(height(spot) + LEAP), to);
+                    r.leap(f, spot.with_y(high), to);
                 }
             }
         } else if let Some(s) = &mut fall.after {
-            let lowest = height(fall.at);
+            let lowest = self.under(fall.at, i);
             if !s.step(lowest) {
                 self.state.fall = None;
                 self.state.unseen = 0;
@@ -220,7 +250,9 @@ impl Match {
                 r.shift(f, (fall.at + side - old).with_y(0.));
             }
             let (f, r) = seat(self, &mut party, k);
-            let floor = fall.floor(k).unwrap_or_else(|| height(r.position(f)));
+            let at = r.position(f);
+            let floor = fall.floor(k).unwrap_or_else(|| self.under(at, k));
+            let (f, r) = seat(self, &mut party, k);
             r.floor(f, floor, true);
         }
         self.fall_camera(&fall);
@@ -230,12 +262,11 @@ impl Match {
 
     /// From beside him and a little out, where no wall he was knocked over stands between.
     fn fall_camera(&mut self, fall: &Fall) {
-        let Some(floors) = &self.state.floors else { return };
         let side = self.state.screen_right.cross(Vec3::Y).normalize_or(Vec3::Z);
         let out = if fall.drift == Vec3::ZERO { Vec3::ZERO } else { fall.drift.normalize() };
         let target = fall.at.with_y(fall.under.y + if fall.landed.is_some() { 0.7 } else { 1.1 });
         let mut eye = target + side * 4.6 + out * 1.6 + Vec3::Y * 0.7;
-        eye.y = eye.y.max(floors.ground().height(eye.x, eye.z) + 0.6);
+        eye.y = eye.y.max(self.under(eye, fall.seat) + 0.6);
         // (more than whole: the frame's own step takes a share of it before it is drawn)
         self.state.action_camera = Some(ActionCamera { eye, target, roll: 0., fov: 42f32.to_radians(), weight: 1.2 });
         // The fight's own camera takes it up from wherever he lands.
@@ -278,5 +309,72 @@ mod tests {
         }
         assert_eq!(s.y, 0.);
         assert!((n as f32 - frames(15.6)).abs() < 2., "{n} {}", frames(15.6));
+    }
+
+    /// Over every arena's edge with something below, whoever it is: he lands hurt, the other comes after, and the next
+    /// round starts above again.
+    #[test]
+    #[ignore = "needs converted packs in OPENKUMITE_ASSETS"]
+    fn an_edge_of_doa3_leads_to_the_floor_below() -> anyhow::Result<()> {
+        use anyhow::{ensure, Context};
+        let root = std::path::PathBuf::from(std::env::var("OPENKUMITE_ASSETS")?);
+        let pairs = [["br3:GAD:1", "sc2:1:1"], ["sc2:1:1", "br3:GAD:1"], ["t4:Jin:1", "doa3:hitomi:1"], ["vf4:JAK:1", "t3:1:1"], ["mkd:scorpion:1", "br3:ALI:1"]];
+        for (stage, pair) in ["doa3:1", "doa3:2", "doa3:3", "doa3:12", "doa3:22"].into_iter().zip(pairs) {
+            let args = ["--player", pair[0], "--opponent", pair[1], "--stage", stage, "--mute", "--no-intros"].map(String::from);
+            let mut run = crate::Runtime::load(&root, &args, kumite_sdk::gpu::Renderer { size: [320., 180.] }, &Default::default())?;
+            let g = &mut run.game;
+            while g.phase != Phase::Fight {
+                g.step_pads(Default::default());
+            }
+            let pen = g.state.pen.clone().context("no pen")?;
+            let edge = (0..64).find_map(|a| {
+                let way = glam::Quat::from_rotation_y(a as f32 * std::f32::consts::TAU / 64.) * Vec3::X;
+                let mut at = Vec3::ZERO;
+                loop {
+                    let to = at + way * 0.05;
+                    if pen.edge(at, to).is_some() {
+                        return Some((at, way));
+                    }
+                    if pen.hold(to).distance(to) > 1e-3 {
+                        return None;
+                    }
+                    at = to;
+                }
+            });
+            let (at, way) = edge.with_context(|| format!("{stage}: no edge can be reached"))?;
+            for (k, back) in [(0, 1.3), (1, 0.1)] {
+                let by = at - way * back - g.root(k);
+                g.shift(k, by.with_y(0.));
+            }
+            g.refresh();
+            let full = g.views[1].health;
+            g.receive(1, &tossed(0, at + Vec3::Y, 0));
+            let mut n = 0;
+            while !g.falling() {
+                // (as a hard blow carries him)
+                g.shift(1, way * 0.03);
+                g.step_pads(Default::default());
+                n += 1;
+                ensure!(n < 60, "{stage} {pair:?}: he is held at the edge, {:?}", g.views[1]);
+            }
+            while g.falling() {
+                g.step_pads(Default::default());
+                n += 1;
+                ensure!(n < 400 && g.views.iter().all(|v| v.position.is_finite()), "{stage}: the fall has no end");
+            }
+            let level = g.state.pen.as_ref().map_or(0, |p| p.level());
+            ensure!(level > 0 && g.phase == Phase::Fight && (1..full).contains(&g.views[1].health), "{stage} {pair:?}: level {level}, health {}", g.views[1].health);
+            // (she gets up when she is told to, and the jumps are over)
+            for t in 0..400 {
+                g.step_pads([Pad::default(), Pad { up: t < 200 && t % 20 < 3, ..Pad::default() }]);
+            }
+            for (k, v) in g.views.iter().enumerate() {
+                let floor = g.ground_height(v.position, k);
+                ensure!((v.position.y - floor).abs() < 0.3 && !v.down && !v.air, "{stage} {pair:?}: seat {k} at {} over {floor}", v.position);
+            }
+            g.reset_round();
+            ensure!(g.state.pen.as_ref().is_some_and(|p| p.level() == 0), "{stage}: the round starts below");
+        }
+        Ok(())
     }
 }

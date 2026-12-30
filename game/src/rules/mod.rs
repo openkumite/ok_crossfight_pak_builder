@@ -43,6 +43,7 @@ pub use ok_pak_common::versus::Phase;
 
 mod arena;
 mod fall;
+pub(crate) mod flesh;
 mod replay;
 pub mod ring;
 mod title;
@@ -105,6 +106,8 @@ pub struct RoundState {
     /// Dead or Alive 2's stage: its walls, edges and floors, one under another.
     pub floors: Option<doa2::action::floors::Floors>,
     after_floors: Option<doa2::action::floors::Floors>,
+    /// The pen a round starts in, once the fight has fallen out of it.
+    top: Option<Arc<dyn crate::native::Pen>>,
     fall: Option<fall::Fall>,
     unseen: u8,
     /// Who came down where this frame.
@@ -198,6 +201,7 @@ impl Match {
                 walls: None,
                 floors: None,
                 after_floors: None,
+                top: None,
                 fall: None,
                 unseen: 0,
                 landings: vec![],
@@ -272,6 +276,9 @@ impl Match {
         if let Some(f) = &mut self.state.floors {
             f.reset();
         }
+        if let Some(top) = self.state.top.take() {
+            self.state.pen = Some(top);
+        }
         if let Some(r) = &mut self.state.ring {
             r.reset();
         }
@@ -314,12 +321,14 @@ impl Match {
         self.step_pads([pads.0, action_pad(pads.1)]);
     }
     fn impact_sounds(&mut self) {
-        // These supply the impact for their own blows, including blocked hits.
-        let own = self.fighters.each_ref().map(|f| matches!(f, Fighter::Mkd(_) | Fighter::Bronx(_) | Fighter::Native(_)));
         for (i, f) in self.fighters.iter_mut().enumerate() {
             if let Fighter::Tekken4(t) = f {
-                for hit in self.state.hits.iter().filter(|h| !own[h.attacker]) {
+                for hit in &self.state.hits {
                     t.crossover_impacts_for(i, std::slice::from_ref(hit));
+                    // (a blow sounds as in the game of the one who strikes: of one that is taken only the cry stays)
+                    if hit.attacker != i {
+                        t.sounds.pop();
+                    }
                 }
             }
         }

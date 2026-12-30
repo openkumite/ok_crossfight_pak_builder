@@ -1798,7 +1798,7 @@ fn t4_jin_and_doa2_kasumi_fight_a_match_on_a_vf4_arena() {
     let (mut kos, mut acting, mut ko_down, mut ko_up, mut fell) = (0, 0, 0, 0, false);
     // her mouth's weights as each replay shows them (her voices' faces play back with her), the most in one
     let (mut replay_mouths, mut mouths_moved) = (std::collections::BTreeSet::new(), 0);
-    for _ in 0..30000 {
+    for _ in 0..60000 {
         let pads = ai.step(&m);
         m.t4_mut().unwrap().fight.cpu_control = m.phase == Phase::Fight;
         // (her frame reads Jin's head as the match saw it before this step)
@@ -2016,10 +2016,10 @@ fn t4_jin_and_doa2_kasumi_ring_each_other_out_on_an_open_vf4_stage() {
 
 #[test]
 #[ignore = "requires converted TTT, T4, VF4 and DOA2 packs; run with OK_CROSSOVER_ROOT"]
-fn a_winner_off_the_ring_after_the_fight_falls_to_the_floor_outside() {
+fn a_winner_stays_on_the_ring_after_a_ring_out() {
     use crossfight_pak::rules::sparring::Sparring;
     let root = std::path::PathBuf::from(std::env::var_os("OK_CROSSOVER_ROOT").unwrap());
-    // (Castle's ring floor ends at its low railing: in this match Jin, the winner, walks over it after her ring-outs)
+    // (Castle's ring floor ends at its low railing: in this match Jin, the winner, would walk over it after her ring-outs)
     let mut m = pair("jin", "AKI", Some("CAS"));
     m.use_t4(tekken::t4::T4Fight::load(&root.join("packs/t4/assets"), [9, 9], [1, 1], None, std::sync::Arc::new(vec![])).unwrap());
     m.replace(
@@ -2034,30 +2034,25 @@ fn a_winner_off_the_ring_after_the_fight_falls_to_the_floor_outside() {
     m.t4_mut().unwrap().set_cpu([true, false], tekken_sim::t4::cpu::Level { mode: 2, difficulty: 1, stage: 7 });
     let mut ai = Sparring::default();
     // per seat: frames off the ring after the fight as the winner
-    let (mut off, mut fallen) = ([0; 2], 0);
+    let (mut off, mut outs) = ([0; 2], 0);
     for _ in 0..30000 {
         let pads = ai.step(&m);
         m.t4_mut().unwrap().fight.cpu_control = m.phase == Phase::Fight;
+        let was = m.ring_out;
         m.step(pads);
+        outs += u32::from(was.is_none() && m.ring_out.is_some());
         for k in 0..2 {
-            // After the KO the floor follows the root. A toe beyond the
-            // rail while standing on the ring must not start a fall.
             let [x0, x1, z0, z1] = m.vf().unwrap().setup.stage.ring.unwrap();
             let p = m.views[k].position;
             let winner_off = m.phase == Phase::Ko && m.winner == Some(k) && (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1);
             off[k] = if winner_off { off[k] + 1 } else { 0 };
-            if off[k] == 40 {
-                let low = m.views[k].hurt.iter().map(|b| b.to.y - b.radius).fold(f32::INFINITY, f32::min);
-                eprintln!("seat {k} won and left the ring at {:?}: its lowest sphere {low}", m.views[k].position);
-                assert!(low < m.spawn[k].y - 0.5, "the winner stands in the air over the floor outside: {low}");
-                fallen += 1;
-            }
+            assert!(off[k] < 20 && (m.winner != Some(k) || p.y > m.spawn[k].y - 0.1), "seat {k} won and left the ring at {p:?}");
         }
         if m.phase == Phase::Over {
             break;
         }
     }
-    assert!(fallen >= 1, "no winner left the ring");
+    assert!(outs >= 1, "no ring-out");
 }
 
 #[test]
@@ -2070,7 +2065,8 @@ fn doa2_kasumis_combos_on_t4_jin_end_with_him_down() {
     // her hits landing on Jin since one landed on him unguarded, before he stands free again (back in T4's stance move)
     // or blocks or strikes her, and whether he went down
     let (mut hits, mut fell, mut best) = (0, false, (0, false));
-    // (Jin stands idle for the first 63 frames: a fight in which she gets such a combo)
+    // (long enough a match for her to get such a combo)
+    m.rounds = 5;
     let mut late = 63;
     for _ in 0..30000 {
         if m.phase == Phase::Fight && late > 0 {

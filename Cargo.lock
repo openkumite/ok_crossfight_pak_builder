@@ -478,7 +478,7 @@ dependencies = [
 [[package]]
 name = "bloody_roar_pak"
 version = "0.1.7"
-source = "git+https://github.com/openkumite/ok_bloody_roar_pak_builder?branch=main#9cac372210b00d612ebfc11879f641ac0fbb3867"
+source = "git+https://github.com/openkumite/ok_bloody_roar_pak_builder?branch=main#64ca3010be9e04deae8256eb6b6c670f87031c83"
 dependencies = [
  "bytemuck",
  "ciborium",
@@ -501,8 +501,8 @@ dependencies = [
 
 [[package]]
 name = "budokai3_pak"
-version = "0.2.0"
-source = "git+https://github.com/openkumite/ok_budokai3_pak_builder?branch=main#fbc1312884a90182d10ffe320862ed1499de9556"
+version = "0.2.1"
+source = "git+https://github.com/openkumite/ok_budokai3_pak_builder?branch=main#062cfcc08281983416a963c5f034c95fa6a0e123"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -529,8 +529,8 @@ checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
 name = "bushido_blade2_pak"
-version = "0.3.0"
-source = "git+https://github.com/openkumite/ok_bushido_blade2_pak_builder?branch=main#222e0474646752fa87faee90a030e7491e59e5c5"
+version = "0.3.1"
+source = "git+https://github.com/openkumite/ok_bushido_blade2_pak_builder?branch=main#85ba1eeff36a18c3d361d49f0869b835793a3c63"
 dependencies = [
  "anyhow",
  "glam",
@@ -946,12 +946,13 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crossfight_pak"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
  "budokai3_pak",
  "bushido_blade2_pak",
+ "bytemuck",
  "doa2_pak",
  "doa3_pak",
  "egui",
@@ -1197,7 +1198,7 @@ dependencies = [
 [[package]]
 name = "doa2_pak"
 version = "0.1.2"
-source = "git+https://github.com/openkumite/ok_doa2_pak_builder?branch=main#0201cd2f6f082e81b1f5c6a3dd880ee769c670ef"
+source = "git+https://github.com/openkumite/ok_doa2_pak_builder?branch=main#a2a10da83330fce349a9d3aae2a4573e03c77a69"
 dependencies = [
  "anyhow",
  "glam",
@@ -1213,7 +1214,7 @@ dependencies = [
 [[package]]
 name = "doa3_pak"
 version = "0.2.0"
-source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#14c2aaf34c58b424c76cbeb07cda5d1894032353"
+source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#4479c33f0c6ece3f8b2036887a976fd335a02734"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -1291,7 +1292,7 @@ dependencies = [
 [[package]]
 name = "ee"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_doa2_converter?branch=main#62ec8c1359b60c38bf92e3589a989e579babedff"
+source = "git+https://github.com/openkumite/ok_doa2_converter?branch=main#70824dcb10de5edcc727c15dd4325b6ad5b4d42b"
 
 [[package]]
 name = "egui"
@@ -1314,8 +1315,8 @@ dependencies = [
 
 [[package]]
 name = "ehrgeiz_pak"
-version = "0.3.0"
-source = "git+https://github.com/openkumite/ok_ehrgeiz_pak_builder?branch=main#dc993e4c973c1250ace060b2e5c4d34919a4747a"
+version = "0.3.1"
+source = "git+https://github.com/openkumite/ok_ehrgeiz_pak_builder?branch=main#5fcf0e70995cab40ce9f2c0511cfffa0493f477c"
 dependencies = [
  "anyhow",
  "glam",
@@ -1433,7 +1434,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1719,8 +1720,8 @@ dependencies = [
 
 [[package]]
 name = "garouden_pak"
-version = "0.2.0"
-source = "git+https://github.com/openkumite/ok_garouden_pak_builder?branch=main#8d9679f6f158c90f2294937820bb5f7c4acd51fb"
+version = "0.2.1"
+source = "git+https://github.com/openkumite/ok_garouden_pak_builder?branch=main#d87dbec8da63f669a6cfa8b8ae4f3e4a8f4535d4"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -1785,7 +1786,7 @@ dependencies = [
 [[package]]
 name = "ggrs"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#19f80ab5637f4a5699114a34c75f9e24d502675f"
+source = "git+https://github.com/openkumite/openkumite?branch=main#b0fd1d4cea276c77c9acff3fdf1942986e5f8140"
 dependencies = [
  "bincode",
  "bitfield-rle",
@@ -2335,8 +2336,8 @@ dependencies = [
 
 [[package]]
 name = "kofmi2_pak"
-version = "0.3.1"
-source = "git+https://github.com/openkumite/ok_kofmi2_pak_builder?branch=main#f23515832152bca2ec6669083927ecc74c62fad7"
+version = "0.4.0"
+source = "git+https://github.com/openkumite/ok_kofmi2_pak_builder?branch=main#611e4f272d1f6e521653fff63fc66e4331da761f"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -2352,7 +2353,7 @@ dependencies = [
 [[package]]
 name = "kumite_assets"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#8dbecc3bfb5ae57a1904c557061c920b6e730366"
+source = "git+https://github.com/openkumite/openkumite?branch=main#b0fd1d4cea276c77c9acff3fdf1942986e5f8140"
 dependencies = [
  "bytemuck",
  "glam",
@@ -2367,7 +2368,7 @@ dependencies = [
 [[package]]
 name = "kumite_audio"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#19f80ab5637f4a5699114a34c75f9e24d502675f"
+source = "git+https://github.com/openkumite/openkumite?branch=main#b0fd1d4cea276c77c9acff3fdf1942986e5f8140"
 dependencies = [
  "anyhow",
  "cpal",
@@ -2383,7 +2384,7 @@ dependencies = [
 [[package]]
 name = "kumite_fs"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#8dbecc3bfb5ae57a1904c557061c920b6e730366"
+source = "git+https://github.com/openkumite/openkumite?branch=main#b0fd1d4cea276c77c9acff3fdf1942986e5f8140"
 dependencies = [
  "wasm-bindgen",
  "web-sys",
@@ -2392,7 +2393,7 @@ dependencies = [
 [[package]]
 name = "kumite_net"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#8dbecc3bfb5ae57a1904c557061c920b6e730366"
+source = "git+https://github.com/openkumite/openkumite?branch=main#b0fd1d4cea276c77c9acff3fdf1942986e5f8140"
 dependencies = [
  "anyhow",
  "async-compat",
@@ -2414,7 +2415,7 @@ dependencies = [
 [[package]]
 name = "kumite_pak"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#8dbecc3bfb5ae57a1904c557061c920b6e730366"
+source = "git+https://github.com/openkumite/openkumite?branch=main#b0fd1d4cea276c77c9acff3fdf1942986e5f8140"
 dependencies = [
  "anyhow",
  "serde",
@@ -2425,7 +2426,7 @@ dependencies = [
 [[package]]
 name = "kumite_sdk"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#8dbecc3bfb5ae57a1904c557061c920b6e730366"
+source = "git+https://github.com/openkumite/openkumite?branch=main#b0fd1d4cea276c77c9acff3fdf1942986e5f8140"
 dependencies = [
  "bytemuck",
  "ecolor",
@@ -2441,7 +2442,7 @@ dependencies = [
 [[package]]
 name = "kumite_settings"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#8dbecc3bfb5ae57a1904c557061c920b6e730366"
+source = "git+https://github.com/openkumite/openkumite?branch=main#b0fd1d4cea276c77c9acff3fdf1942986e5f8140"
 dependencies = [
  "anyhow",
  "log",
@@ -2453,7 +2454,7 @@ dependencies = [
 [[package]]
 name = "kumite_view"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#8dbecc3bfb5ae57a1904c557061c920b6e730366"
+source = "git+https://github.com/openkumite/openkumite?branch=main#b0fd1d4cea276c77c9acff3fdf1942986e5f8140"
 dependencies = [
  "bytemuck",
  "glam",
@@ -2484,7 +2485,7 @@ dependencies = [
 [[package]]
 name = "lastbronx_pak"
 version = "0.4.1"
-source = "git+https://github.com/openkumite/ok_lastbronx_pak_builder?branch=main#61654759c773ba277d5689f1973ab1baa7b3f048"
+source = "git+https://github.com/openkumite/ok_lastbronx_pak_builder?branch=main#27fe05a086438bf80cc228c59a22772e0a782f10"
 dependencies = [
  "anyhow",
  "glam",
@@ -2705,7 +2706,7 @@ dependencies = [
 [[package]]
 name = "mk_deception_pak"
 version = "0.5.1"
-source = "git+https://github.com/openkumite/ok_mk_deception_pak_builder?branch=main#42ba04010192f3a09b0356a95f0f85303928d0cd"
+source = "git+https://github.com/openkumite/ok_mk_deception_pak_builder?branch=main#33bd4c5662f6f07325363244d990b6f4d0cbc218"
 dependencies = [
  "anyhow",
  "filmcraft-mpeg2v",
@@ -3001,7 +3002,7 @@ dependencies = [
 [[package]]
 name = "ok_bloody_roar_pak_builder"
 version = "0.1.7"
-source = "git+https://github.com/openkumite/ok_bloody_roar_pak_builder?branch=main#9cac372210b00d612ebfc11879f641ac0fbb3867"
+source = "git+https://github.com/openkumite/ok_bloody_roar_pak_builder?branch=main#64ca3010be9e04deae8256eb6b6c670f87031c83"
 dependencies = [
  "anyhow",
  "ok_br1_converter",
@@ -3035,7 +3036,7 @@ dependencies = [
 [[package]]
 name = "ok_br3_converter"
 version = "0.1.1"
-source = "git+https://github.com/openkumite/ok_br3_converter?branch=main#0199e31a7069ae46fa38b16a8bdb9d7f6568f602"
+source = "git+https://github.com/openkumite/ok_br3_converter?branch=main#8d160f6b81a61d5463845f99ee8007ccf7ceb585"
 dependencies = [
  "anyhow",
  "png",
@@ -3058,8 +3059,8 @@ dependencies = [
 
 [[package]]
 name = "ok_budokai3_pak_builder"
-version = "0.2.0"
-source = "git+https://github.com/openkumite/ok_budokai3_pak_builder?branch=main#fbc1312884a90182d10ffe320862ed1499de9556"
+version = "0.2.1"
+source = "git+https://github.com/openkumite/ok_budokai3_pak_builder?branch=main#062cfcc08281983416a963c5f034c95fa6a0e123"
 dependencies = [
  "anyhow",
  "ok_budokai3_converter",
@@ -3071,7 +3072,7 @@ dependencies = [
 [[package]]
 name = "ok_bushido_blade2_converter"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_bushido_blade2_converter?branch=main#f194eedd4ac5c3ac25fbca7af887df7e59209675"
+source = "git+https://github.com/openkumite/ok_bushido_blade2_converter?branch=main#f9151085aaa2ebd2ba23371d981c1811c579a4dc"
 dependencies = [
  "anyhow",
  "flate2",
@@ -3082,8 +3083,8 @@ dependencies = [
 
 [[package]]
 name = "ok_bushido_blade2_pak_builder"
-version = "0.3.0"
-source = "git+https://github.com/openkumite/ok_bushido_blade2_pak_builder?branch=main#222e0474646752fa87faee90a030e7491e59e5c5"
+version = "0.3.1"
+source = "git+https://github.com/openkumite/ok_bushido_blade2_pak_builder?branch=main#85ba1eeff36a18c3d361d49f0869b835793a3c63"
 dependencies = [
  "anyhow",
  "ok_bushido_blade2_converter",
@@ -3113,7 +3114,7 @@ dependencies = [
 
 [[package]]
 name = "ok_crossfight_pak_builder"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "doa2_pak",
@@ -3153,7 +3154,7 @@ dependencies = [
 [[package]]
 name = "ok_doa2_converter"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_doa2_converter?branch=main#62ec8c1359b60c38bf92e3589a989e579babedff"
+source = "git+https://github.com/openkumite/ok_doa2_converter?branch=main#70824dcb10de5edcc727c15dd4325b6ad5b4d42b"
 dependencies = [
  "anyhow",
  "ee",
@@ -3170,7 +3171,7 @@ dependencies = [
 [[package]]
 name = "ok_doa2_pak_builder"
 version = "0.1.2"
-source = "git+https://github.com/openkumite/ok_doa2_pak_builder?branch=main#0201cd2f6f082e81b1f5c6a3dd880ee769c670ef"
+source = "git+https://github.com/openkumite/ok_doa2_pak_builder?branch=main#a2a10da83330fce349a9d3aae2a4573e03c77a69"
 dependencies = [
  "anyhow",
  "ok_doa2_converter",
@@ -3191,7 +3192,7 @@ dependencies = [
 [[package]]
 name = "ok_doa3_pak_builder"
 version = "0.2.0"
-source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#14c2aaf34c58b424c76cbeb07cda5d1894032353"
+source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#4479c33f0c6ece3f8b2036887a976fd335a02734"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3213,8 +3214,8 @@ dependencies = [
 
 [[package]]
 name = "ok_ehrgeiz_pak_builder"
-version = "0.3.0"
-source = "git+https://github.com/openkumite/ok_ehrgeiz_pak_builder?branch=main#dc993e4c973c1250ace060b2e5c4d34919a4747a"
+version = "0.3.1"
+source = "git+https://github.com/openkumite/ok_ehrgeiz_pak_builder?branch=main#5fcf0e70995cab40ce9f2c0511cfffa0493f477c"
 dependencies = [
  "anyhow",
  "glam",
@@ -3241,8 +3242,8 @@ dependencies = [
 
 [[package]]
 name = "ok_garouden_pak_builder"
-version = "0.2.0"
-source = "git+https://github.com/openkumite/ok_garouden_pak_builder?branch=main#8d9679f6f158c90f2294937820bb5f7c4acd51fb"
+version = "0.2.1"
+source = "git+https://github.com/openkumite/ok_garouden_pak_builder?branch=main#d87dbec8da63f669a6cfa8b8ae4f3e4a8f4535d4"
 dependencies = [
  "anyhow",
  "glam",
@@ -3280,8 +3281,8 @@ dependencies = [
 
 [[package]]
 name = "ok_kofmi2_pak_builder"
-version = "0.3.1"
-source = "git+https://github.com/openkumite/ok_kofmi2_pak_builder?branch=main#f23515832152bca2ec6669083927ecc74c62fad7"
+version = "0.4.0"
+source = "git+https://github.com/openkumite/ok_kofmi2_pak_builder?branch=main#611e4f272d1f6e521653fff63fc66e4331da761f"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3304,7 +3305,7 @@ dependencies = [
 [[package]]
 name = "ok_lastbronx_pak_builder"
 version = "0.4.1"
-source = "git+https://github.com/openkumite/ok_lastbronx_pak_builder?branch=main#61654759c773ba277d5689f1973ab1baa7b3f048"
+source = "git+https://github.com/openkumite/ok_lastbronx_pak_builder?branch=main#27fe05a086438bf80cc228c59a22772e0a782f10"
 dependencies = [
  "anyhow",
  "image",
@@ -3329,7 +3330,7 @@ dependencies = [
 [[package]]
 name = "ok_mk_deception_pak_builder"
 version = "0.5.1"
-source = "git+https://github.com/openkumite/ok_mk_deception_pak_builder?branch=main#42ba04010192f3a09b0356a95f0f85303928d0cd"
+source = "git+https://github.com/openkumite/ok_mk_deception_pak_builder?branch=main#33bd4c5662f6f07325363244d990b6f4d0cbc218"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3341,7 +3342,7 @@ dependencies = [
 [[package]]
 name = "ok_pak_assets"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_pak_common?branch=main#7747d7af9f5cb9200c37a43ec67f898bf9368ff3"
+source = "git+https://github.com/openkumite/ok_pak_common?branch=main#96820fac106da6b2360ea03f304c49348dcc265d"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -3360,7 +3361,7 @@ dependencies = [
 [[package]]
 name = "ok_pak_common"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_pak_common?branch=main#7747d7af9f5cb9200c37a43ec67f898bf9368ff3"
+source = "git+https://github.com/openkumite/ok_pak_common?branch=main#96820fac106da6b2360ea03f304c49348dcc265d"
 dependencies = [
  "anyhow",
  "glam",
@@ -3374,7 +3375,7 @@ dependencies = [
 [[package]]
 name = "ok_pak_party"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_pak_common?branch=main#7747d7af9f5cb9200c37a43ec67f898bf9368ff3"
+source = "git+https://github.com/openkumite/ok_pak_common?branch=main#96820fac106da6b2360ea03f304c49348dcc265d"
 dependencies = [
  "anyhow",
  "kumite_net",
@@ -3411,8 +3412,8 @@ dependencies = [
 
 [[package]]
 name = "ok_rivalschools_pak_builder"
-version = "0.2.0"
-source = "git+https://github.com/openkumite/ok_rivalschools_pak_builder?branch=main#1e665c3abd2991e5653a8329356c2c4053f4a8be"
+version = "0.2.1"
+source = "git+https://github.com/openkumite/ok_rivalschools_pak_builder?branch=main#b2f7c26038aa87f851f1cc5bc9cef1ef7dcc84f7"
 dependencies = [
  "anyhow",
  "image",
@@ -3425,7 +3426,7 @@ dependencies = [
 [[package]]
 name = "ok_sfex3_converter"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_sfex3_converter?branch=main#66ad36c4e5de7bb210fbe664327e28776e7340f9"
+source = "git+https://github.com/openkumite/ok_sfex3_converter?branch=main#708f6e598262ef670653549c1aad9c0270663fd8"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3435,8 +3436,8 @@ dependencies = [
 
 [[package]]
 name = "ok_sfex3_fight"
-version = "0.2.0"
-source = "git+https://github.com/openkumite/ok_sfex3_pak_builder?branch=main#c431b78e79107c21ab43dcbe6bcc958a8c6820da"
+version = "0.2.1"
+source = "git+https://github.com/openkumite/ok_sfex3_pak_builder?branch=main#25da222e2a2952023f120dbf81cab098936d6c0d"
 dependencies = [
  "anyhow",
  "glam",
@@ -3458,8 +3459,8 @@ dependencies = [
 
 [[package]]
 name = "ok_soulcalibur2_pak_builder"
-version = "0.1.4"
-source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#bf56c48e57308b3102209f9d76ea9892ce691ebb"
+version = "0.1.5"
+source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#19ba9da701dd9fa0685683cc72c76f5706877f11"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3482,7 +3483,7 @@ dependencies = [
 [[package]]
 name = "ok_tao_feng_pak_builder"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_tao_feng_pak_builder?branch=main#051758d3842826fd5f163c301bddf82a4a2e3948"
+source = "git+https://github.com/openkumite/ok_tao_feng_pak_builder?branch=main#28b2318c59f3a1f97f3fa5fd1649844745133c4a"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3532,7 +3533,7 @@ dependencies = [
 [[package]]
 name = "ok_tekken3_converter"
 version = "0.3.0"
-source = "git+https://github.com/openkumite/ok_tekken3_converter?branch=main#16e06bddbe2b8732859477bbb8fbb292f0062b9c"
+source = "git+https://github.com/openkumite/ok_tekken3_converter?branch=main#eeb728a93bf856df932c1bccb27e60fa1e00d359"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3549,7 +3550,7 @@ dependencies = [
 [[package]]
 name = "ok_tekken4_converter"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_tekken4_converter?branch=main#a8a2bda510f7e3553dba74d6a48208037a0d17e0"
+source = "git+https://github.com/openkumite/ok_tekken4_converter?branch=main#ff435ce3b704f3aeb63c0d7f4aa553fed11efcba"
 dependencies = [
  "anyhow",
  "filmcraft-mpeg2v",
@@ -3573,8 +3574,8 @@ dependencies = [
 
 [[package]]
 name = "ok_tekken5_pak_builder"
-version = "0.9.0"
-source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#f42629893f192ae2860aeb2d67d22f62231e8922"
+version = "0.10.0"
+source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#27635c90489451411e03c59f1dade459c47f9106"
 dependencies = [
  "anyhow",
  "glam",
@@ -3592,8 +3593,8 @@ dependencies = [
 
 [[package]]
 name = "ok_tekken_pak_builder"
-version = "0.1.12"
-source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#c25cb2807057674c4c755391c1c81adb6047a540"
+version = "0.1.17"
+source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#4b3ef13cef8989f6352f49ce2853a3bec8621f2f"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3636,7 +3637,7 @@ dependencies = [
 [[package]]
 name = "ok_tobal2_pak_builder"
 version = "0.4.0"
-source = "git+https://github.com/openkumite/ok_tobal2_pak_builder?branch=main#0fbadcab9cc6656b575f6da724d50f2d29e24f50"
+source = "git+https://github.com/openkumite/ok_tobal2_pak_builder?branch=main#7376570f26b6eeb78d31c4c960f04e6919f9a1af"
 dependencies = [
  "anyhow",
  "ok_pak_common",
@@ -3658,8 +3659,8 @@ dependencies = [
 
 [[package]]
 name = "ok_toshinden2_fight"
-version = "0.3.0"
-source = "git+https://github.com/openkumite/ok_toshinden2_pak_builder?branch=main#0a2c6dbfc3afdf2ffe38c07f8b568e7685c3bf99"
+version = "0.3.1"
+source = "git+https://github.com/openkumite/ok_toshinden2_pak_builder?branch=main#43dbf2a62a6a7f6cf8b95f04526d4aa92bf92257"
 dependencies = [
  "anyhow",
  "glam",
@@ -3687,7 +3688,7 @@ dependencies = [
 [[package]]
 name = "ok_vf4_pak_builder"
 version = "0.1.4"
-source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#f4db70102dfcfd28f415fa2107c6a31e936dc16d"
+source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#7fd4ade339883c3618b3957b6ac5b744ad541c28"
 dependencies = [
  "anyhow",
  "ok_pak_common",
@@ -3708,8 +3709,8 @@ dependencies = [
 
 [[package]]
 name = "ok_zero_divide_pak_builder"
-version = "0.6.0"
-source = "git+https://github.com/openkumite/ok_zero_divide_pak_builder?branch=main#6c84740cc6fbed8f5feda34268be8e1749217b46"
+version = "0.6.1"
+source = "git+https://github.com/openkumite/ok_zero_divide_pak_builder?branch=main#2a65c3a4e7d2cc7c01b289185d185bcfced59b29"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -4318,8 +4319,8 @@ dependencies = [
 
 [[package]]
 name = "rivalschools_pak"
-version = "0.2.0"
-source = "git+https://github.com/openkumite/ok_rivalschools_pak_builder?branch=main#1e665c3abd2991e5653a8329356c2c4053f4a8be"
+version = "0.2.1"
+source = "git+https://github.com/openkumite/ok_rivalschools_pak_builder?branch=main#b2f7c26038aa87f851f1cc5bc9cef1ef7dcc84f7"
 dependencies = [
  "anyhow",
  "glam",
@@ -4428,7 +4429,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4811,8 +4812,8 @@ dependencies = [
 
 [[package]]
 name = "soulcalibur2_pak"
-version = "0.1.4"
-source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#bf56c48e57308b3102209f9d76ea9892ce691ebb"
+version = "0.1.5"
+source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#19ba9da701dd9fa0685683cc72c76f5706877f11"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -5072,7 +5073,7 @@ dependencies = [
 [[package]]
 name = "tao_feng_pak"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_tao_feng_pak_builder?branch=main#051758d3842826fd5f163c301bddf82a4a2e3948"
+source = "git+https://github.com/openkumite/ok_tao_feng_pak_builder?branch=main#28b2318c59f3a1f97f3fa5fd1649844745133c4a"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -5097,8 +5098,8 @@ dependencies = [
 
 [[package]]
 name = "tekken5_pak"
-version = "0.9.0"
-source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#f42629893f192ae2860aeb2d67d22f62231e8922"
+version = "0.10.0"
+source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#27635c90489451411e03c59f1dade459c47f9106"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -5116,8 +5117,8 @@ dependencies = [
 
 [[package]]
 name = "tekken_pak"
-version = "0.1.12"
-source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#c25cb2807057674c4c755391c1c81adb6047a540"
+version = "0.1.17"
+source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#4b3ef13cef8989f6352f49ce2853a3bec8621f2f"
 dependencies = [
  "anyhow",
  "claxon",
@@ -5142,8 +5143,8 @@ dependencies = [
 
 [[package]]
 name = "tekken_sim"
-version = "0.1.12"
-source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#c25cb2807057674c4c755391c1c81adb6047a540"
+version = "0.1.17"
+source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#4b3ef13cef8989f6352f49ce2853a3bec8621f2f"
 dependencies = [
  "anyhow",
  "glam",
@@ -5250,7 +5251,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 [[package]]
 name = "tobal2_pak"
 version = "0.4.0"
-source = "git+https://github.com/openkumite/ok_tobal2_pak_builder?branch=main#0fbadcab9cc6656b575f6da724d50f2d29e24f50"
+source = "git+https://github.com/openkumite/ok_tobal2_pak_builder?branch=main#7376570f26b6eeb78d31c4c960f04e6919f9a1af"
 dependencies = [
  "anyhow",
  "glam",
@@ -5596,7 +5597,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vf4_pak"
 version = "0.1.4"
-source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#f4db70102dfcfd28f415fa2107c6a31e936dc16d"
+source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#7fd4ade339883c3618b3957b6ac5b744ad541c28"
 dependencies = [
  "anyhow",
  "ggrs",
@@ -5937,7 +5938,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -6275,8 +6276,8 @@ dependencies = [
 
 [[package]]
 name = "zd_pak"
-version = "0.6.0"
-source = "git+https://github.com/openkumite/ok_zero_divide_pak_builder?branch=main#6c84740cc6fbed8f5feda34268be8e1749217b46"
+version = "0.6.1"
+source = "git+https://github.com/openkumite/ok_zero_divide_pak_builder?branch=main#2a65c3a4e7d2cc7c01b289185d185bcfced59b29"
 dependencies = [
  "anyhow",
  "glam",

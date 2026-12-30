@@ -177,28 +177,30 @@ pub fn tobal(b: &tobal2_pak::rules::fight::guest::Guest) -> Rig {
     let mut parent = vec![Some(1); bind.len()];
     parent[1] = None;
     let mut kind = vec![None; bind.len()];
+    // (its first side is the left hand's, the L of the rigs the right hand's)
     for (i, j) in [
         (1, Hips),
         (4, Chest),
         (46, Head),
-        (6, ThighL),
-        (8, KneeL),
-        (10, FootL),
-        (12, ToeL),
-        (14, ThighR),
-        (16, KneeR),
-        (18, FootR),
-        (20, ToeR),
-        (33, CollarL),
-        (34, ArmL),
-        (36, ElbowL),
-        (38, HandL),
-        (39, CollarR),
-        (40, ArmR),
-        (42, ElbowR),
-        (44, HandR),
+        (6, ThighR),
+        (8, KneeR),
+        (10, FootR),
+        (12, ToeR),
+        (14, ThighL),
+        (16, KneeL),
+        (18, FootL),
+        (20, ToeL),
+        (33, CollarR),
+        (34, ArmR),
+        (36, ElbowR),
+        (38, HandR),
+        (39, CollarL),
+        (40, ArmL),
+        (42, ElbowL),
+        (44, HandL),
     ] {
-        kind[i] = Some(j);
+        // (the totems' unused limbs are kept up to 90 m away)
+        kind[i] = (bind[i].w_axis.distance(bind[1].w_axis) < 10.).then_some(j);
     }
     for chain in [&[1, 4, 45, 46][..], &[1, 5, 6, 7, 8, 9, 10, 11, 12], &[1, 13, 14, 15, 16, 17, 18, 19, 20], &[4, 33, 34, 35, 36, 37, 38], &[4, 39, 40, 41, 42, 43, 44], &[4, 58]] {
         for pair in chain.windows(2) {
