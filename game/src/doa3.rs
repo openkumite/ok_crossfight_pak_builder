@@ -14,12 +14,16 @@ use doa3_pak::{
     view::{self, Model, Part, Sight},
     Arena, Catalog,
 };
-use glam::{Mat4, Vec2, Vec3, Vec3Swizzles, Vec4};
+use glam::{Mat4, Quat, Vec2, Vec3, Vec3Swizzles, Vec4};
 use kumite_sdk::{
     gpu::{self, Renderer, SkinVertex, SkinnedModel, StageLight, StaticVertex, Texture},
     scene::{self, Light, Surface},
 };
-use std::{cell::RefCell, path::Path, sync::Arc};
+use std::{
+    cell::{Cell, RefCell},
+    path::Path,
+    sync::Arc,
+};
 use tekken_pak::Scene;
 
 /// The light a fighter brings: its ambient, and towards each light and its color.
@@ -241,6 +245,21 @@ impl Drawn for Body {
 const SQUARE: f32 = 0.25;
 const REACH: i32 = 80;
 const ROW: i32 = 2 * REACH + 1;
+/// The camera has at least this room.
+const ASIDE: f32 = 2.6;
+/// The camera's next turn: to the nearest one that is `free`, back when there is room, and never at a jump.
+fn aside(turn: f32, free: impl Fn(f32) -> bool) -> f32 {
+    let back = turn - turn.clamp(-0.5, 0.5);
+    if free(back) {
+        return back;
+    }
+    if free(turn) {
+        return turn;
+    }
+    let to = (1..=150).flat_map(|k| [turn + k as f32, turn - k as f32]).filter(|t| t.abs() <= 45.).find(|&t| free(t)).unwrap_or(turn);
+    turn + (to - turn).clamp(-3., 3.)
+}
+
 /// So many are free around the start.
 const ROOM: i32 = 8;
 
@@ -338,6 +357,10 @@ struct Stage {
     changing: Vec<(usize, Vec<bool>)>,
     /// The part of deep snow, if any: it gives way to who walks there.
     snow: Option<usize>,
+    /// Where everyone stood in the last picture.
+    stood: Vec<Vec3>,
+    /// How far the camera went round from a wall, in degrees.
+    turn: Cell<f32>,
     /// What the light around does to the colors.
     tint: Vec3,
     own: scene::Scene,
@@ -394,7 +417,7 @@ impl Stage {
         let mut scene = Scene::empty(r, dir, None, Some(shadow));
         let ambient = Vec3::from(own.ambient);
         let tint = (Vec3::ONE + (ambient - ambient.max_element()) * 1.32).max(Vec3::ZERO);
-        let mut this = Self { pen: Arc::new(pen), model, changing: vec![], snow: (arena.id == "snw").then_some(0), tint, own, back };
+        let mut this = Self { pen: Arc::new(pen), model, changing: vec![], snow: (arena.id == "snw").then_some(0), stood: vec![], turn: Cell::new(0.), tint, own, back };
         this.go(0, Vec3::new(0., 1.5, 4.), Vec3::Y);
         let model = &this.model;
         let holes: Vec<_> = model.pictures.iter().map(|p| p.1.as_chunks::<4>().0.iter().any(|c| c[3] < 100)).collect();
@@ -463,6 +486,7 @@ impl native::Stage for Stage {
         self.pen.clone()
     }
     fn show(&mut self, r: &Renderer, scene: &mut Scene, look: &native::Look) {
+        self.stood = look.fighters.to_vec();
         self.go(look.tick, look.eye, look.target);
         if let Some(n) = self.snow.filter(|&n| tread(&mut self.model.parts[n].vertices, self.back, look.fighters, |p| native::Pen::height(&*self.pen, p).unwrap_or(0.))) {
             let part = &self.model.parts[n];
@@ -475,7 +499,19 @@ impl native::Stage for Stage {
     fn camera(&self, cam: &mut Camera, focus: Vec3) {
         let ground = &self.pen.ground;
         let from = self.pen.there(focus);
-        cage::within_walls(cam, focus, |p| (ground.free(from, self.pen.there(p)) < 1.).then_some(false));
+        // (nobody is behind a wall, but those whom one hides from the middle already)
+        let seen: Vec<_> = self.stood.iter().map(|&p| self.pen.there(p)).filter(|&p| ground.free(from, p) == 1.).chain([from]).collect();
+        // (a wall right behind the camera: it goes round to the nearest side with room)
+        let eye = (cam.eye - focus).with_y(0.).normalize_or(Vec3::Z) * ASIDE;
+        let turn = aside(self.turn.get(), |turn| {
+            let p = self.pen.there(focus + Quat::from_rotation_y(turn.to_radians()) * eye);
+            seen.iter().all(|&s| ground.free(s, p) == 1.)
+        });
+        self.turn.set(turn);
+        for p in [&mut cam.eye, &mut cam.target] {
+            *p = focus + Quat::from_rotation_y(turn.to_radians()) * (*p - focus);
+        }
+        cage::within_walls(cam, focus, |p| seen.iter().any(|&s| ground.free(s, self.pen.there(p)) < 1.).then_some(false));
         let floor = ground.height(self.pen.there(cam.eye)) - self.pen.high;
         cam.eye.y = cam.eye.y.max(floor + 0.25);
         cam.fog = self.own.fog;
@@ -486,6 +522,23 @@ impl native::Stage for Stage {
         view::rim(&mut own);
         Some(stage_light(own.ambient, &own.lights, self.back))
     }
+}
+
+#[test]
+fn the_camera_goes_round_smoothly() {
+    let run = |mut turn: f32, free: fn(f32) -> bool| {
+        for _ in 0..400 {
+            let next = aside(turn, free);
+            assert!((next - turn).abs() <= 3.);
+            turn = next;
+        }
+        turn
+    };
+    // (to the near side, there it stays, and back when the wall is gone; nowhere to go: it waits)
+    let there = run(0., |t| !(-44. ..40.).contains(&t));
+    assert!((40. ..42.).contains(&there), "{there}");
+    assert_eq!(run(there, |_| true), 0.);
+    assert_eq!(run(10., |_| false), 10.);
 }
 
 #[test]
