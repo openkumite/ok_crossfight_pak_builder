@@ -500,6 +500,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "budokai3_pak"
+version = "0.2.0"
+source = "git+https://github.com/openkumite/ok_budokai3_pak_builder?branch=main#fbc1312884a90182d10ffe320862ed1499de9556"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam",
+ "gltf",
+ "image",
+ "kumite_sdk",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "built"
 version = "0.7.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -915,14 +931,18 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crossfight_pak"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
+ "budokai3_pak",
  "doa2_pak",
  "egui",
+ "ehrgeiz_pak",
+ "garouden_pak",
  "glam",
  "image",
+ "kofmi2_pak",
  "kumite_assets",
  "kumite_audio",
  "kumite_fs",
@@ -934,16 +954,21 @@ dependencies = [
  "mk_deception_pak",
  "ok_pak_assets",
  "ok_pak_common",
+ "ok_sfex3_fight",
  "ok_soulcalibur2_converter",
  "ok_tobal2_converter",
+ "ok_toshinden2_fight",
  "pollster",
+ "rivalschools_pak",
  "serde",
  "serde_json",
  "soulcalibur2_pak",
+ "tekken5_pak",
  "tekken_pak",
  "tekken_sim",
  "tobal2_pak",
  "vf4_pak",
+ "zd_pak",
 ]
 
 [[package]]
@@ -1250,6 +1275,19 @@ dependencies = [
  "profiling",
  "smallvec",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "ehrgeiz_pak"
+version = "0.3.0"
+source = "git+https://github.com/openkumite/ok_ehrgeiz_pak_builder?branch=main#dc993e4c973c1250ace060b2e5c4d34919a4747a"
+dependencies = [
+ "anyhow",
+ "glam",
+ "gltf",
+ "image",
+ "kumite_sdk",
+ "ok_pak_common",
 ]
 
 [[package]]
@@ -1642,6 +1680,22 @@ dependencies = [
  "memchr",
  "pin-project-lite",
  "slab",
+]
+
+[[package]]
+name = "garouden_pak"
+version = "0.2.0"
+source = "git+https://github.com/openkumite/ok_garouden_pak_builder?branch=main#8d9679f6f158c90f2294937820bb5f7c4acd51fb"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam",
+ "gltf",
+ "image",
+ "kumite_sdk",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2242,6 +2296,22 @@ dependencies = [
  "cfg-if",
  "futures-util",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "kofmi2_pak"
+version = "0.3.1"
+source = "git+https://github.com/openkumite/ok_kofmi2_pak_builder?branch=main#f23515832152bca2ec6669083927ecc74c62fad7"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam",
+ "image",
+ "kumite_assets",
+ "kumite_sdk",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2940,6 +3010,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "ok_budokai3_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_budokai3_converter?branch=main#a01911b1a12151c1e86a4b4f2b9b701955426c58"
+dependencies = [
+ "anyhow",
+ "ok_converter_common",
+ "png",
+ "rayon",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_budokai3_pak_builder"
+version = "0.2.0"
+source = "git+https://github.com/openkumite/ok_budokai3_pak_builder?branch=main#fbc1312884a90182d10ffe320862ed1499de9556"
+dependencies = [
+ "anyhow",
+ "ok_budokai3_converter",
+ "ok_converter_common",
+ "ok_pak_common",
+ "serde_json",
+]
+
+[[package]]
 name = "ok_converter_common"
 version = "0.3.0"
 source = "git+https://github.com/openkumite/ok_converter_common?branch=main#380e2a42ddd8ba530a5fa1e1ed745863bbb584ff"
@@ -2960,26 +3054,35 @@ dependencies = [
 
 [[package]]
 name = "ok_crossfight_pak_builder"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anyhow",
  "doa2_pak",
  "kumite_pak",
  "ok_bloody_roar_pak_builder",
+ "ok_budokai3_pak_builder",
  "ok_converter_common",
  "ok_doa2_converter",
  "ok_doa2_pak_builder",
+ "ok_ehrgeiz_pak_builder",
+ "ok_garouden_pak_builder",
+ "ok_kofmi2_pak_builder",
  "ok_lastbronx_pak_builder",
  "ok_mk_deception_converter",
  "ok_mk_deception_pak_builder",
  "ok_pak_common",
+ "ok_rivalschools_pak_builder",
+ "ok_sfex3_converter",
  "ok_soulcalibur2_converter",
  "ok_soulcalibur2_pak_builder",
+ "ok_tekken5_pak_builder",
  "ok_tekken_pak_builder",
  "ok_tobal2_converter",
  "ok_tobal2_pak_builder",
+ "ok_toshinden2_converter",
  "ok_vf4_converter",
  "ok_vf4_pak_builder",
+ "ok_zero_divide_pak_builder",
  "png",
  "serde_json",
 ]
@@ -3012,6 +3115,61 @@ dependencies = [
 ]
 
 [[package]]
+name = "ok_ehrgeiz_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_ehrgeiz_converter?branch=main#9a9baadfac34b5a7147d7f866ad96dca60423b6c"
+dependencies = [
+ "anyhow",
+ "ok_converter_common",
+ "png",
+ "rayon",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_ehrgeiz_pak_builder"
+version = "0.3.0"
+source = "git+https://github.com/openkumite/ok_ehrgeiz_pak_builder?branch=main#dc993e4c973c1250ace060b2e5c4d34919a4747a"
+dependencies = [
+ "anyhow",
+ "glam",
+ "gltf",
+ "ok_converter_common",
+ "ok_ehrgeiz_converter",
+ "ok_pak_common",
+]
+
+[[package]]
+name = "ok_garouden_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_garouden_converter?branch=main#c8f50474d0dd5f9b3aa25c7c0c14c93328d85579"
+dependencies = [
+ "anyhow",
+ "encoding_rs",
+ "flate2",
+ "glam",
+ "ok_converter_common",
+ "png",
+ "rayon",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_garouden_pak_builder"
+version = "0.2.0"
+source = "git+https://github.com/openkumite/ok_garouden_pak_builder?branch=main#8d9679f6f158c90f2294937820bb5f7c4acd51fb"
+dependencies = [
+ "anyhow",
+ "glam",
+ "gltf",
+ "image",
+ "ok_converter_common",
+ "ok_garouden_converter",
+ "ok_pak_common",
+ "serde_json",
+]
+
+[[package]]
 name = "ok_hl_cs_converter"
 version = "0.1.0"
 source = "git+https://github.com/openkumite/ok_hl_cs_converter?branch=main#3f6cdc25b650f002c30b590a527e49a4e9199b8b"
@@ -3022,6 +3180,28 @@ dependencies = [
  "png",
  "serde_json",
  "sha2 0.11.1",
+]
+
+[[package]]
+name = "ok_kofmi2_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_kofmi2_converter?branch=main#62aa5643a685fb37007586d8143647537eb7886c"
+dependencies = [
+ "anyhow",
+ "ok_converter_common",
+ "png",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_kofmi2_pak_builder"
+version = "0.3.1"
+source = "git+https://github.com/openkumite/ok_kofmi2_pak_builder?branch=main#f23515832152bca2ec6669083927ecc74c62fad7"
+dependencies = [
+ "anyhow",
+ "ok_converter_common",
+ "ok_kofmi2_converter",
+ "ok_pak_common",
 ]
 
 [[package]]
@@ -3133,6 +3313,54 @@ dependencies = [
 ]
 
 [[package]]
+name = "ok_rival_schools_converter"
+version = "0.2.0"
+source = "git+https://github.com/openkumite/ok_rival_schools_converter?branch=main#c70d73dd0177837cae22c98d61ef9c3d78bf36ca"
+dependencies = [
+ "anyhow",
+ "libm",
+ "ok_converter_common",
+ "png",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_rivalschools_pak_builder"
+version = "0.2.0"
+source = "git+https://github.com/openkumite/ok_rivalschools_pak_builder?branch=main#1e665c3abd2991e5653a8329356c2c4053f4a8be"
+dependencies = [
+ "anyhow",
+ "image",
+ "ok_converter_common",
+ "ok_pak_common",
+ "ok_rival_schools_converter",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_sfex3_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_sfex3_converter?branch=main#66ad36c4e5de7bb210fbe664327e28776e7340f9"
+dependencies = [
+ "anyhow",
+ "ok_converter_common",
+ "png",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_sfex3_fight"
+version = "0.2.0"
+source = "git+https://github.com/openkumite/ok_sfex3_pak_builder?branch=main#c431b78e79107c21ab43dcbe6bcc958a8c6820da"
+dependencies = [
+ "anyhow",
+ "glam",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ok_soulcalibur2_converter"
 version = "0.1.0"
 source = "git+https://github.com/openkumite/ok_soulcalibur2_converter?branch=main#153982dc65abd32574f34c51f6a13ffbcd203b51"
@@ -3152,6 +3380,18 @@ dependencies = [
  "ok_converter_common",
  "ok_pak_common",
  "ok_soulcalibur2_converter",
+]
+
+[[package]]
+name = "ok_tekken1_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_tekken1_converter?branch=main#6a6d6b8b4c8ceb044ce5f8a9f27523135a8ae03f"
+dependencies = [
+ "anyhow",
+ "libm",
+ "ok_converter_common",
+ "png",
+ "serde_json",
 ]
 
 [[package]]
@@ -3212,14 +3452,45 @@ dependencies = [
 ]
 
 [[package]]
+name = "ok_tekken5_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_tekken5_converter?branch=main#34a921f01fa636ec35f5de9a3204c842fe6cc2dd"
+dependencies = [
+ "anyhow",
+ "ok_converter_common",
+ "png",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_tekken5_pak_builder"
+version = "0.9.0"
+source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#f42629893f192ae2860aeb2d67d22f62231e8922"
+dependencies = [
+ "anyhow",
+ "glam",
+ "ok_converter_common",
+ "ok_pak_common",
+ "ok_tekken3_converter",
+ "ok_tekken4_converter",
+ "ok_tekken5_converter",
+ "ok_tekken_tag_converter",
+ "png",
+ "postcard",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ok_tekken_pak_builder"
-version = "0.1.11"
-source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#e6e13ea48aecf701226caf5f0b42e4034dc15d58"
+version = "0.1.12"
+source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#c25cb2807057674c4c755391c1c81adb6047a540"
 dependencies = [
  "anyhow",
  "ok_converter_common",
  "ok_hl_cs_converter",
  "ok_pak_common",
+ "ok_tekken1_converter",
  "ok_tekken2_converter",
  "ok_tekken3_arcade_converter",
  "ok_tekken3_converter",
@@ -3265,6 +3536,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "ok_toshinden2_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_toshinden2_converter?branch=main#e2088b8f3c547e37fb1e1c494d40b9b77b9f4576"
+dependencies = [
+ "anyhow",
+ "libm",
+ "ok_converter_common",
+ "png",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_toshinden2_fight"
+version = "0.3.0"
+source = "git+https://github.com/openkumite/ok_toshinden2_pak_builder?branch=main#0a2c6dbfc3afdf2ffe38c07f8b568e7685c3bf99"
+dependencies = [
+ "anyhow",
+ "glam",
+ "gltf",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ok_vf4_converter"
 version = "0.1.0"
 source = "git+https://github.com/openkumite/ok_vf4_converter?branch=main#2651c400ade60444e349cc13fd278e6ba5a32890"
@@ -3287,6 +3583,30 @@ dependencies = [
  "anyhow",
  "ok_pak_common",
  "ok_vf4_converter",
+]
+
+[[package]]
+name = "ok_zero_divide_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_zero_divide_converter?branch=main#ff279699f44e5cdb3465acb37ca08bafab5317b4"
+dependencies = [
+ "anyhow",
+ "libm",
+ "ok_converter_common",
+ "png",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_zero_divide_pak_builder"
+version = "0.6.0"
+source = "git+https://github.com/openkumite/ok_zero_divide_pak_builder?branch=main#6c84740cc6fbed8f5feda34268be8e1749217b46"
+dependencies = [
+ "anyhow",
+ "ok_converter_common",
+ "ok_pak_common",
+ "ok_zero_divide_converter",
+ "serde_json",
 ]
 
 [[package]]
@@ -3885,6 +4205,21 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "rivalschools_pak"
+version = "0.2.0"
+source = "git+https://github.com/openkumite/ok_rivalschools_pak_builder?branch=main#1e665c3abd2991e5653a8329356c2c4053f4a8be"
+dependencies = [
+ "anyhow",
+ "glam",
+ "image",
+ "kumite_assets",
+ "kumite_sdk",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4636,9 +4971,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "tekken5_pak"
+version = "0.9.0"
+source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#f42629893f192ae2860aeb2d67d22f62231e8922"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "filmcraft-mpeg2v",
+ "glam",
+ "image",
+ "kumite_assets",
+ "kumite_sdk",
+ "ok_pak_common",
+ "ok_tekken5_converter",
+ "postcard",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "tekken_pak"
-version = "0.1.11"
-source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#e6e13ea48aecf701226caf5f0b42e4034dc15d58"
+version = "0.1.12"
+source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#c25cb2807057674c4c755391c1c81adb6047a540"
 dependencies = [
  "anyhow",
  "claxon",
@@ -4663,8 +5017,8 @@ dependencies = [
 
 [[package]]
 name = "tekken_sim"
-version = "0.1.11"
-source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#e6e13ea48aecf701226caf5f0b42e4034dc15d58"
+version = "0.1.12"
+source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#c25cb2807057674c4c755391c1c81adb6047a540"
 dependencies = [
  "anyhow",
  "glam",
@@ -5792,6 +6146,21 @@ dependencies = [
  "quote",
  "syn 3.0.6",
  "synstructure 0.14.0",
+]
+
+[[package]]
+name = "zd_pak"
+version = "0.6.0"
+source = "git+https://github.com/openkumite/ok_zero_divide_pak_builder?branch=main#6c84740cc6fbed8f5feda34268be8e1749217b46"
+dependencies = [
+ "anyhow",
+ "glam",
+ "gltf",
+ "image",
+ "kumite_sdk",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -165,6 +165,10 @@ impl Loader<'_> {
                 let (body, controller, name) = psx::Body::load(renderer, root, title, name)?;
                 Ok((Fighter::Psx(Box::new(controller)), Body::Psx(Box::new(body)), name))
             }
+            _ => {
+                let (guest, body, label) = native::of(title).context("no fighters")?.player(renderer, &dir, name)?;
+                Ok((Fighter::Native(guest), Body::Native(body), label))
+            }
         }
     }
 }
@@ -173,7 +177,7 @@ pub(super) fn assets(root: &Path, title: Title) -> PathBuf {
     if title == Title::T3 && !kumite_fs::exists(&p.join("assets/gamedata/roster.json")) && kumite_fs::exists(&root.join("gamedata/roster.json")) {
         return root.to_owned();
     }
-    if matches!(title, Title::Br1 | Title::Br2 | Title::Br3 | Title::Tobal2 | Title::Sc2 | Title::LastBronx) {
+    if matches!(title, Title::Br1 | Title::Br2 | Title::Br3 | Title::Tobal2 | Title::Sc2 | Title::LastBronx) || native::of(title).is_some() {
         p
     } else {
         p.join("assets")
@@ -181,6 +185,9 @@ pub(super) fn assets(root: &Path, title: Title) -> PathBuf {
 }
 pub(super) fn installed(root: &Path, title: Title) -> bool {
     let dir = assets(root, title);
+    if let Some(pack) = native::of(title) {
+        return kumite_fs::exists(&dir.join(pack.mark()));
+    }
     match title {
         Title::T3 | Title::Ttt => kumite_fs::exists(&dir.join("gamedata/roster.json")),
         Title::Sc2 => kumite_fs::exists(&dir.join("sc2.json")),
@@ -225,6 +232,8 @@ impl Runtime {
                 "tobal2:632".into()
             } else if picks.iter().any(|p| p.title == Title::LastBronx) {
                 "lastbronx:1".into()
+            } else if let Some(p) = picks.iter().find(|p| native::of(p.title).is_some()) {
+                format!("{}:1", p.title.kind())
             } else if installed(root, Title::Ttt) {
                 "ttt:yoshimitsu-a".into()
             } else {
@@ -275,6 +284,7 @@ impl Runtime {
         let mut soul_ground = None;
         let mut weather = None;
         let mut rails = None;
+        let mut stage = None;
         let (scene, mut track, title) = match title_id {
             Title::Sc2 => {
                 let dir = assets(root, title_id);
@@ -372,6 +382,12 @@ impl Runtime {
                 let shadow = kumite_sdk::gpu::Shadow { toward: kumite_sdk::gpu::DEFAULT_LIGHT, floor: 0., colour: Vec3::ZERO, alpha: Some(0.42), around: None };
                 (Some(Scene::empty(&renderer, &assets(root, title_id), None, Some(shadow))), None, format!("{} · {stage_name}", title_id.name()))
             }
+            _ => {
+                let pack = native::of(title_id).context("no arenas")?;
+                let (scene, around, label) = pack.arena(&renderer, &assets(root, title_id), stage_name)?;
+                stage = Some(around);
+                (Some(scene), None, label)
+            }
         };
         let loader = Loader {
             root,
@@ -409,6 +425,7 @@ impl Runtime {
         if title_id == Title::LastBronx {
             game.enclosed_radius = Some(lastbronx_pak::fight::RADIUS);
         }
+        game.pen = stage.as_ref().map(|s| s.pen());
         if title_id == Title::Tobal2 {
             game.ring_half_width = Some(tobal2_pak::rules::fight::EDGE * tobal2_pak::rules::fight::guest::UNIT);
         }
@@ -557,6 +574,9 @@ impl Runtime {
             } else if title_id == Title::LastBronx {
                 a.music(None);
                 super::lastbronx::music(stage_name);
+            } else if native::of(title_id).is_some() {
+                a.music(None);
+                native::music(title_id, &assets(root, title_id), stage_name);
             } else if title_id == Title::Tobal2 {
                 a.music(None);
                 super::tobal2::play_song(&assets(root, title_id), stage_name.parse()?).unwrap_or_else(|e| log::warn!("Tobal 2 music unavailable: {e:#}"));
@@ -578,6 +598,7 @@ impl Runtime {
             net,
             weather,
             rails,
+            stage,
             scene,
             soul_ground: soul_arena.as_ref().map(|a| soul::ground(&renderer, a.ground())),
             casters: Default::default(),
@@ -654,7 +675,7 @@ fn yoshimitsu_skin_follows_a_bakuryu_drive_and_replay() -> Result<()> {
 #[cfg(test)]
 fn yoshimitsu_night(root: &Path, seed: u32, drives: &mut std::collections::BTreeSet<u16>, replay_frames: &mut usize) -> Result<()> {
     let seed = seed.to_string();
-    let args = ["--player", "br3:bakuryu", "--opponent", "ttt:yoshimitsu", "--stage", "doa2:stage44", "--ai", "1,2", "--rounds", "2", "--seed", &seed].map(String::from);
+    let args = ["--player", "br3:bakuryu", "--opponent", "ttt:yoshimitsu", "--stage", "ttt:1", "--ai", "1,2", "--rounds", "2", "--seed", &seed].map(String::from);
     let mut run = Runtime::load(root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
     for frame in 0..8000 {
         run.step_all([Pad::default(); MAX])?;
@@ -1080,7 +1101,28 @@ fn heads_follow_the_opponent() -> Result<()> {
     use ok_pak_common::rig::Joint::*;
     let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
     let renderer = Renderer { size: [320., 180.] };
-    let everybody = ["t3:paul", "ttt:jin", "t4:Paul", "vf4:JDK", "sc2:Mitsurugi", "tobal2:0", "br1:fox", "br2:yugo", "br3:jenny", "mkd:scorpion:1", "lastbronx:yusaku"];
+    let everybody = [
+        "t3:paul",
+        "ttt:jin",
+        "t4:Paul",
+        "vf4:JDK",
+        "sc2:Mitsurugi",
+        "tobal2:0",
+        "br1:fox",
+        "br2:yugo",
+        "br3:jenny",
+        "mkd:scorpion:1",
+        "lastbronx:yusaku",
+        "ehrgeiz:cloud",
+        "garouden:bunshichitanba",
+        "t5:jinkazama",
+        "kofmi2:kyokusanagi",
+        "sfex3:ryu",
+        "rivalschools:kyosuke",
+        "toshinden2:kayinamoh",
+        "zerodivide:zero",
+        "budokai3:goku",
+    ];
     let mut lost = vec![];
     for id in everybody {
         let loader = Loader { root: &root, renderer: &renderer, vf_stage: None, floor: None, floor_y: 0., br3: id.starts_with("br3"), cage: false, audio: false };

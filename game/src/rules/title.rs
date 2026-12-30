@@ -14,10 +14,41 @@ pub enum Title {
     Sc2,
     Mkd,
     LastBronx,
+    Ehrgeiz,
+    Garouden,
+    T5,
+    KofMi2,
+    SfEx3,
+    RivalSchools,
+    Toshinden2,
+    ZeroDivide,
+    Budokai3,
 }
 
 impl Title {
-    pub const ALL: [Self; 12] = [Self::T3, Self::Ttt, Self::T4, Self::Vf4, Self::Doa2, Self::Br1, Self::Br2, Self::Br3, Self::Tobal2, Self::Sc2, Self::Mkd, Self::LastBronx];
+    pub const ALL: [Self; 21] = [
+        Self::T3,
+        Self::Ttt,
+        Self::T4,
+        Self::Vf4,
+        Self::Doa2,
+        Self::Br1,
+        Self::Br2,
+        Self::Br3,
+        Self::Tobal2,
+        Self::Sc2,
+        Self::Mkd,
+        Self::LastBronx,
+        Self::Ehrgeiz,
+        Self::Garouden,
+        Self::T5,
+        Self::KofMi2,
+        Self::SfEx3,
+        Self::RivalSchools,
+        Self::Toshinden2,
+        Self::ZeroDivide,
+        Self::Budokai3,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -33,6 +64,15 @@ impl Title {
             Self::Sc2 => "Soulcalibur II",
             Self::Mkd => "Mortal Kombat: Deception",
             Self::LastBronx => "Last Bronx",
+            Self::Ehrgeiz => "Ehrgeiz",
+            Self::Garouden => "Garouden Breakblow",
+            Self::T5 => "Tekken 5",
+            Self::KofMi2 => "KOF: Maximum Impact 2",
+            Self::SfEx3 => "Street Fighter EX3",
+            Self::RivalSchools => "Rival Schools",
+            Self::Toshinden2 => "Battle Arena Toshinden 2",
+            Self::ZeroDivide => "Zero Divide",
+            Self::Budokai3 => "Dragon Ball Z: Budokai 3",
         }
     }
     /// Its folder under packs/ and its name in a selection.
@@ -50,6 +90,15 @@ impl Title {
             Self::Sc2 => "sc2",
             Self::Mkd => "mkd",
             Self::LastBronx => "lastbronx",
+            Self::Ehrgeiz => "ehrgeiz",
+            Self::Garouden => "garouden",
+            Self::T5 => "t5",
+            Self::KofMi2 => "kofmi2",
+            Self::SfEx3 => "sfex3",
+            Self::RivalSchools => "rivalschools",
+            Self::Toshinden2 => "toshinden2",
+            Self::ZeroDivide => "zerodivide",
+            Self::Budokai3 => "budokai3",
         }
     }
     pub fn from_kind(kind: &str) -> Option<Self> {

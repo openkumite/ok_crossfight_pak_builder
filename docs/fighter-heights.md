@@ -23,10 +23,327 @@ actual stature, inspect the standing body, footwear, hair, scale and bone
 offsets together. Cross-fight shows a fighter as tall as the first number of
 the row, so a corrected figure changes the size and reach in the game. See [Fighter size](crossover.md#fighter-size).
 
-The table covers 390 entries and 800 costume choices across twelve games.
-Of these entries, 115 have a height from the same game, 36 have a reference
-from another game only and 239 have no verified number. A
+The table covers 636 entries and 1565 costume choices across twenty-one games.
+Of these entries, 144 have a height from the same game, 101 have a reference
+from another game only and 391 have no verified number. A
 combined slot counts once even if only one character has a published figure.
+
+## Ehrgeiz
+
+I found no heights for this game's own fighters, neither in the
+[Japanese article][eh1] nor in fan profiles. The five guests from
+Final Fantasy VII have theirs in two character lists that agree
+([one][eh2], [the other][eh3]); neither names its source. The game draws the
+guests three percent too tall on average, so the others are corrected by as
+much. Django stands on four legs. The converted skeletons are at their
+original scale.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `ehrgeiz` | HAN | — | — | 133.7 | [Characters][eh1] |
+| `ehrgeiz` | GODHAND | — | — | 141.9 | [Characters][eh1] |
+| `ehrgeiz` | LEE | — | — | 129.3 | [Characters][eh1] |
+| `ehrgeiz` | INOBA | — | — | 125.3 | [Characters][eh1] |
+| `ehrgeiz` | SASUKE | — | — | 133.0 | [Characters][eh1] |
+| `ehrgeiz` | NASEEM | — | — | 132.3 | [Characters][eh1] |
+| `ehrgeiz` | YOKO | — | — | 131.6 | [Characters][eh1] |
+| `ehrgeiz` | JO | — | — | 123.8 | [Characters][eh1] |
+| `ehrgeiz` | CLOUD | — | 173 | 132.8 | [FF7 profiles][eh2] |
+| `ehrgeiz` | TIFA | — | 167 | 124.5 | [FF7 profiles][eh2] |
+| `ehrgeiz` | DJANGO | — | — | 69.8 | [Characters][eh1] |
+| `ehrgeiz` | SEPHIROTH | — | 185 | 141.9 | [FF7 profiles][eh2] |
+| `ehrgeiz` | KOJI | — | — | 135.0 | [Characters][eh1] |
+| `ehrgeiz` | CLAIR | — | — | 114.0 | [Characters][eh1] |
+| `ehrgeiz` | YUFFIE | — | 160 | 125.0 | [FF7 profiles][eh2] |
+| `ehrgeiz` | VINCENT | — | 184 | 132.5–145.1 | [FF7 profiles][eh2] |
+
+[eh1]: https://ja.wikipedia.org/wiki/エアガイツ
+[eh2]: https://almarsguides.com/retro/walkthroughs/ps1/games/finalfantasyvii/misc/lists/characters/
+[eh3]: https://vgkami.com/?p=10121
+
+## Garouden Breakblow
+
+Neither the game nor the articles on the [series][ga1] and the
+[game][ga2] give heights that I could read. The converted models are life
+size: standing straight they measure 175 to 220 cm, for example 192 for
+Great Tatsumi and 198 for Yujiro Hamma. So they are shown as they are.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `garouden` | SHOZAN MATSUO | — | — | 124.1 | [Series][ga1] |
+| `garouden` | KENJI YASUHARA | — | — | 138.1 | [Series][ga1] |
+| `garouden` | TORU KAMIYAMA | — | — | 136.2 | [Series][ga1] |
+| `garouden` | KAZUE SHIINA | — | — | 146.7 | [Series][ga1] |
+| `garouden` | TSUTOMU HIMEKAWA | — | — | 144.3 | [Series][ga1] |
+| `garouden` | BUNSHICHI TANBA | — | — | 136.4 | [Series][ga1] |
+| `garouden` | HIROSHI NAGATA | — | — | 125.6 | [Series][ga1] |
+| `garouden` | JYUZO FUJIMAKI | — | — | 127.6 | [Series][ga1] |
+| `garouden` | RYOJI KUBO | — | — | 137.4 | [Series][ga1] |
+| `garouden` | KOSEI INO | — | — | 146.4 | [Series][ga1] |
+| `garouden` | GREAT TATSUMI | — | — | 147.1 | [Series][ga1] |
+| `garouden` | JYUMEI KUGA | — | — | 146.0 | [Series][ga1] |
+| `garouden` | CHUCK LUIS | — | — | 129.7 | [Series][ga1] |
+| `garouden` | TERUO KATAOKA | — | — | 124.0 | [Series][ga1] |
+| `garouden` | KENSUKE KUDOU | — | — | 124.0 | [Series][ga1] |
+| `garouden` | JYOHEI TSUTSUMI | — | — | 113.8 | [Series][ga1] |
+| `garouden` | JYOJI UMEKAWA | — | — | 134.7 | [Series][ga1] |
+| `garouden` | TOSHIO KAJIWARA | — | — | 132.1 | [Series][ga1] |
+| `garouden` | HIKOICHI KURAMA | — | — | 107.3 | [Series][ga1] |
+| `garouden` | SOICHIRO IZUMI | — | — | 119.9 | [Series][ga1] |
+| `garouden` | "CRYBABY" SAKURA | — | — | 152.1 | [Series][ga1] |
+| `garouden` | RIKIOZAN | — | — | 145.3 | [Series][ga1] |
+| `garouden` | KENGO TOMITA | — | — | 127.2 | [Series][ga1] |
+| `garouden` | ROGUE | — | — | 135.8 | [Series][ga1] |
+| `garouden` | JIU-JITSU-KA | — | — | 141.6 | [Series][ga1] |
+| `garouden` | NYOSUI TATEWAKI | — | — | 127.6 | [Series][ga1] |
+| `garouden` | KYOICHI KIMIKAWA | — | — | 134.0 | [Series][ga1] |
+| `garouden` | KOJI KAZAMA | — | — | 132.1 | [Series][ga1] |
+| `garouden` | KOZO HATANAKA | — | — | 126.1 | [Series][ga1] |
+| `garouden` | YUMIHIKO FUNAMURA | — | — | 151.8 | [Series][ga1] |
+| `garouden` | YUKIO NISHINA | — | — | 125.2 | [Series][ga1] |
+| `garouden` | YA-KU-ZA | — | — | 135.4 | [Series][ga1] |
+| `garouden` | CHIN-PI-RA | — | — | 134.5 | [Series][ga1] |
+| `garouden` | JUDO-KA | — | — | 144.6 | [Series][ga1] |
+| `garouden` | BUNKERD | — | — | 138.1 | [Series][ga1] |
+| `garouden` | KENPO-KA | — | — | 129.2 | [Series][ga1] |
+| `garouden` | YUJIRO HAMMA | — | — | 150.9 | [Series][ga1] |
+| `garouden` | TANBA (ANOTHER) | — | — | 134.7 | [Series][ga1] |
+| `garouden` | UMEKAWA (ANOTHER 1) | — | — | 125.3 | [Series][ga1] |
+| `garouden` | UMEKAWA (ANOTHER 2) | — | — | 139.0 | [Series][ga1] |
+| `garouden` | UMEKAWA (ANOTHER 3) | — | — | 144.6 | [Series][ga1] |
+
+[ga1]: https://dic.nicovideo.jp/t/a/%E9%A4%93%E7%8B%BC%E4%BC%9D
+[ga2]: https://mobygames.com/game/41295/ga-rou-den-breakblow
+
+## Rival Schools
+
+The disc shows no heights, and no profile of Capcom's that I could read has them.
+The figures are from the same [compiled list][ex1] as those of Street Fighter
+EX3, which does not say where each is from. Sakura's is the one of Street
+Fighter. It has none for Batsu. A better source should replace it.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `rivalschools` | Kyosuke | 182 | — | 139.0 | [Compiled][ex1] |
+| `rivalschools` | Batsu | — | — | 124.9 | [Compiled][ex1] |
+| `rivalschools` | Hinata | 155 | — | 122.1–124.1 | [Compiled][ex1] |
+| `rivalschools` | Shoma | 162 | — | 129.2 | [Compiled][ex1] |
+| `rivalschools` | Natsu | 182 | — | 124.3–127.6 | [Compiled][ex1] |
+| `rivalschools` | Roberto | 177 | — | 127.0 | [Compiled][ex1] |
+| `rivalschools` | Roy | 181 | — | 128.5 | [Compiled][ex1] |
+| `rivalschools` | Tiffany | 164 | — | 128.6–132.5 | [Compiled][ex1] |
+| `rivalschools` | Boman | 200 | — | 154.6 | [Compiled][ex1] |
+| `rivalschools` | Edge | 173 | — | 127.1 | [Compiled][ex1] |
+| `rivalschools` | Akira | 160 | — | 125.6 | [Compiled][ex1] |
+| `rivalschools` | Gan | 198 | — | 162.8 | [Compiled][ex1] |
+| `rivalschools` | Hideo | 165 | — | 129.6 | [Compiled][ex1] |
+| `rivalschools` | Kyoko | 173 | — | 129.9–130.3 | [Compiled][ex1] |
+| `rivalschools` | Raizo | 188 | — | 136.2 | [Compiled][ex1] |
+| `rivalschools` | Hyo | 183 | — | 153.6 | [Compiled][ex1] |
+| `rivalschools` | Akira (without helmet) | 160 | — | 125.6 | [Compiled][ex1] |
+| `rivalschools` | Sakura | — | 157 | 121.5 | [Compiled][ex1] |
+| `rivalschools` | Daigo | 199 | — | 158.6 | [Compiled][ex1] |
+| `rivalschools` | Hayato | 191 | — | 145.7 | [Compiled][ex1] |
+
+## Battle Arena Toshinden 2
+
+The disc shows no heights. The figures are from a [players' guide][ts1] of this
+game, in feet and inches; it has a question mark for Uranus, Master, Vermilion
+and Sho. Those beside them are from the [US manual][ts2] of the first game, where
+Gaia stands 12 feet tall in their armour.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `toshinden2` | Eiji Shinjo | 173 | 173 | 99.0 | [Guide][ts1] |
+| `toshinden2` | Kayin Amoh | 175 | 175 | 93.3 | [Guide][ts1] |
+| `toshinden2` | Sofia | 170 | 170 | 94.8 | [Guide][ts1] |
+| `toshinden2` | Rungo Iron | 193 | 193 | 108.2 | [Guide][ts1] |
+| `toshinden2` | Fo Fai | 152 | 152 | 85.2 | [Guide][ts1] |
+| `toshinden2` | Mondo | 175 | 178 | 94.0 | [Guide][ts1] |
+| `toshinden2` | Duke B. Rambert | 188 | 188 | 98.2 | [Guide][ts1] |
+| `toshinden2` | Ellis | 157 | 155 | 75.1 | [Guide][ts1] |
+| `toshinden2` | Gaia | 213 | — | 114.5 | [Guide][ts1] |
+| `toshinden2` | Tracy | 163 | — | 91.1 | [Guide][ts1] |
+| `toshinden2` | Chaos | 213 | — | 86.0 | [Guide][ts1] |
+| `toshinden2` | Uranus | — | — | 114.5 | [Guide][ts1] |
+| `toshinden2` | Master | — | — | 85.7 | [Guide][ts1] |
+| `toshinden2` | Vermilion | — | — | 134.6 | [Guide][ts1] |
+| `toshinden2` | Sho | — | — | 100.1 | [Guide][ts1] |
+
+[ts1]: https://www.gamesurge.com/playstation/strategy/psx_wt/Battle_arena_toshinden_2.shtml
+[ts2]: https://secure.cdn.us.playstation.com/manuals/classic/games/battle-arena-toshinden-manual-en.pdf
+
+## Zero Divide
+
+I found no heights for these robots, neither in the [Japanese article][zd1] nor
+in reviews. All eleven keep the disc's proportions to each other, at the
+converter's one scale.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `zerodivide` | ZERO | — | — | 147.5 | [Article][zd1] |
+| `zerodivide` | TAU | — | — | 105.6 | [Article][zd1] |
+| `zerodivide` | WILD3 | — | — | 142.8 | [Article][zd1] |
+| `zerodivide` | IO | — | — | 133.1 | [Article][zd1] |
+| `zerodivide` | EOS | — | — | 144.2 | [Article][zd1] |
+| `zerodivide` | CYGNUS | — | — | 153.0 | [Article][zd1] |
+| `zerodivide` | DRACO | — | — | 188.9 | [Article][zd1] |
+| `zerodivide` | NEREID | — | — | 148.5 | [Article][zd1] |
+| `zerodivide` | ZULU | — | — | 160.7 | [Article][zd1] |
+| `zerodivide` | XTAL | — | — | 148.0 | [Article][zd1] |
+| `zerodivide` | NECO | — | — | 102.9 | [Article][zd1] |
+
+[zd1]: https://ja.wikipedia.org/wiki/%E3%82%BC%E3%83%AD%E3%83%BB%E3%83%87%E3%82%A3%E3%83%90%E3%82%A4%E3%83%89
+
+## Dragon Ball Z: Budokai 3
+
+I found no heights in this game. The figures under **Other game** are those of
+the series, from a [list][bz1] which names the guide books Daizenshuu 7 and
+Super Exciting Guide; [two][bz2] [others][bz3] agree. It has Cell in his perfect
+form and Frieza in his last alone, and both begin a match here in their first, so
+they have none. All others grow or shrink as much as those listed do on average.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `budokai3` | Android 16 | — | — | 171.9 | [List][bz1] |
+| `budokai3` | Android 17 | — | — | 135.8 | [List][bz1] |
+| `budokai3` | Android 18 | — | — | 143.3 | [List][bz1] |
+| `budokai3` | Omega Shenron | — | — | 186.8 | [List][bz1] |
+| `budokai3` | Dr. Gero (Android 20) | — | — | 126.2 | [List][bz1] |
+| `budokai3` | Bardock | — | — | 133.9 | [List][bz1] |
+| `budokai3` | Super Buu (Gohan absorbed) | — | — | 171.1 | [List][bz1] |
+| `budokai3` | Super Buu (Gotenks absorbed) | — | — | 171.1 | [List][bz1] |
+| `budokai3` | Super Buu (Piccolo absorbed) | — | — | 171.1 | [List][bz1] |
+| `budokai3` | Broly | — | 230 | 206.9 | [List][bz1] |
+| `budokai3` | Majin Buu | — | — | 134.5 | [List][bz1] |
+| `budokai3` | Super Buu | — | — | 171.1 | [List][bz1] |
+| `budokai3` | Kid Buu | — | — | 106.0 | [List][bz1] |
+| `budokai3` | Cell | — | — | 201.6 | [List][bz1] |
+| `budokai3` | Cell Jr. | — | — | 87.6 | [List][bz1] |
+| `budokai3` | Cooler | — | — | 153.5 | [List][bz1] |
+| `budokai3` | Dabura | — | — | 161.5 | [List][bz1] |
+| `budokai3` | Frieza | — | — | 118.6 | [List][bz1] |
+| `budokai3` | Fat Gogeta | — | — | 114.4 | [List][bz1] |
+| `budokai3` | Gogeta | — | — | 136.5 | [List][bz1] |
+| `budokai3` | Gohan | — | 176 | 137.3 | [List][bz1] |
+| `budokai3` | Teen Gohan | — | — | 106.7 | [List][bz1] |
+| `budokai3` | Kid Gohan | — | — | 73.4 | [List][bz1] |
+| `budokai3` | Kid Goku | — | — | 78.1 | [List][bz1] |
+| `budokai3` | Captain Ginyu | — | — | 149.0 | [List][bz1] |
+| `budokai3` | Goku | — | 175 | 134.7 | [List][bz1] |
+| `budokai3` | Great Saiyaman | — | — | 136.7 | [List][bz1] |
+| `budokai3` | Goten | — | 123 | 83.3 | [List][bz1] |
+| `budokai3` | Gotenks | — | — | 93.5 | [List][bz1] |
+| `budokai3` | Fat Gotenks | — | — | 96.4 | [List][bz1] |
+| `budokai3` | Krillin | — | 153 | 93.2 | [List][bz1] |
+| `budokai3` | Kibito Kai | — | — | 181.5 | [List][bz1] |
+| `budokai3` | Supreme Kai | — | — | 131.7 | [List][bz1] |
+| `budokai3` | Nappa | — | — | 180.9 | [List][bz1] |
+| `budokai3` | Piccolo | — | 226 | 143.7 | [List][bz1] |
+| `budokai3` | Raditz | — | — | 155.3 | [List][bz1] |
+| `budokai3` | Recoome | — | — | 191.1 | [List][bz1] |
+| `budokai3` | Saibaman | — | — | 83.1 | [List][bz1] |
+| `budokai3` | Hercule | — | 188 | 137.4 | [List][bz1] |
+| `budokai3` | Kid Trunks | — | 129 | 88.4 | [List][bz1] |
+| `budokai3` | Trunks | — | 170 | 127.5 | [List][bz1] |
+| `budokai3` | Tien | — | 187 | 142.5 | [List][bz1] |
+| `budokai3` | Uub | — | — | 80.2 | [List][bz1] |
+| `budokai3` | Videl | — | 157 | 118.0 | [List][bz1] |
+| `budokai3` | Vegeta | — | 164 | 119.4 | [List][bz1] |
+| `budokai3` | Vegito | — | — | 136.5 | [List][bz1] |
+| `budokai3` | Yamcha | — | 183 | 133.3 | [List][bz1] |
+
+[bz1]: https://esportstales.com/dragon-ball/characters-official-heights-and-weights
+[bz2]: https://renote.net/articles/32935
+[bz3]: https://www.thegamer.com/how-tall-goku-strongest-dragon-ball-z-fighters-ranked-height-size-measurements/
+
+## Street Fighter EX3
+
+I found no profile of this game with heights. The figures are from one
+[compiled list][ex1], which names Capcom's guides and sites, the games and an
+encyclopedia as its sources but not which figure is from which. Where the list
+has several, the one marked SF EX is taken, then the one of the first games. It
+has none for Garuda. A better source should replace it.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `sfex3` | Ryu | — | 175 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Ken | — | 175 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Chun-Li | — | 169 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Zangief | — | 214 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Guile | — | 182 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Dhalsim | — | 176 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Blanka | — | 192 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Sakura | — | 157 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Vega | — | 186 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Sagat | — | 226 | 112.2 | [Compiled][ex1] |
+| `sfex3` | M. Bison | — | 182 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Skullomania | — | 173 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Hokuto | — | 164 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Kairi | — | 178 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Nanase | — | 157 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Doctrine Dark | — | 177 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Pullum Purna | — | 168 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Cracker Jack | — | 189 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Garuda | — | — | 112.2 | [Compiled][ex1] |
+| `sfex3` | Shadow Geist | — | 197 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Sharon | — | 172 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Darun Mister | — | 209 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Vulcano Rosso | — | 187 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Area | — | 152 | 112.2 | [Compiled][ex1] |
+| `sfex3` | Ace | — | 182 | 112.2 | [Compiled][ex1] |
+
+[ex1]: https://esportstales.com/street-fighter/characters-official-heights-and-weights
+
+## KOF: Maximum Impact 2
+
+The game’s [article][mi1] and the character pages I could read give no
+heights. The converted models are life size: at rest, hair included, they
+measure 159 to 204 cm, for example 159 for Kula Diamond, 183 for Kyo
+Kusanagi and 204 for Duke. So they are shown as they are.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `kofmi2` | Kyo Kusanagi | — | — | 138.9 | [Characters][mi1] |
+| `kofmi2` | Maxima | — | — | 150.5 | [Characters][mi1] |
+| `kofmi2` | Terry Bogard | — | — | 132.3 | [Characters][mi1] |
+| `kofmi2` | K' | — | — | 145.0 | [Characters][mi1] |
+| `kofmi2` | Ryo Sakazaki | — | — | 124.6 | [Characters][mi1] |
+| `kofmi2` | Seth | — | — | 149.4 | [Characters][mi1] |
+| `kofmi2` | Clark Still | — | — | 146.9 | [Characters][mi1] |
+| `kofmi2` | Leona | — | — | 133.3 | [Characters][mi1] |
+| `kofmi2` | Mai Shiranui | — | — | 114.3 | [Characters][mi1] |
+| `kofmi2` | Duke | — | — | 143.8 | [Characters][mi1] |
+| `kofmi2` | Athena Asamiya | — | — | 123.0 | [Characters][mi1] |
+| `kofmi2` | Nagase | — | — | 97.2 | [Characters][mi1] |
+| `kofmi2` | Yuri Sakazaki | — | — | 125.5 | [Characters][mi1] |
+| `kofmi2` | Kim | — | — | 133.4 | [Characters][mi1] |
+| `kofmi2` | Iori Yagami | — | — | 137.2 | [Characters][mi1] |
+| `kofmi2` | Fio | — | — | 125.5 | [Characters][mi1] |
+| `kofmi2` | Rock Howard | — | — | 129.9 | [Characters][mi1] |
+| `kofmi2` | Hyena | — | — | 140.8 | [Characters][mi1] |
+| `kofmi2` | Alba Meira | — | — | 135.0 | [Characters][mi1] |
+| `kofmi2` | Jivatma | — | — | 151.0 | [Characters][mi1] |
+| `kofmi2` | Chae Lim | — | — | 124.0 | [Characters][mi1] |
+| `kofmi2` | B. Jenet | — | — | 126.1 | [Characters][mi1] |
+| `kofmi2` | Ralf Jones | — | — | 149.1 | [Characters][mi1] |
+| `kofmi2` | Wild Wolf | — | — | 130.5 | [Characters][mi1] |
+| `kofmi2` | Lilly Kane | — | — | 115.6 | [Characters][mi1] |
+| `kofmi2` | Billy Kane | — | — | 116.0 | [Characters][mi1] |
+| `kofmi2` | Mr. Karate | — | — | 118.8 | [Characters][mi1] |
+| `kofmi2` | Armor Ralf | — | — | 150.3 | [Characters][mi1] |
+| `kofmi2` | Soiree Meira | — | — | 138.1 | [Characters][mi1] |
+| `kofmi2` | Lien Neville | — | — | 131.4 | [Characters][mi1] |
+| `kofmi2` | Mignon Beart | — | — | 117.8 | [Characters][mi1] |
+| `kofmi2` | Kula Diamond | — | — | 128.0 | [Characters][mi1] |
+| `kofmi2` | Luise Meyrink | — | — | 133.5 | [Characters][mi1] |
+| `kofmi2` | Hanzo Hattori | — | — | 120.3 | [Characters][mi1] |
+| `kofmi2` | Richard Meyer | — | — | 109.8 | [Characters][mi1] |
+| `kofmi2` | Nightmare Geese | — | — | 147.9 | [Characters][mi1] |
+| `kofmi2` | Ninon Beart | — | — | 116.0 | [Characters][mi1] |
+| `kofmi2` | Kyo Kusanagi Classic | — | — | 139.1 | [Characters][mi1] |
+
+[mi1]: https://fightersgeneration.com/games/kof-maximumimpact2.html
 
 ## Last Bronx
 
@@ -61,30 +378,30 @@ measurements use the first stance of both outfits on the USA disc
 
 | Pack | Fighter | This game | Other game | Pose | Source |
 | --- | --- | --- | --- | --- | --- |
-| `mkd` | ASHRAH | — | — | 129.8 | [US PS2 manual][mkd-us] |
-| `mkd` | BARAKA | — | — | 138.3–142.2 | [US PS2 manual][mkd-us] |
-| `mkd` | BO RAI CHO | — | — | 146.5 | [US PS2 manual][mkd-us] |
-| `mkd` | DAIROU | — | — | 145.9 | [US PS2 manual][mkd-us] |
+| `mkd` | ASHRAH | — | — | 130.1 | [US PS2 manual][mkd-us] |
+| `mkd` | BARAKA | — | — | 138.1–142.3 | [US PS2 manual][mkd-us] |
+| `mkd` | BO RAI CHO | — | — | 146.9 | [US PS2 manual][mkd-us] |
+| `mkd` | DAIROU | — | — | 145.8 | [US PS2 manual][mkd-us] |
 | `mkd` | DARRIUS | — | — | 146.7 | [US PS2 manual][mkd-us] |
-| `mkd` | ERMAC | — | — | 124.2 | [US PS2 manual][mkd-us] |
-| `mkd` | HAVIK | — | — | 127.7 | [US PS2 manual][mkd-us] |
-| `mkd` | HOTARU | — | — | 152.9 | [US PS2 manual][mkd-us] |
-| `mkd` | JADE | — | — | 124.8 | [US PS2 manual][mkd-us] |
-| `mkd` | KABAL | — | — | 136.4 | [US PS2 manual][mkd-us] |
-| `mkd` | KENSHI | — | — | 149.4 | [US PS2 manual][mkd-us] |
-| `mkd` | KIRA | — | — | 143.7 | [US PS2 manual][mkd-us] |
+| `mkd` | ERMAC | — | — | 124.1 | [US PS2 manual][mkd-us] |
+| `mkd` | HAVIK | — | — | 127.8 | [US PS2 manual][mkd-us] |
+| `mkd` | HOTARU | — | — | 152.7 | [US PS2 manual][mkd-us] |
+| `mkd` | JADE | — | — | 125.0 | [US PS2 manual][mkd-us] |
+| `mkd` | KABAL | — | — | 135.8–136.3 | [US PS2 manual][mkd-us] |
+| `mkd` | KENSHI | — | — | 149.3 | [US PS2 manual][mkd-us] |
+| `mkd` | KIRA | — | — | 143.9 | [US PS2 manual][mkd-us] |
 | `mkd` | KOBRA | — | — | 146.7 | [US PS2 manual][mkd-us] |
-| `mkd` | LI MEI | — | — | 135.7–135.8 | [US PS2 manual][mkd-us] |
+| `mkd` | LI MEI | — | — | 135.9–136.0 | [US PS2 manual][mkd-us] |
 | `mkd` | LIU KANG | — | — | 142.6 | [US PS2 manual][mkd-us] |
 | `mkd` | MILEENA | — | — | 132.6 | [US PS2 manual][mkd-us] |
-| `mkd` | NIGHTWOLF | — | — | 148.5 | [US PS2 manual][mkd-us] |
-| `mkd` | RAIDEN | — | — | 143.1 | [US PS2 manual][mkd-us] |
-| `mkd` | SCORPION | — | — | 140.0–144.2 | [US PS2 manual][mkd-us] |
+| `mkd` | NIGHTWOLF | — | — | 148.4 | [US PS2 manual][mkd-us] |
+| `mkd` | RAIDEN | — | — | 143.0 | [US PS2 manual][mkd-us] |
+| `mkd` | SCORPION | — | — | 140.2–144.4 | [US PS2 manual][mkd-us] |
 | `mkd` | SHUJINKO | — | — | 126.1–126.2 | [US PS2 manual][mkd-us] |
-| `mkd` | SINDEL | — | — | 134.7 | [US PS2 manual][mkd-us] |
-| `mkd` | NOOB SMOKE | — | — | 129.3–136.3 | [US PS2 manual][mkd-us] |
-| `mkd` | SUB ZERO | — | — | 151.1 | [US PS2 manual][mkd-us] |
-| `mkd` | TANYA | — | — | 120.3 | [US PS2 manual][mkd-us] |
+| `mkd` | SINDEL | — | — | 134.5 | [US PS2 manual][mkd-us] |
+| `mkd` | NOOB SMOKE | — | — | 129.2–136.2 | [US PS2 manual][mkd-us] |
+| `mkd` | SUB ZERO | — | — | 151.0 | [US PS2 manual][mkd-us] |
+| `mkd` | TANYA | — | — | 120.4 | [US PS2 manual][mkd-us] |
 
 [mkd-us]: https://retro.gold/game/43626/mortal-kombat-deception_playstation_2_US
 
@@ -615,6 +932,50 @@ supply a height for Christie. Kuma’s figure does not apply to Panda.
 | `t4` | Craig Marduk | — | — | 167.1 | [T4 Craig Marduk][t4-craig] |
 | `t4` | Combot | — | — | 133.4 | [T4 Combot][t4-combot] |
 
+## Tekken 5
+
+The [US PS2 manual][t5] introduces twenty fighters on PDF pages 36 to 45 and
+omits their heights. Fan sites give some for the newcomers, without a source
+and not always the same. Earlier profiles below
+are for the same identity. Kuma’s figure does not apply to Panda, nor Jin’s
+to Devil Jin, nor Jack’s earlier models’ to Jack-5. The models are life size.
+
+| Pack | Picker | This game | Other game | Pose | Source checked |
+| --- | --- | ---: | ---: | ---: | --- |
+| `t5` | Paul Phoenix | — | 187 | 137.2 | [TTT PDF 15][ttt15] |
+| `t5` | Marshall Law | — | 179 | 124.1 | [T2 PDF 20][t220] |
+| `t5` | Lei Wulong | — | 175 | 123.9–125.8 | [TTT PDF 16][ttt16] |
+| `t5` | King | — | 200 | 142.3 | [TTT PDF 17][ttt17] |
+| `t5` | Yoshimitsu | — | 178 | 129.6–136.2 | [TTT PDF 18][ttt18] |
+| `t5` | Nina Williams | — | 161 | 135.4 | [TTT PDF 17][ttt17] |
+| `t5` | Hwoarang | — | 181 | 131.8 | [TTT PDF 19][ttt19] |
+| `t5` | Ling Xiaoyu | — | 157 | 113.4 | [TTT PDF 18][ttt18] |
+| `t5` | Christie Monteiro | — | — | 112.9 | [T4 Christie Monteiro][t4-christie] |
+| `t5` | Eddy Gordo | — | 188 | 119.5 | [TTT PDF 19][ttt19] |
+| `t5` | Jin Kazama | — | 180 | 134.5 | [TTT PDF 15][ttt15] |
+| `t5` | Julia Chang | — | 165 | 126.1 | [TTT PDF 20][ttt20] |
+| `t5` | Kuma | — | 280 | 160.5 | [T3 Prima PDF 114][prima114] (Kuma only) |
+| `t5` | Panda | — | — | 160.5 | [T5 manual][t5] |
+| `t5` | Bryan Fury | — | 186 | 136.3 | [TTT PDF 24][ttt24] |
+| `t5` | Heihachi Mishima | — | 179 | 133.8 | [TTT PDF 24][ttt24] |
+| `t5` | Kazuya Mishima | — | 181 | 131.9 | [Tekken PDF 14][t114] |
+| `t5` | Lee Chaolan | — | 178 | 137.5 | [T2 Gamest PDF 5][gamest5] |
+| `t5` | Steve Fox | — | — | 135.5 | [T4 Steve Fox][t4-steve] |
+| `t5` | Craig Marduk | — | — | 158.3 | [T4 Craig Marduk][t4-craig] |
+| `t5` | Mokujin | — | 178 | 131.9 | [T3 Prima PDF 136][prima136] |
+| `t5` | Jack-5 | — | — | 153.4 | [T5 manual][t5] |
+| `t5` | Roger Jr. | — | — | 120.8 | [T5 manual][t5] |
+| `t5` | Anna Williams | — | 163 | 133.1–133.6 | [TTT PDF 22][ttt22] |
+| `t5` | Wang Jinrei | — | 165 | 117.9 | [T2 Gamest PDF 9][gamest9] |
+| `t5` | Ganryu | — | 189 | 119.4 | [TTT PDF 23][ttt23] |
+| `t5` | Asuka Kazama | — | — | 126.7 | [T5 manual][t5] |
+| `t5` | Bruce Irvin | — | 190 | 132.2–132.7 | [T2 Gamest PDF 11][gamest11] |
+| `t5` | Baek Doo San | — | 180 | 138.0 | [TTT PDF 21][ttt21] |
+| `t5` | Devil Jin | — | — | 127.5 | [T5 manual][t5] |
+| `t5` | Raven | — | — | 120.3 | [T5 manual][t5] |
+| `t5` | Feng Wei | — | — | 124.4 | [T5 manual][t5] |
+| `t5` | Jinpachi Mishima | — | — | 136.9–163.1 | [T5 manual][t5] |
+
 ## Recheck a change
 
 1. Verify the profile and form. Add the relevant source even when it omits
@@ -696,6 +1057,7 @@ cargo test --locked --release -p crossfight_pak --lib ps1_standing_hips -- --ign
 [t327]: https://www.videogamemanual.com/ps1/Tekken%203%20%28USA%29.pdf#page=27
 [t328]: https://www.videogamemanual.com/ps1/Tekken%203%20%28USA%29.pdf#page=28
 [t329]: https://www.videogamemanual.com/ps1/Tekken%203%20%28USA%29.pdf#page=29
+[t5]: https://www.videogamemanual.com/PS2/Tekken%205%20%28USA%29.pdf
 [t4]: https://www.videogamemanual.com/PS2/Tekken%204%20%28USA%29.pdf
 [t4-christie]: https://bandainamco-am.co.jp/am/vg/tekken4/special/characters/christie.php
 [t4-combot]: https://bandainamco-am.co.jp/am/vg/tekken4/special/characters/combot.php

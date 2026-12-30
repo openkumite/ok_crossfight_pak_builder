@@ -14,9 +14,16 @@ doctest = false
 anyhow.workspace = true
 bloody_roar_pak = { git = "https://github.com/openkumite/ok_bloody_roar_pak_builder", branch = "main", default-features = false }
 doa2_pak = { git = "https://github.com/openkumite/ok_doa2_pak_builder", branch = "main", default-features = false }
+budokai3_pak = { git = "https://github.com/openkumite/ok_budokai3_pak_builder", branch = "main", default-features = false }
+ehrgeiz_pak = { git = "https://github.com/openkumite/ok_ehrgeiz_pak_builder", branch = "main", default-features = false }
 egui = { version = "0.38.1", default-features = false }
+garouden_pak = { git = "https://github.com/openkumite/ok_garouden_pak_builder", branch = "main", default-features = false }
+kofmi2_pak = { git = "https://github.com/openkumite/ok_kofmi2_pak_builder", branch = "main", default-features = false }
 glam = { version = "=0.34.3", features = ["bytemuck", "libm", "scalar-math", "serde"] }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
+rivalschools_pak = { git = "https://github.com/openkumite/ok_rivalschools_pak_builder", branch = "main", default-features = false }
+ok_toshinden2_fight = { git = "https://github.com/openkumite/ok_toshinden2_pak_builder", branch = "main" }
+ok_sfex3_fight = { git = "https://github.com/openkumite/ok_sfex3_pak_builder", branch = "main" }
 ok_pak_assets = { git = "https://github.com/openkumite/ok_pak_common", branch = "main" }
 kumite_assets = { git = "https://github.com/openkumite/openkumite", branch = "main" }
 kumite_audio = { git = "https://github.com/openkumite/openkumite", branch = "main" }
@@ -33,10 +40,12 @@ ok_tobal2_converter = { git = "https://github.com/openkumite/ok_tobal2_converter
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json.workspace = true
 soulcalibur2_pak = { git = "https://github.com/openkumite/ok_soulcalibur2_pak_builder", branch = "main", default-features = false }
+tekken5_pak = { git = "https://github.com/openkumite/ok_tekken5_pak_builder", branch = "main", default-features = false }
 tekken_pak = { git = "https://github.com/openkumite/ok_tekken_pak_builder", branch = "main", default-features = false }
 tekken_sim = { git = "https://github.com/openkumite/ok_tekken_pak_builder", branch = "main" }
 tobal2_pak = { git = "https://github.com/openkumite/ok_tobal2_pak_builder", branch = "main", default-features = false }
 vf4_pak = { git = "https://github.com/openkumite/ok_vf4_pak_builder", branch = "main", default-features = false }
+zd_pak = { git = "https://github.com/openkumite/ok_zero_divide_pak_builder", branch = "main", default-features = false }
 
 [dev-dependencies]
 ok_pak_assets = { git = "https://github.com/openkumite/ok_pak_common", branch = "main", features = ["test-data"] }

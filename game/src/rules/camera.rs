@@ -58,7 +58,8 @@ impl Match {
     /// The history belongs to the simulation so skipped draws and rewinds
     /// yield the same tracking. A replay stores just the sampled view.
     pub(super) fn step_fight_camera(&mut self) {
-        if self.state.pair.is_some() {
+        // (the throws of most games have no camera of their own: this one goes on)
+        if self.state.pair.is_some() && self.state.action_camera.is_some() {
             self.state.director = None;
             return;
         }
@@ -73,7 +74,12 @@ impl Match {
             }
         });
         camera.step(a, b, hips, floor, 0.1);
-        let shot = ActionCamera { eye: camera.eye, target: camera.target, fov: camera.fov.to_radians(), roll: 0., weight: 1. };
+        let mut eye = camera.eye;
+        if self.state.pen.as_ref().is_some_and(|p| p.view(self.state.screen_right).is_some()) {
+            let back = (eye - camera.target).with_y(0.).length();
+            eye = (camera.target + self.state.screen_right.cross(Vec3::Y) * back).with_y(eye.y);
+        }
+        let shot = ActionCamera { eye, target: camera.target, fov: camera.fov.to_radians(), roll: 0., weight: 1. };
         self.state.fight_camera = shot.valid().then_some(shot);
     }
 
@@ -104,7 +110,7 @@ impl Match {
                 let roll = d.f.cam.e470 as i16 as f32 * std::f32::consts::TAU / 65536.;
                 ActionCamera { eye, target, fov, roll, weight: 1. }
             }
-            Fighter::Soul(_) | Fighter::Mkd(_) | Fighter::Tobal(_) | Fighter::Bronx(_) => {
+            Fighter::Soul(_) | Fighter::Mkd(_) | Fighter::Tobal(_) | Fighter::Bronx(_) | Fighter::Native(_) => {
                 self.state.action_camera = None;
                 return;
             }

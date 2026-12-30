@@ -160,6 +160,14 @@ pub(crate) fn menu(root: &Path) -> Menu {
                     }
                 }
             }
+            _ => {
+                let Some(Ok((names, arenas))) = native::of(title).map(|p| p.roster(&dir)) else { continue };
+                for (name, costumes) in names {
+                    add(&name, (1..=costumes).map(|n| format!("{id}:{}:{n}", crate::norm(&name))).collect());
+                }
+                let game = title.name().to_uppercase();
+                stages.extend((1..).zip(arenas).map(|(n, name)| (format!("{game} · {name}"), format!("{id}:{n}"))));
+            }
         }
         if !fighters.is_empty() {
             games.push(Selection { game: title, fighters });

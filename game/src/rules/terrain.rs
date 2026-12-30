@@ -1,6 +1,7 @@
 //! Render-only leg targets on the selected arena. Sample the same world pose
 //! for the skin and its accessories without feeding corrections into combat.
 use super::{
+    participants::FORMS,
     party::{Party, MAX},
     Fighter, Match, Phase,
 };
@@ -39,7 +40,7 @@ impl Leg {
 #[derive(Default)]
 pub struct FootPlacement {
     grid: feet::GroundIndex,
-    legs: [[OnceLock<Option<[Leg; 2]>>; 2]; MAX],
+    legs: [[OnceLock<Option<[Leg; 2]>>; FORMS]; MAX],
     poses: [Option<Vec<Mat4>>; MAX],
 }
 

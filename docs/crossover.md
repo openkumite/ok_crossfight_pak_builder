@@ -2,7 +2,7 @@
 
 Play a mixed match on desktop, Android or the web. Pick fighters from at least two games.
 All player slots accept Tekken 3, Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution,
-Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception and Last Bronx. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
+Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools, Battle Arena Toshinden 2, Zero Divide and Dragon Ball Z: Budokai 3. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
 
 Open [Game data](playing.md) in OpenKumite, or run `openkumite --game-data`.
 Choose **Cross-fight** and add the discs of the games you want in it. For example, a DOA2 fighter
@@ -86,6 +86,209 @@ The first three buttons are guard, punch and kick, as on the Saturn. Guard + pun
 Cross-fight uses its own camera, health and rounds. The railings are the arena's boundary. Cross-fight omits movies.
 
 To test a converted pair, set `OPENKUMITE_ASSETS` to the extracted `assets` directory containing the packs and run `cargo test --release -p crossfight_pak lastbronx_ -- --ignored`.
+
+## Ehrgeiz
+
+Choose **Ehrgeiz** and a second game in the builder. Use the USA PlayStation disc. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --ehrgeiz "Ehrgeiz (USA).zip" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player ehrgeiz:cloud:1 --opponent t4:Paul:1 --stage ehrgeiz:1 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent ehrgeiz:yuffie:2 --stage t4:0 --ai 1
+```
+
+All sixteen fighters are there, Django included. The final number is the costume. The eleven arenas are `ehrgeiz:1` to `ehrgeiz:11`, in the order of the game's own selection, each with its music.
+
+The four buttons are guard, high attack, low attack and special. Hold special to charge it: some shoot, others draw a weapon. No guard stops a shot. Guard + special jumps, and guard + high + low throws at close range; the victim breaks free with high or low. The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_ehrgeiz_pak_builder): its strikes, combinations, shots, throws, voices and victory motions. Django has no throw, as in his own game, and falls by his own motions because no other game's fit four legs.
+
+Cross-fight uses its own camera, health and rounds. The arenas are built to be seen from one side, so the camera turns no more than 26 degrees there, and in throws and poses beyond that the arena turns with it. Their walls and ledges are the boundary: nobody falls to the lower parts. Cross-fight omits movies, the quest and the mini games.
+
+To test a converted pair, set `OPENKUMITE_ASSETS` to the extracted `assets` directory containing the packs and run `cargo test --release -p crossfight_pak native_ -- --ignored`. `NATIVE=ehrgeiz` limits it to this game.
+
+## Garouden Breakblow
+
+Choose **Garouden Breakblow** and a second game in the builder. Use the Japanese PlayStation 2 disc. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --garouden "Garouden Breakblow (Japan).chd" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player garouden:bunshichitanba:1 --opponent t4:Paul:1 --stage garouden:5 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent garouden:yujirohamma:1 --stage t4:0 --ai 1
+```
+
+All 41 fighters are there, with every costume. The final number is the costume. The arenas are `garouden:1` to `garouden:24`, each with its music.
+
+The four buttons are left punch, right punch, left kick and right kick. Both punches throw at close range. Fighting fills the fighter's power; when it is full, both kicks do the secret attack. The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_garouden_pak_builder): its strikes, strings, throws, voices and victory motions. The computer plays the way it does there and is strong against Tekken 4's.
+
+Cross-fight uses its own camera, health and rounds. Walls and furniture are the boundary, and what stands between the camera and the fighters is left out of the picture. Cross-fight omits the menus, survival and the motion gallery.
+
+The test command above takes `NATIVE=garouden`.
+
+## Tekken 5
+
+Choose **Tekken 5** and a second game in the builder. Use the USA PlayStation 2 disc. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --t5 "Tekken 5 (USA).iso" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player t5:jinkazama:1 --opponent t4:Paul:1 --stage t5:1 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent t5:jinpachimishima:1 --stage t4:0 --ai 1
+```
+
+All 33 fighters are there, Jinpachi and Devil Jin included. The final number is the costume. The arenas are `t5:1` to `t5:17`, in the order of the game’s own selection, each with its music.
+
+The four buttons are left punch, right punch, left kick and right kick. A punch with the kick of the same side throws at close range. The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_tekken5_pak_builder): its strikes, strings, throws, moving clothes, voices and victory motions. The computer plays the way it does there.
+
+Cross-fight uses its own camera, health and rounds. The arena’s walls are the boundary. Six arenas have none in the game; here they end where their scenery does. The customised costumes, story, Devil Within and the arcade history are left out.
+
+The test command above takes `NATIVE=t5`.
+
+## KOF: Maximum Impact 2
+
+Choose **KOF: Maximum Impact 2** and a second game in the builder. Use the USA PlayStation 2 disc. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --kofmi2 "KOF Maximum Impact 2 (USA).iso" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player kofmi2:kyokusanagi:1 --opponent t4:Paul:1 --stage kofmi2:5 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent kofmi2:ioriyagami:1 --stage t4:0 --ai 1
+```
+
+All 38 fighters are there, each with two costumes. The final number is the costume. The arenas are `kofmi2:1` to `kofmi2:33`, day and night apart, each with its music.
+
+The four buttons are light punch, strong punch, light kick and strong kick. Strong punch with a direction held throws at close range. The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_kofmi2_pak_builder): its strikes, strings, special moves, throws, effects, voices and victory motions. The computer plays the way it does there.
+
+Cross-fight uses its own camera, health and rounds. The fight stays in a round floor inside the walls. Props whose places are not decoded, such as pillars that break, are left out of the arenas, as in the standalone game, and so are the menus, the challenges and the light trails of the limbs.
+
+The test command above takes `NATIVE=kofmi2`.
+
+## Street Fighter EX3
+
+Choose **Street Fighter EX3** and a second game in the builder. Use the USA PlayStation 2 disc. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --sfex3 "Street Fighter EX3 (USA).iso" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player sfex3:ryu:1 --opponent t4:Paul:1 --stage sfex3:5 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent sfex3:sagat:1 --stage t4:0 --ai 1
+```
+
+All 25 fighters are there with their costumes. The final number is the costume. The arenas are `sfex3:1` to `sfex3:13`, each with its music. The game does not name them, so the names are ours.
+
+The four buttons are light punch, strong punch, light kick and strong kick. A punch with the kick of the same side throws at close range. Special moves and supers use the usual motions, such as down, down-forward, forward and a punch.
+
+This guest is made for Cross-fight: its models, motions, blows, voices and effects are the disc’s, and its rules are written anew. The [standalone builder](https://github.com/openkumite/ok_sfex3_pak_builder) makes the whole original game instead. Which motion belongs to which command, and the look of some effects, are read out of the disc’s tables and may differ from the original.
+
+Cross-fight uses its own camera, health and rounds, so there is no super gauge. The arenas are built to be seen from one side: the camera turns only a little there, and each has its own bounds. The menus, the story, the tag team and the character maker’s own fighter are left out.
+
+The test command above takes `NATIVE=sfex3`.
+
+## Rival Schools
+
+Choose **Rival Schools** and a second game in the builder. Use disc 1, the Arcade Disc, of the USA PlayStation release. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --rivalschools "Rival Schools (USA) (Disc 1).cue" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player rivalschools:batsu:1 --opponent t4:Paul:1 --stage rivalschools:5 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent rivalschools:kyosuke:1 --stage t4:0 --ai 1
+```
+
+All 20 fighters are there with their four costumes. Hinata, Natsu, Tiffany and Kyoko have eight. The final number is the costume. The arenas are `rivalschools:1` to `rivalschools:12`, each with music. Which tune belongs to which arena is not known, so they are in the disc’s order.
+
+The four buttons are light punch, heavy punch, light kick and heavy kick. Both punches throw at close range. A punch with the kick of the same strength calls a partner, who attacks together with the fighter. That takes two levels of vigor. Each fighter has one partner, of the same school or a friend. The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_rivalschools_pak_builder): its special moves, burning vigor, tardy counters, launchers and the combos in the air.
+
+Cross-fight uses its own camera, health and rounds, and has no gauge on the screen. A round starts with three levels of vigor, and blows add to it. Fighters of other games are not thrown out of the air. The menus, the story and the partners who give life back are left out.
+
+The test command above takes `NATIVE=rivalschools`.
+
+## Battle Arena Toshinden 2
+
+Choose **Battle Arena Toshinden 2** and a second game in the builder. Use the USA PlayStation release. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --toshinden2 "Battle Arena Toshinden 2 (USA).cue" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player toshinden2:kayinamoh:1 --opponent t4:Paul:1 --stage toshinden2:8 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent toshinden2:sofia:1 --stage t4:0 --ai 1
+```
+
+All 15 fighters are there with their four costumes. The final number is the costume. The arenas are `toshinden2:1` to `toshinden2:16`, one for each fighter and that of the ending, each with music. Which tune belongs to which arena is not known, so they are in the disc’s order.
+
+The four buttons are light and heavy weapon, light and heavy kick. The blow differs with the distance, crouching, in a dash and in the air. Both weapon buttons throw at close range. Two taps ahead or back dash.
+
+The motions, blows, shots and damage are the disc’s. Its commands are in the program and not read, so those of the special moves are Cross-fight’s own, dealt out by what each move does. The heavy button gives the stronger version. Not every fighter has all of them:
+
+| Command | Button | Move |
+| --- | --- | --- |
+| Down, down-forward, forward | Weapon | The shot, on the ground or in the air |
+| Forward, down, down-forward | Weapon | The rising blow |
+| Down, down-back, back | Weapon | Another special move |
+| Any of these three | Kick | Another special move |
+| Forward, half circle to back | Weapon or kick | Another special move |
+| Down, down-forward, forward, twice | Weapon or kick | A great move, which takes the whole gauge |
+| Down, down-back, back, twice | Weapon | The desperate move, with a quarter of the health left |
+
+Uranus, Master and Vermilion have no throw of their own on the disc and use a made-up one. There is no step to the side, and nobody falls out of the ring: its edge holds them. Cross-fight uses its own camera, health and rounds, and has no gauge on the screen.
+
+The test command above takes `NATIVE=toshinden2`.
+
+## Zero Divide
+
+Choose **Zero Divide** and a second game in the builder. Use the USA PlayStation release (SLUS-00183). The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --zerodivide "Zero Divide (USA).cue" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player zerodivide:zero:1 --opponent t4:Paul:1 --stage zerodivide:1 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent zerodivide:cygnus:1 --stage t4:0 --ai 1
+```
+
+All 11 robots are there with both colours, Zulu, XTAL and Neco included. The final number is the colour. The arenas are `zerodivide:1` to `zerodivide:10`, each with its music.
+
+| Button | Action |
+| --- | --- |
+| 1 | Guard |
+| 2 | Punch |
+| 3 | Kick |
+| 4, or 1 and 2 | Throw |
+
+The commands, strings, motions, blows, shots, throws and damage are the disc’s. Blows wear down the armour above, in the middle and below. A part whose armour is gone turns dark. Tau, XTAL and Neco are not built like people: they are struck and fall by their own motions, never by Tekken’s.
+
+The flash of a blow and Wild 3’s shot are this project’s own, and so is the choice of the sound for each blow. Nobody falls out of the ring: its edge holds them. The skies of arenas 5 and 6 are closed overhead, where the disc has none. Cross-fight uses its own camera, health and rounds.
+
+The test command above takes `NATIVE=zerodivide`.
+
+## Dragon Ball Z: Budokai 3
+
+Choose **Dragon Ball Z: Budokai 3** and a second game in the builder. Use the European PlayStation 2 release. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --budokai3 "Budokai 3 (Europe).iso" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player budokai3:goku:1 --opponent t4:Paul:1 --stage budokai3:2 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent budokai3:vegeta:1 --stage t4:0 --ai 1
+```
+
+All 47 fighters are there with their 112 costumes and every form. The final number is the costume. The arenas are `budokai3:1` to `budokai3:16`, each with music. Which song belongs to which arena is not known, so they are in the disc’s order.
+
+| Button | Action |
+| --- | --- |
+| 1 | Punch |
+| 2 | Kick |
+| 3 | Guard |
+| 4 | Energy |
+| 1 and 3 | Throw |
+| 3 and two taps back, held | Gather ki |
+| 1, 2 and 3 | The next form, with enough ki |
+| All four | Hyper mode; once more in it, the ultimate move |
+
+The commands, strings, motions, blows and damage are the disc’s. Ki, energy shots and auras follow this project’s own rules, and there is no ki gauge on the screen. Small fighters’ blows are lowered to their own height. A new round begins in the first form.
+
+Nobody flies here, and the beam struggles, capsules and dragon rushes of the original game are left out. Cross-fight uses its own camera, health and rounds.
+
+The test command above takes `NATIVE=budokai3`.
 
 ## Soulcalibur II
 
@@ -938,7 +1141,7 @@ supported. Mapping the Evolution field lets forward taps select the converted
 
 ### Throws, cameras and foot placement
 
-All twelve games can receive standing throws. Eleven can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
+All twenty-one games can receive standing throws. Twenty can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
 one controller advances both roles on its own clock and supplies the damage
 events. The other fighter follows the partner's motion on their own skeleton.
 The adapter matches the hip sockets and limb directions while preserving bone

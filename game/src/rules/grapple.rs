@@ -73,6 +73,7 @@ impl Fighter {
             Self::Soul(b) => b.grab(other),
             Self::Mkd(b) => b.grab(other),
             Self::Bronx(b) => b.grab(other),
+            Self::Native(b) => b.grab(other),
             Self::Tobal(_) | Self::Psx(_) | Self::BloodyRoar(_) => None,
         }
     }
@@ -92,6 +93,7 @@ impl Fighter {
             Self::Mkd(b) => b.release(v),
             Self::Tobal(b) => b.release(v),
             Self::Bronx(b) => b.release(v),
+            Self::Native(b) => b.release(v),
             Self::Psx(b) => b.release(v),
             Self::BloodyRoar(b) => b.release(v),
         }
@@ -123,6 +125,7 @@ impl Fighter {
             Self::Mkd(b) => b.pose(v.position, v.forward, false),
             Self::Tobal(b) => b.pose(v.position, v.forward, false),
             Self::Bronx(b) => b.pose(v.position, v.forward),
+            Self::Native(b) => b.pose(v.position, v.forward),
             Self::Psx(b) => b.partner(v),
             Self::BloodyRoar(b) => b.partner(v),
         }
@@ -138,6 +141,8 @@ impl Fighter {
             Self::Mkd(b) => b.rig(),
             Self::Tobal(b) => retarget::tobal(b),
             Self::Bronx(b) => b.rig(),
+            Self::Native(b) if role == 1 => b.partner_rig(),
+            Self::Native(b) => b.rig(),
             Self::Psx(b) => retarget::psx(b.model(), b.title),
             Self::BloodyRoar(b) if role == 1 => return b.drive_rig(),
             Self::BloodyRoar(b) => b.rig(),
@@ -155,7 +160,9 @@ impl Fighter {
             Self::Mkd(b) => return b.matrices(),
             Self::Tobal(b) => return b.matrices(),
             Self::Bronx(b) if role == 1 => return b.partner_pose(),
+            Self::Native(b) if role == 1 => return b.partner_pose(),
             Self::Bronx(b) => return b.matrices(),
+            Self::Native(b) => return b.matrices(),
             Self::Psx(b) => return b.role_pose(role),
             Self::BloodyRoar(b) if role == 1 => return b.drive_pose(),
             Self::BloodyRoar(b) => return b.world_pose(),
@@ -230,6 +237,10 @@ impl Match {
                     }
                 }
             }
+            if let Some(pen) = &self.state.pen {
+                let to = self.state.views[seat].position + push;
+                push += pen.hold(to) - to;
+            }
             if let Some(w) = &self.state.walls {
                 let from = before[seat];
                 let to = self.state.views[seat].position + push;
@@ -264,6 +275,7 @@ impl Match {
                     Fighter::Mkd(b) => b.shift(push),
                     Fighter::Tobal(b) => b.shift(push),
                     Fighter::Bronx(b) => b.shift(push),
+                    Fighter::Native(b) => b.shift(push),
                     Fighter::Psx(b) => b.place.position += push,
                 }
                 self.shift(1 - attacker, push);
@@ -295,6 +307,7 @@ impl Match {
                 Fighter::Mkd(b) => b.set_floor(height),
                 Fighter::Tobal(b) => b.y = height,
                 Fighter::Bronx(b) => b.set_floor(height),
+                Fighter::Native(b) => b.set_floor(height),
                 Fighter::Psx(b) => b.place.position.y = height,
             }
             self.refresh();
@@ -352,6 +365,12 @@ impl Match {
             let Some(mut g) = self.fighters[i].grab(other) else { continue };
             // (Tekken's are points for its own broad bodies: they went by other games' narrow ones)
             g.volumes.iter_mut().for_each(|v| v.radius = v.radius.max(0.1));
+            // (and they pass over the head of a child: the hands reach down for whoever stands, but not for one who ducks)
+            if let Some(head) = other.head.filter(|_| !other.crouch && !other.down && !other.air) {
+                let lowest = g.volumes.iter().map(|v| v.from.y.min(v.to.y)).fold(f32::MAX, f32::min);
+                let down = Vec3::Y * (lowest - head.y).clamp(0., 0.3);
+                g.volumes.iter_mut().for_each(|v| (v.from, v.to) = (v.from - down, v.to - down));
+            }
             if !g.touches(other) {
                 continue;
             }
@@ -386,6 +405,10 @@ impl Match {
                     b.begin_grab(other);
                     true
                 }
+                Fighter::Native(b) => {
+                    b.begin_grab(other);
+                    true
+                }
                 Fighter::Tobal(_) | Fighter::Psx(_) | Fighter::BloodyRoar(_) => continue,
             };
             self.begin_pair(i, g.name, connected);
@@ -399,6 +422,7 @@ impl Match {
         match &mut self.fighters[1 - i] {
             Fighter::Mkd(b) => b.hush(),
             Fighter::Bronx(b) => b.hush(),
+            Fighter::Native(b) => b.hush(),
             _ => {}
         }
         let rigs = self.fighters[i].rig(1).zip(self.fighters[1 - i].rig(0));
@@ -435,6 +459,7 @@ impl Match {
             Fighter::Mkd(b) => b.victim(),
             Fighter::Tobal(b) => b.view(),
             Fighter::Bronx(b) => b.victim(),
+            Fighter::Native(b) => b.victim(),
             Fighter::Psx(b) => b.partner_view(),
         };
         if let Some(k) = self.reactions[p.attacker].grown() {
@@ -491,6 +516,7 @@ impl Match {
             Fighter::Soul(b) => (true, b.step_grab(pads[i], dual[1])),
             Fighter::Mkd(b) => (true, b.step_grab()),
             Fighter::Bronx(b) => (true, b.step_grab()),
+            Fighter::Native(b) => (true, b.step_grab(if native { guest.buttons & 3 != 0 } else { guest.buttons & 6 == 6 })),
             Fighter::Tobal(_) => (false, true),
             Fighter::Psx(b) => {
                 b.escape(if native { guest.buttons & 3 != 0 } else { guest.buttons & 6 == 6 });
@@ -520,6 +546,7 @@ impl Match {
                 Fighter::Mkd(_) => amount,
                 Fighter::Tobal(_) => amount,
                 Fighter::Bronx(_) => amount * i32::from(lastbronx_pak::fight::HEALTH) / 10000,
+                Fighter::Native(b) => b.own_health(amount),
                 Fighter::Psx(b) => amount * i32::from(b.sim.fighters[1].o_b0) / 10000,
             };
             self.state.hit_count[attacker] += 1;
@@ -561,6 +588,25 @@ impl Match {
     }
 }
 
+/// The height of the lowest of hips, head, hands and feet.
+fn lowest(rig: &ok_pak_common::rig::Rig, pose: &[glam::Mat4]) -> Option<f32> {
+    use ok_pak_common::rig::Joint::*;
+    [Hips, Head, HandL, HandR, FootL, FootR].iter().filter_map(|j| Some(pose.get(rig.slot(*j)?)?.w_axis.y)).reduce(f32::min)
+}
+
+/// How far a held one moves up to be as low as the throw's own victim (`theirs`), metres over the floor: all the way
+/// where that one is on the floor, not at all where it is lifted off.
+fn settle(theirs: f32, own: f32) -> f32 {
+    (theirs - own) * ((0.6 - theirs) / 0.3).clamp(0., 1.)
+}
+
+#[cfg(test)]
+#[test]
+fn the_held_stand_on_the_floor_and_the_lifted_stay_up() {
+    assert!((settle(0.15, 0.45) + 0.3).abs() < 1e-6 && (settle(0.1, -0.2) - 0.3).abs() < 1e-6);
+    assert_eq!(settle(0.9, 1.2), 0.);
+}
+
 impl Match {
     pub(super) fn own_world_pose(&self, seat: usize) -> Vec<glam::Mat4> {
         self.reactions[seat].own_pose(&self.fighters[seat], 0)
@@ -578,6 +624,12 @@ impl Match {
                 {
                     let grow = size::about(hips, k);
                     out.iter_mut().for_each(|m| *m = grow * *m);
+                }
+                // (else a short one hangs over the floor the throw has its victims stand on, and a tall one is in it)
+                if let Some((own, theirs)) = lowest(target, &out).zip(lowest(source, &pose)) {
+                    let floor = self.ground_height(self.state.views[victim].position, victim);
+                    let down = glam::Mat4::from_translation(Vec3::Y * settle(theirs - floor, own - floor));
+                    out.iter_mut().for_each(|m| *m = down * *m);
                 }
                 self.state.pose_override[victim] = Some(out);
             }

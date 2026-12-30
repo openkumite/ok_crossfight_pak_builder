@@ -656,6 +656,8 @@ impl Match {
             let walls = Reaction::native_walls(walls, t.crossover_scale());
             return Reaction { walls, free: free_moves(t), grown, ..Reaction::default() };
         }
+        // A beast on all fours falls as its own game has it: no one's reactions are made for its back.
+        let body = body.filter(|_| !matches!(f, Fighter::Native(b) if b.beast()));
         Reaction { grown, ..body.map_or_else(Reaction::default, |t| Reaction::new(Box::new(t.clone()), walls)) }
     }
     pub(super) fn seen(&self, k: usize) -> View {

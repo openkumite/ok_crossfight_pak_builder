@@ -92,7 +92,7 @@ pub struct RoundState {
     pair: Option<grapple::Pair>,
     pub throws: [u32; 2],
     // Presentation-only bone indices, separately cached for both forms.
-    presentation_slots: [[retarget::PresentationSlots; 2]; 2],
+    presentation_slots: [[retarget::PresentationSlots; participants::FORMS]; 2],
     pub pose_override: [Option<Vec<glam::Mat4>>; 2],
     pose_fade: Option<grapple::Fade>,
     pub hit_count: [u32; 2],
@@ -112,6 +112,7 @@ pub struct RoundState {
     pub sc2_ground: Option<Arc<soulcalibur2_pak::rules::arena::Arena>>,
     pub ring_half_width: Option<f32>,
     pub enclosed_radius: Option<f32>,
+    pub pen: Option<Arc<dyn super::native::Pen>>,
     /// Bloody Roar's walls.
     pub ring: Option<ring::Ring>,
     pub vf4_walls: bool,
@@ -203,6 +204,7 @@ impl Match {
                 sc2_ground: None,
                 ring_half_width: None,
                 enclosed_radius: None,
+                pen: None,
                 ring: None,
                 vf4_walls,
                 enclosed,
@@ -312,8 +314,8 @@ impl Match {
         self.step_pads([pads.0, action_pad(pads.1)]);
     }
     fn impact_sounds(&mut self) {
-        // These two supply the impact for their own blows, including blocked hits.
-        let own = self.fighters.each_ref().map(|f| matches!(f.title(), Title::Mkd | Title::LastBronx));
+        // These supply the impact for their own blows, including blocked hits.
+        let own = self.fighters.each_ref().map(|f| matches!(f, Fighter::Mkd(_) | Fighter::Bronx(_) | Fighter::Native(_)));
         for (i, f) in self.fighters.iter_mut().enumerate() {
             if let Fighter::Tekken4(t) = f {
                 for hit in self.state.hits.iter().filter(|h| !own[h.attacker]) {
@@ -384,6 +386,7 @@ impl Match {
         // Crossing fighters exchange screen sides; the normal camera must
         // not orbit 180 degrees just to keep the same seat on the left.
         let axis = if axis.dot(self.state.screen_right) < 0.0 { -axis } else { axis };
+        let axis = self.state.pen.as_ref().and_then(|p| p.view(axis)).unwrap_or(axis);
         // The two roots can coincide during a linked attack. Tiny differences
         // between them are not camera directions.
         let linked = self.state.pair.is_some();

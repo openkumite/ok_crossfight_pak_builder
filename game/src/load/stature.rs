@@ -88,7 +88,9 @@ fn crossover_roster_stature() -> Result<()> {
                     extent
                 } else {
                     let span = head.y - (right.y + left.y) * 0.5;
-                    assert!((0.4..2.5).contains(&span) && hip.y > left.y.min(right.y) && head.y > hip.y, "{id}: {span} m");
+                    // (a beast on four legs holds its head as low as its hips)
+                    let beast = matches!(&m.fighters[0], Fighter::Native(b) if b.beast());
+                    assert!((0.4..2.5).contains(&span) && hip.y > left.y.min(right.y) && (beast || head.y > hip.y), "{id}: {span} m");
                     span
                 };
                 low = low.min(span * 100.);

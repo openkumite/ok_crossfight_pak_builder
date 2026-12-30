@@ -40,6 +40,7 @@ pub enum Fighter {
     Mkd(Box<super::mkd::Guest>),
     Tobal(Box<tobal2_pak::rules::fight::guest::Guest>),
     Bronx(Box<lastbronx_pak::fight::Guest>),
+    Native(Box<dyn crate::native::Native>),
     Psx(Box<psx::Guest>),
 }
 
@@ -51,6 +52,9 @@ pub fn action_pad(b: Buttons) -> Pad {
 pub fn actions(p: Pad) -> Buttons {
     Buttons { left: p.left, right: p.right, up: p.up, down: p.down, g: p.buttons & 1 != 0, p: p.buttons & 2 != 0, k: p.buttons & 4 != 0 }
 }
+/// The most bodies one fighter goes through.
+pub(super) const FORMS: usize = 6;
+
 impl Fighter {
     pub fn tekken(title: Title, assets: &Assets, model: usize) -> Result<Self> {
         anyhow::ensure!(matches!(title, Title::T3 | Title::Ttt), "invalid Tekken pack");
@@ -66,14 +70,17 @@ impl Fighter {
             Self::BloodyRoar(b) => b.set_cpu(enabled),
             Self::Psx(b) => b.set_cpu(enabled),
             Self::Bronx(b) => b.set_cpu(enabled),
+            Self::Native(b) => b.set_cpu(enabled),
             _ => return enabled,
         }
         false
     }
+    /// Below [`FORMS`].
     pub(super) fn form_index(&self) -> usize {
         match self {
             Self::BloodyRoar(b) => usize::from(b.shown_beast()),
             Self::Psx(b) => b.form(),
+            Self::Native(b) => b.form(),
             _ => 0,
         }
     }
@@ -87,12 +94,13 @@ impl Fighter {
             Self::Mkd(_) => Title::Mkd,
             Self::Tobal(_) => Title::Tobal2,
             Self::Bronx(_) => Title::LastBronx,
+            Self::Native(b) => b.title(),
             Self::Psx(b) => b.title,
             Self::BloodyRoar(_) => Title::Br3,
         }
     }
     pub fn tekken_buttons(&self) -> bool {
-        matches!(self, Self::Tekken(..) | Self::Tekken4(_) | Self::Mkd(_))
+        matches!(self, Self::Tekken(..) | Self::Tekken4(_) | Self::Mkd(_)) || matches!(self, Self::Native(b) if b.four_limbs())
     }
     pub(super) fn reset(&mut self, spawn: Vec3, other: Vec3, first: bool) {
         let dir = other - spawn;
@@ -124,6 +132,7 @@ impl Fighter {
             Self::Mkd(b) => b.reset(spawn, other),
             Self::Tobal(b) => b.reset(spawn, other),
             Self::Bronx(b) => b.reset(spawn, other),
+            Self::Native(b) => b.reset(spawn, other),
             Self::Psx(b) => b.reset(spawn, other),
             Self::BloodyRoar(b) => {
                 if first {
@@ -149,6 +158,7 @@ impl Fighter {
             Self::Mkd(g) => g.step(pad, other, axis, phase),
             Self::Tobal(g) => g.step(pad, other, axis, phase),
             Self::Bronx(g) => g.step(pad, other, axis, phase),
+            Self::Native(g) => g.step(pad, other, axis, phase),
             Self::Psx(g) => g.step(pad, other, axis, phase),
             Self::BloodyRoar(g) => g.step(b, other, axis, phase),
         }
@@ -163,6 +173,7 @@ impl Fighter {
             Self::Mkd(g) => g.view(),
             Self::Tobal(g) => g.view(),
             Self::Bronx(g) => g.view(),
+            Self::Native(g) => g.view(),
             Self::Psx(g) => g.view(),
             Self::BloodyRoar(g) => g.view(),
         }
@@ -177,6 +188,7 @@ impl Fighter {
             Self::Mkd(g) => g.body(),
             Self::Tobal(g) => g.body(),
             Self::Bronx(g) => g.body(),
+            Self::Native(g) => g.body(),
             Self::Psx(g) => g.body(),
             Self::BloodyRoar(g) => g.body(),
         }
@@ -191,6 +203,7 @@ impl Fighter {
             Self::Mkd(g) => g.position(),
             Self::Tobal(g) => g.position(),
             Self::Bronx(g) => g.position(),
+            Self::Native(g) => g.position(),
             Self::Psx(g) => g.place.position,
             Self::BloodyRoar(g) => g.state.position,
         }
@@ -205,6 +218,7 @@ impl Fighter {
             Self::Mkd(g) => g.shift(delta),
             Self::Tobal(g) => g.shift(delta),
             Self::Bronx(g) => g.shift(delta),
+            Self::Native(g) => g.shift(delta),
             Self::Psx(g) => g.place.position += delta,
             Self::BloodyRoar(g) => g.state.position += delta,
         }
@@ -228,6 +242,7 @@ impl Fighter {
             Self::Mkd(g) => g.set_floor(height),
             Self::Tobal(g) => g.y = height,
             Self::Bronx(g) => g.set_floor(height),
+            Self::Native(g) => g.set_floor(height),
             Self::Psx(g) => g.place.position.y = height,
             Self::BloodyRoar(g) => g.state.position.y = height,
         }
@@ -242,6 +257,7 @@ impl Fighter {
             Self::Mkd(g) => g.connected(h),
             Self::Tobal(g) => g.connected(h),
             Self::Bronx(g) => g.connected(h),
+            Self::Native(g) => g.connected(h),
             Self::Psx(g) => g.connected(h),
             Self::BloodyRoar(g) => g.connected(h),
         }
@@ -256,6 +272,7 @@ impl Fighter {
             Self::Mkd(g) => g.hit(h, source),
             Self::Tobal(g) => g.hit(h, source),
             Self::Bronx(g) => g.hit(h, source),
+            Self::Native(g) => g.hit(h, source),
             Self::Psx(g) => g.hit(h),
             Self::BloodyRoar(g) => g.hit(h, source),
         }
@@ -270,6 +287,7 @@ impl Fighter {
             Self::Mkd(b) => b.motion(),
             Self::Tobal(b) => b.motion(),
             Self::Bronx(b) => b.motion(),
+            Self::Native(b) => b.motion(),
             Self::Psx(b) => b.motion(),
             Self::BloodyRoar(b) => format!("br3_{}{:03}", if b.beast() { "beast_" } else { "" }, b.motion()),
         }
@@ -326,5 +344,41 @@ impl Match {
         }
         self.state.hits = hits;
         (0..2).for_each(|k| self.seize(k));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use anyhow::{ensure, Context as _, Result};
+    use tekken_sim::crossover::{Attack, Level};
+
+    #[test]
+    #[ignore = "needs converted Tekken 4 and Tag in OPENKUMITE_ASSETS"]
+    fn a_guarded_foreign_blow_fells_no_tekken_fighter() -> Result<()> {
+        let root: std::path::PathBuf = std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?.into();
+        for foe in ["t4:Paul:1", "t4:Jin:1", "ttt:jin"] {
+            let args = ["--player", if foe.starts_with("t4") { "ttt:jin" } else { "t4:Jin:1" }, "--opponent", foe, "--stage", "t4:0", "--mute", "--no-intros"].map(String::from);
+            let mut run = crate::Runtime::load(&root, &args, crate::Renderer { size: [320., 180.] }, &Default::default())?;
+            let g = &mut run.game;
+            while g.phase != super::super::Phase::Fight {
+                g.step_pads(Default::default());
+            }
+            let start = g.checkpoint();
+            for n in 0..240 {
+                g.rewind(&start);
+                let (level, damage) = ([Level::High, Level::Mid, Level::Low][n % 3], 50 + n as i32 / 6 * 75);
+                let mut hit = super::super::fall::tossed(0, Vec3::ZERO, damage);
+                hit.blocked = true;
+                hit.attack = Attack { level, knockdown: n / 3 % 2 == 1, ..hit.attack };
+                let source = g.views[0].clone();
+                g.fighters[1].receive(&hit, &source);
+                for t in 0..60 {
+                    g.step_pads(Default::default());
+                    ensure!(!g.views[1].down, "{foe} falls {t} frames after a guarded {level:?} of {damage}");
+                }
+            }
+        }
+        Ok(())
     }
 }

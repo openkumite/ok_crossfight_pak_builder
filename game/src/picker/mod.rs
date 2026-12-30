@@ -22,6 +22,7 @@ const GOLD: Color32 = Color32::from_rgb(242, 193, 78);
 const ARENA_TABS: &[(&str, &str)] = &[
     ("ALL", ""),
     ("T4", "t4:"),
+    ("T5", "t5:"),
     ("TAG", "ttt:"),
     ("T3", "t3:"),
     ("VF4", "vf4:"),
@@ -33,6 +34,14 @@ const ARENA_TABS: &[(&str, &str)] = &[
     ("BR3", "br3:"),
     ("MKD", "mkd:"),
     ("LAST BRONX", "lastbronx:"),
+    ("EHRGEIZ", "ehrgeiz:"),
+    ("GAROUDEN", "garouden:"),
+    ("KOF MI2", "kofmi2:"),
+    ("SF EX3", "sfex3:"),
+    ("RIVAL SCHOOLS", "rivalschools:"),
+    ("TOSHINDEN 2", "toshinden2:"),
+    ("ZERO DIVIDE", "zerodivide:"),
+    ("BUDOKAI 3", "budokai3:"),
 ];
 const PER_PAGE: usize = 10;
 #[derive(Clone, Copy, Debug, PartialEq)]

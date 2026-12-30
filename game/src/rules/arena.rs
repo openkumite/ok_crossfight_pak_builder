@@ -55,6 +55,11 @@ impl Match {
                 contact = true;
             }
         }
+        if let Some(pen) = &self.state.pen {
+            let goal = to;
+            to = pen.hold(to);
+            contact = goal.distance_squared(to) > 1e-8;
+        }
         if let Some(r) = &self.state.ring {
             let goal = to;
             to = r.bound(to, self.state.phase != Phase::Fight);
