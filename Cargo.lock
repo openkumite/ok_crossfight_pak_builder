@@ -528,6 +528,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
+name = "bushido_blade2_pak"
+version = "0.3.0"
+source = "git+https://github.com/openkumite/ok_bushido_blade2_pak_builder?branch=main#222e0474646752fa87faee90a030e7491e59e5c5"
+dependencies = [
+ "anyhow",
+ "glam",
+ "gltf",
+ "image",
+ "kumite_sdk",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "bytecheck"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -936,6 +951,7 @@ dependencies = [
  "anyhow",
  "bloody_roar_pak",
  "budokai3_pak",
+ "bushido_blade2_pak",
  "doa2_pak",
  "egui",
  "ehrgeiz_pak",
@@ -3034,6 +3050,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "ok_bushido_blade2_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_bushido_blade2_converter?branch=main#f194eedd4ac5c3ac25fbca7af887df7e59209675"
+dependencies = [
+ "anyhow",
+ "flate2",
+ "ok_converter_common",
+ "png",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_bushido_blade2_pak_builder"
+version = "0.3.0"
+source = "git+https://github.com/openkumite/ok_bushido_blade2_pak_builder?branch=main#222e0474646752fa87faee90a030e7491e59e5c5"
+dependencies = [
+ "anyhow",
+ "ok_bushido_blade2_converter",
+ "ok_converter_common",
+ "ok_pak_common",
+ "png",
+]
+
+[[package]]
 name = "ok_converter_common"
 version = "0.3.0"
 source = "git+https://github.com/openkumite/ok_converter_common?branch=main#380e2a42ddd8ba530a5fa1e1ed745863bbb584ff"
@@ -3061,6 +3101,7 @@ dependencies = [
  "kumite_pak",
  "ok_bloody_roar_pak_builder",
  "ok_budokai3_pak_builder",
+ "ok_bushido_blade2_pak_builder",
  "ok_converter_common",
  "ok_doa2_converter",
  "ok_doa2_pak_builder",

@@ -7,6 +7,7 @@ mod beast_arena;
 mod beast_show;
 mod br3;
 mod budokai3;
+mod bushidoblade2;
 mod cage;
 mod ehrgeiz;
 mod embu_show;
@@ -1260,7 +1261,7 @@ fn action_script(s: &str, game: Title) -> Result<Vec<Pad>> {
                 "g" => p.g = true,
                 "p" => p.p = true,
                 "k" => p.k = true,
-                "b" if matches!(game, Title::Br1 | Title::Br2 | Title::Ehrgeiz | Title::Budokai3) => beast = 8,
+                "b" if matches!(game, Title::Br1 | Title::Br2 | Title::Ehrgeiz | Title::Budokai3 | Title::BushidoBlade2) => beast = 8,
                 "b" if game == Title::Br3 => beast = 6,
                 _ => bail!("unknown fighter script input {key}"),
             }

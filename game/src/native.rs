@@ -1,6 +1,6 @@
 //! The games that hand over a whole fighter of theirs, who goes on by their own rules. Each has one file here, with what
 //! is asked of it below: a fighter, how they are drawn, an arena and the pictures of the picker.
-use crate::{beast_arena::Sheet, budokai3, ehrgeiz, garouden, kofmi2, rivalschools, rules::Title, sfex3, tekken5, toshinden2, zerodivide, Camera};
+use crate::{beast_arena::Sheet, budokai3, bushidoblade2, ehrgeiz, garouden, kofmi2, rivalschools, rules::Title, sfex3, tekken5, toshinden2, zerodivide, Camera};
 use anyhow::Result;
 use glam::{Mat4, Vec3};
 use kumite_sdk::{
@@ -47,6 +47,7 @@ pub fn of(title: Title) -> Option<&'static dyn Pack> {
         Title::Toshinden2 => &toshinden2::Pack,
         Title::ZeroDivide => &zerodivide::Pack,
         Title::Budokai3 => &budokai3::Pack,
+        Title::BushidoBlade2 => &bushidoblade2::Pack,
         _ => return None,
     })
 }
@@ -336,6 +337,8 @@ native!(
         self.partner_rig()
     }
 );
+
+native!(bushido_blade2_pak::guest::Guest, BushidoBlade2, bushido_blade2_pak::guest::LIFE, "{}");
 
 /// A guest as the game it is of knows it.
 pub fn own<T: 'static>(guest: &dyn Native) -> Option<&T> {

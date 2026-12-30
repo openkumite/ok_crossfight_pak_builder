@@ -23,9 +23,9 @@ actual stature, inspect the standing body, footwear, hair, scale and bone
 offsets together. Cross-fight shows a fighter as tall as the first number of
 the row, so a corrected figure changes the size and reach in the game. See [Fighter size](crossover.md#fighter-size).
 
-The table covers 636 entries and 1565 costume choices across twenty-one games.
+The table covers 664 entries and 1789 costume choices across twenty-two games.
 Of these entries, 144 have a height from the same game, 101 have a reference
-from another game only and 391 have no verified number. A
+from another game only and 419 have no verified number. A
 combined slot counts once even if only one character has a published figure.
 
 ## Ehrgeiz
@@ -194,6 +194,45 @@ converter's one scale.
 | `zerodivide` | NECO | — | — | 102.9 | [Article][zd1] |
 
 [zd1]: https://ja.wikipedia.org/wiki/%E3%82%BC%E3%83%AD%E3%83%BB%E3%83%87%E3%82%A3%E3%83%90%E3%82%A4%E3%83%89
+
+## Bushido Blade 2
+
+I found no heights in an [article][bb1] on this game nor on a [fan
+site][bb2]. The fighters are as tall as the disc's models.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `bushidoblade2` | Kannuki | — | — | 126.4–148.4 | [Article][bb1] |
+| `bushidoblade2` | Tatsumi | — | — | 122.7–144.1 | [Article][bb1] |
+| `bushidoblade2` | Mikado | — | — | 117.8–138.3 | [Article][bb1] |
+| `bushidoblade2` | Utsusemi | — | — | 122.7–144.1 | [Article][bb1] |
+| `bushidoblade2` | Red Shadow | — | — | 122.7–144.1 | [Article][bb1] |
+| `bushidoblade2` | Hokkyoku Tsubame | — | — | 122.7–144.1 | [Article][bb1] |
+| `bushidoblade2` | Sazanka | — | — | 123.9–145.5 | [Article][bb1] |
+| `bushidoblade2` | Suminagashi | — | — | 127.6–149.8 | [Article][bb1] |
+| `bushidoblade2` | Nightstalker | — | — | 122.7–144.1 | [Article][bb1] |
+| `bushidoblade2` | Matsumushi | — | — | 122.7–144.1 | [Article][bb1] |
+| `bushidoblade2` | Gengoro | — | — | 125.2–147.0 | [Article][bb1] |
+| `bushidoblade2` | Kaun | — | — | 122.7–142.1 | [Article][bb1] |
+| `bushidoblade2` | Jo | — | — | 119.1–139.8 | [Article][bb1] |
+| `bushidoblade2` | Hongou | — | — | 122.7–144.1 | [Article][bb1] |
+| `bushidoblade2` | Schuvaltz Katze | — | — | 122.7–144.1 | [Article][bb1] |
+| `bushidoblade2` | Highwayman | — | — | 125.2–147.0 | [Article][bb1] |
+| `bushidoblade2` | Chihiro | — | — | 115.4–135.5 | [Article][bb1] |
+| `bushidoblade2` | Utamaru | — | — | 122.7–144.1 | [Article][bb1] |
+| `bushidoblade2` | Tony Umeda | — | — | 125.2–147.0 | [Article][bb1] |
+| `bushidoblade2` | Isohachi | — | — | 122.7–144.1 | [Article][bb1] |
+| `bushidoblade2` | Lord | — | — | 122.7–148.4 | [Article][bb1] |
+| `bushidoblade2` | Grey Ninja | — | — | 122.7–144.1 | [Article][bb1] |
+| `bushidoblade2` | Masked Ninja | — | — | 126.4–148.4 | [Article][bb1] |
+| `bushidoblade2` | Swordsman | — | — | 122.7–144.1 | [Article][bb1] |
+| `bushidoblade2` | Retainer | — | — | 122.7–144.1 | [Article][bb1] |
+| `bushidoblade2` | Noble | — | — | 122.7–144.1 | [Article][bb1] |
+| `bushidoblade2` | Priest | — | — | 122.7–144.1 | [Article][bb1] |
+| `bushidoblade2` | Old Woman | — | — | 117.8–138.3 | [Article][bb1] |
+
+[bb1]: https://www.hardcoregaming101.net/bushido-blade-2/
+[bb2]: https://www.fightersgeneration.com/games/bushidoblade2.html
 
 ## Dragon Ball Z: Budokai 3
 

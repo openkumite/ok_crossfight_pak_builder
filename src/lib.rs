@@ -51,6 +51,7 @@ const GAME: Game = Game {
         TOSHINDEN2,
         ZERODIVIDE,
         BUDOKAI3,
+        BUSHIDOBLADE2,
     ],
 };
 /// (its own builder makes the whole original game, which a match has no use for)
@@ -77,6 +78,14 @@ const BUDOKAI3: Input = Input {
     about: "PlayStation 2, Europe (SLES-52730).",
     choose: "Choose an .iso, a .chd, or a .zip or .7z of the disc.",
     bytes: 1_020_000_000,
+    ..mkd::DISC
+};
+const BUSHIDOBLADE2: Input = Input {
+    id: "bushidoblade2",
+    name: "Bushido Blade 2",
+    about: "PlayStation, USA (SLUS-00663).",
+    choose: "Choose the .cue with its .bin beside it, a .chd, or a .zip or .7z of the disc.",
+    bytes: 200_000_000,
     ..mkd::DISC
 };
 /// What joins Tekken 3: no game to choose fighters of by itself.
@@ -107,6 +116,7 @@ impl PakBuilder for Crossfight {
         let (mkd, lastbronx, ehrgeiz, garouden) = (disc("mkd")?, disc("lastbronx")?, disc("ehrgeiz")?, disc("garouden")?);
         let (t5, kofmi2, sfex3, rivalschools) = (disc("t5")?, disc("kofmi2")?, disc("sfex3")?, disc("rivalschools")?);
         let (toshinden2, zerodivide, budokai3) = (disc("toshinden2")?, disc("zerodivide")?, disc("budokai3")?);
+        let bushidoblade2 = disc("bushidoblade2")?;
         let tekken = Tekken::open(from, job)?;
         let bloody_roar = BloodyRoar::open(from, job)?;
 
@@ -204,6 +214,9 @@ impl PakBuilder for Crossfight {
             let disc = ok_budokai3_pak_builder::Disc::open(&disc)?;
             ok_budokai3_pak_builder::convert(&disc, job, &Renamed { to: &to, name: &name }, true).context("Budokai 3")?;
         }
+        if let Some(disc) = &bushidoblade2 {
+            ok_bushido_blade2_pak_builder::convert(disc, job, &job.folder("others/packs/bushidoblade2"), true).context("Bushido Blade 2")?;
+        }
         if has("ttt") {
             tekken.tag(job, &job.folder("others/packs/ttt"), &NEVER)?;
         }
@@ -251,6 +264,7 @@ mod tests {
         assert!(refused(&["rivalschools"]).contains("at least two"));
         assert!(refused(&["toshinden2"]).contains("at least two"));
         assert!(refused(&["budokai3"]).contains("at least two"));
+        assert!(refused(&["bushidoblade2"]).contains("at least two"));
         assert!(refused(&["zerodivide"]).contains("at least two"));
         assert!(refused(&["mkd", "t2"]).contains("at least two"));
         assert!(refused(&["vf4"]).contains("at least two"));

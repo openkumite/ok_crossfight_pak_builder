@@ -2,7 +2,7 @@
 
 Play a mixed match on desktop, Android or the web. Pick fighters from at least two games.
 All player slots accept Tekken 3, Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution,
-Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools, Battle Arena Toshinden 2, Zero Divide and Dragon Ball Z: Budokai 3. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
+Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools, Battle Arena Toshinden 2, Zero Divide, Dragon Ball Z: Budokai 3 and Bushido Blade 2. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
 
 Open [Game data](playing.md) in OpenKumite, or run `openkumite --game-data`.
 Choose **Cross-fight** and add the discs of the games you want in it. For example, a DOA2 fighter
@@ -289,6 +289,32 @@ The commands, strings, motions, blows and damage are the disc’s. Ki, energy sh
 Nobody flies here, and the beam struggles, capsules and dragon rushes of the original game are left out. Cross-fight uses its own camera, health and rounds.
 
 The test command above takes `NATIVE=budokai3`.
+
+## Bushido Blade 2
+
+Choose **Bushido Blade 2** and a second game in the builder. Use the American PlayStation release. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --bushidoblade2 "Bushido Blade 2 (USA).cue" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player bushidoblade2:tatsumi:1 --opponent t4:Paul:1 --stage bushidoblade2:12 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent "bushidoblade2:red shadow:3" --stage t4:0 --ai 1
+```
+
+All 28 fighters are there, with those the original does not let one choose. The final number is the costume and the weapon: the first six are the first outfit with each weapon, the next six the second outfit. Hokkyoku Tsubame and Schuvaltz Katze have their firearm first and the six weapons after it. The arenas are `bushidoblade2:1` to `bushidoblade2:32`.
+
+| Button | Action |
+| --- | --- |
+| 1 | A cut to one side |
+| 2 | A cut to the other side |
+| 3 | Another stance; with a firearm, load it |
+| 4 | Sub-weapon; with down held, dirt |
+| 1 and 2 | Throw |
+| Back | Guard |
+
+A match goes on over many cuts, where the original ends with one. The motions, strings, weapons, arenas and sounds are the disc’s. Which button leads to which cut, the damage and the time a blade hurts are this project’s own, and so is the choice of a song for each arena.
+
+The test command above takes `NATIVE=bushidoblade2`.
 
 ## Soulcalibur II
 
@@ -1141,7 +1167,7 @@ supported. Mapping the Evolution field lets forward taps select the converted
 
 ### Throws, cameras and foot placement
 
-All twenty-one games can receive standing throws. Twenty can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
+All twenty-two games can receive standing throws. Twenty-one can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
 one controller advances both roles on its own clock and supplies the damage
 events. The other fighter follows the partner's motion on their own skeleton.
 The adapter matches the hip sockets and limb directions while preserving bone
