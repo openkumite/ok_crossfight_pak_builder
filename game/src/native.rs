@@ -1,10 +1,10 @@
 //! The games that hand over a whole fighter of theirs, who goes on by their own rules. Each has one file here, with what
 //! is asked of it below: a fighter, how they are drawn, an arena and the pictures of the picker.
-use crate::{beast_arena::Sheet, budokai3, bushidoblade2, doa3, ehrgeiz, garouden, kofmi2, rivalschools, rules::Title, sfex3, tekken5, toshinden2, zerodivide, Camera};
+use crate::{beast_arena::Sheet, budokai3, bushidoblade2, doa3, ehrgeiz, garouden, kofmi2, rivalschools, rules::Title, sfex3, taofeng, tekken5, toshinden2, zerodivide, Camera};
 use anyhow::Result;
 use glam::{Mat4, Vec3};
 use kumite_sdk::{
-    gpu::{Renderer, SkinnedModel, StageLight},
+    gpu::{Renderer, SkinnedModel, StageLight, StaticMesh, StaticVertex},
     SoundFile,
 };
 use ok_pak_common::{
@@ -49,6 +49,7 @@ pub fn of(title: Title) -> Option<&'static dyn Pack> {
         Title::Budokai3 => &budokai3::Pack,
         Title::BushidoBlade2 => &bushidoblade2::Pack,
         Title::Doa3 => &doa3::Pack,
+        Title::TaoFeng => &taofeng::Pack,
         _ => return None,
     })
 }
@@ -73,6 +74,11 @@ pub struct Look<'a> {
 
 /// A vertex's `cell` where the picture has holes (grass, leaves): the shadows on the floor would darken those too.
 pub const HOLES: [f32; 4] = [0., 0., 1., 1.];
+
+/// Takes an arena's (dynamic) mesh of so many vertices out of the picture: the engine hides only a sky's.
+pub fn gone(r: &Renderer, mesh: &mut StaticMesh, count: usize) {
+    r.update_mesh(mesh, &vec![StaticVertex { pos: [0.; 3], uv: [0.; 2], color: [0.; 4], cell: [0.; 4], normal: [0.; 4] }; count]);
+}
 
 pub trait Stage {
     fn pen(&self) -> Arc<dyn Pen>;
@@ -364,6 +370,16 @@ native!(
     }
 );
 
+native!(
+    tao_feng_pak::fight::guest::Guest,
+    TaoFeng,
+    tao_feng_pak::fight::HP,
+    "cues/{}.flac",
+    fn four_limbs(&self) -> bool {
+        true
+    }
+);
+
 /// A guest as the game it is of knows it.
 pub fn own<T: 'static>(guest: &dyn Native) -> Option<&T> {
     (guest as &dyn Any).downcast_ref()
@@ -554,7 +570,7 @@ mod tests {
         everybody(|title, _, name| {
             let throw = match title {
                 Title::Ehrgeiz => 7,
-                Title::T5 | Title::SfEx3 | Title::Budokai3 => 5,
+                Title::T5 | Title::SfEx3 | Title::Budokai3 | Title::TaoFeng => 5,
                 Title::KofMi2 => 2,
                 Title::Doa3 => 8,
                 _ => 3,

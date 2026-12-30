@@ -980,6 +980,7 @@ dependencies = [
  "serde",
  "serde_json",
  "soulcalibur2_pak",
+ "tao_feng_pak",
  "tekken5_pak",
  "tekken_pak",
  "tekken_sim",
@@ -3135,6 +3136,7 @@ dependencies = [
  "ok_sfex3_converter",
  "ok_soulcalibur2_converter",
  "ok_soulcalibur2_pak_builder",
+ "ok_tao_feng_pak_builder",
  "ok_tekken5_pak_builder",
  "ok_tekken_pak_builder",
  "ok_tobal2_converter",
@@ -3462,6 +3464,30 @@ dependencies = [
  "ok_converter_common",
  "ok_pak_common",
  "ok_soulcalibur2_converter",
+]
+
+[[package]]
+name = "ok_tao_feng_converter"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_tao_feng_converter?branch=main#928a73420fa69a9f7c75864005046dfb2133b4e9"
+dependencies = [
+ "anyhow",
+ "flate2",
+ "ok_converter_common",
+ "png",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_tao_feng_pak_builder"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_tao_feng_pak_builder?branch=main#051758d3842826fd5f163c301bddf82a4a2e3948"
+dependencies = [
+ "anyhow",
+ "ok_converter_common",
+ "ok_pak_common",
+ "ok_tao_feng_converter",
+ "serde_json",
 ]
 
 [[package]]
@@ -5040,6 +5066,22 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.6",
+]
+
+[[package]]
+name = "tao_feng_pak"
+version = "0.1.0"
+source = "git+https://github.com/openkumite/ok_tao_feng_pak_builder?branch=main#051758d3842826fd5f163c301bddf82a4a2e3948"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam",
+ "gltf",
+ "image",
+ "kumite_sdk",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

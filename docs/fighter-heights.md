@@ -23,9 +23,9 @@ actual stature, inspect the standing body, footwear, hair, scale and bone
 offsets together. Cross-fight shows a fighter as tall as the first number of
 the row, so a corrected figure changes the size and reach in the game. See [Fighter size](crossover.md#fighter-size).
 
-The table covers 682 entries and 1857 costume choices across twenty-three games.
-Of these entries, 161 have a height from the same game, 101 have a reference
-from another game only and 420 have no verified number. A
+The table covers 695 entries and 1883 costume choices across twenty-four games.
+Of these entries, 173 have a height from the same game, 101 have a reference
+from another game only and 421 have no verified number. A
 combined slot counts once even if only one character has a published figure.
 
 ## Ehrgeiz
@@ -194,6 +194,28 @@ converter's one scale.
 | `zerodivide` | NECO | — | — | 102.9 | [Article][zd1] |
 
 [zd1]: https://ja.wikipedia.org/wiki/%E3%82%BC%E3%83%AD%E3%83%BB%E3%83%87%E3%82%A3%E3%83%90%E3%82%A4%E3%83%89
+
+## Tao Feng: Fist of the Lotus
+
+The disc has a profile of each fighter but the last, in feet and inches.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `taofeng` | Divine Fist | 183 | — | 145.3 | The disc’s profile (6’0”), [read by the converter][tfc] |
+| `taofeng` | Divinity | 170 | — | 143.7 | The disc’s profile (5’7”), [read by the converter][tfc] |
+| `taofeng` | Exile | 203 | — | 155.0 | The disc’s profile (6’8”), [read by the converter][tfc] |
+| `taofeng` | Fatalist | 191 | — | 148.0 | The disc’s profile (6’3”), [read by the converter][tfc] |
+| `taofeng` | Fiery Phoenix | 180 | — | 137.7 | The disc’s profile (5’11”), [read by the converter][tfc] |
+| `taofeng` | Fierce Tiger | 170 | — | 133.2 | The disc’s profile (5’7”), [read by the converter][tfc] |
+| `taofeng` | Geist | 175 | — | 147.1 | The disc’s profile (5’9”), [read by the converter][tfc] |
+| `taofeng` | Iron Monk | 180 | — | 131.1 | The disc’s profile (5’11”), [read by the converter][tfc] |
+| `taofeng` | Jade Dragon | 170 | — | 137.1 | The disc’s profile (5’7”), [read by the converter][tfc] |
+| `taofeng` | Master Sage | 168 | — | 126.1–126.5 | The disc’s profile (5’6”), [read by the converter][tfc] |
+| `taofeng` | Vapor | 173 | — | 143.9 | The disc’s profile (5’8”), [read by the converter][tfc] |
+| `taofeng` | Wulong Goth | 203 | — | 141.1 | The disc’s profile (6’8”), [read by the converter][tfc] |
+| `taofeng` | Zhao Yen | — | — | 134.4 | No profile on the [disc][tfc] |
+
+[tfc]: https://github.com/openkumite/ok_tao_feng_converter
 
 ## Dead or Alive 3
 

@@ -267,11 +267,13 @@ impl native::Stage for Stage {
         for (n, on) in seen.into_iter().enumerate() {
             let Some((mesh, holes, was)) = self.parts[n] else { continue };
             let part = &self.model.parts[n];
-            if on && part.moved {
+            if on && (part.moved || !was) {
                 r.update_mesh(&mut scene.statics[mesh], &self.vertices(part, holes));
             }
             if on != was {
-                scene.statics[mesh].set_hidden(!on);
+                if !on {
+                    native::gone(r, &mut scene.statics[mesh], part.vertices.len());
+                }
                 self.parts[n] = Some((mesh, holes, on));
             }
         }
