@@ -941,6 +941,7 @@ dependencies = [
  "ok_soulcalibur2_converter",
  "ok_tobal2_converter",
  "pollster",
+ "rivalschools_pak",
  "serde",
  "serde_json",
  "soulcalibur2_pak",
@@ -3023,6 +3024,7 @@ dependencies = [
  "ok_mk_deception_converter",
  "ok_mk_deception_pak_builder",
  "ok_pak_common",
+ "ok_rivalschools_pak_builder",
  "ok_sfex3_converter",
  "ok_soulcalibur2_converter",
  "ok_soulcalibur2_pak_builder",
@@ -3255,6 +3257,30 @@ dependencies = [
  "serde",
  "serde_json",
  "zip",
+]
+
+[[package]]
+name = "ok_rival_schools_converter"
+version = "0.2.0"
+source = "git+https://github.com/openkumite/ok_rival_schools_converter?branch=main#c70d73dd0177837cae22c98d61ef9c3d78bf36ca"
+dependencies = [
+ "anyhow",
+ "libm",
+ "ok_converter_common",
+ "png",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_rivalschools_pak_builder"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "image",
+ "ok_converter_common",
+ "ok_pak_common",
+ "ok_rival_schools_converter",
+ "serde_json",
 ]
 
 [[package]]
@@ -4072,6 +4098,20 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "rivalschools_pak"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "glam",
+ "image",
+ "kumite_assets",
+ "kumite_sdk",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

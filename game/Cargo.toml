@@ -20,6 +20,7 @@ garouden_pak = { git = "https://github.com/openkumite/ok_garouden_pak_builder", 
 kofmi2_pak = { git = "https://github.com/openkumite/ok_kofmi2_pak_builder", branch = "main", default-features = false }
 glam = { version = "=0.34.3", features = ["bytemuck", "libm", "scalar-math", "serde"] }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
+rivalschools_pak = { git = "https://github.com/openkumite/ok_rivalschools_pak_builder", branch = "main", default-features = false }
 ok_sfex3_fight = { git = "https://github.com/openkumite/ok_sfex3_pak_builder", branch = "main" }
 ok_pak_assets = { git = "https://github.com/openkumite/ok_pak_common", branch = "main" }
 kumite_assets = { git = "https://github.com/openkumite/openkumite", branch = "main" }

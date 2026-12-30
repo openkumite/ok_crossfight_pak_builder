@@ -46,6 +46,7 @@ const GAME: Game = Game {
         any(ok_garouden_pak_builder::GAME.inputs[0], 1_270_000_000),
         any(ok_kofmi2_pak_builder::GAME.inputs[0], 905_000_000),
         any(ok_tekken5_pak_builder::GAME.inputs[0], 2_500_000_000),
+        any(ok_rivalschools_pak_builder::GAME.inputs[0], 480_000_000),
         SFEX3,
     ],
 };
@@ -77,7 +78,7 @@ impl PakBuilder for Crossfight {
         let disc = |id: &str| from.contains_key(id).then(|| job.disc(from, id)).transpose();
         let (tobal2, sc2, doa2, vf4) = (disc("tobal2")?, disc("sc2")?, disc("doa2")?, disc("vf4")?);
         let (mkd, lastbronx, ehrgeiz, garouden) = (disc("mkd")?, disc("lastbronx")?, disc("ehrgeiz")?, disc("garouden")?);
-        let (t5, kofmi2, sfex3) = (disc("t5")?, disc("kofmi2")?, disc("sfex3")?);
+        let (t5, kofmi2, sfex3, rivalschools) = (disc("t5")?, disc("kofmi2")?, disc("sfex3")?, disc("rivalschools")?);
         let tekken = Tekken::open(from, job)?;
         let bloody_roar = BloodyRoar::open(from, job)?;
 
@@ -135,6 +136,9 @@ impl PakBuilder for Crossfight {
             let to = job.folder("others/packs/sfex3");
             ok_sfex3_converter::pack::convert(&job.ctx(&Renamed { to: &to, name: &name }), &mut Iso::open(disc.data()?)?, "", &[]).context("Street Fighter EX3")?;
         }
+        if let Some(disc) = &rivalschools {
+            ok_rivalschools_pak_builder::convert(disc, job, &job.folder("others/packs/rivalschools"), true).context("Rival Schools")?;
+        }
         if has("ttt") {
             tekken.tag(job, &job.folder("others/packs/ttt"), &NEVER)?;
         }
@@ -179,6 +183,7 @@ mod tests {
         assert!(refused(&["t5"]).contains("at least two"));
         assert!(refused(&["kofmi2"]).contains("at least two"));
         assert!(refused(&["sfex3"]).contains("at least two"));
+        assert!(refused(&["rivalschools"]).contains("at least two"));
         assert!(refused(&["mkd", "t2"]).contains("at least two"));
         assert!(refused(&["vf4"]).contains("at least two"));
         assert!(refused(&["t3", "t2"]).contains("at least two"));

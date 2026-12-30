@@ -2,7 +2,7 @@
 
 Play a mixed match on desktop, Android or the web. Pick fighters from at least two games.
 All player slots accept Tekken 3, Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution,
-Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2 and Street Fighter EX3. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
+Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3 and Rival Schools. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
 
 Open [Game data](playing.md) in OpenKumite, or run `openkumite --game-data`.
 Choose **Cross-fight** and add the discs of the games you want in it. For example, a DOA2 fighter
@@ -183,6 +183,25 @@ This guest is made for Cross-fight: its models, motions, blows, voices and effec
 Cross-fight uses its own camera, health and rounds, so there is no super gauge. The arenas are built to be seen from one side: the camera turns only a little there, and each has its own bounds. The menus, the story, the tag team and the character maker’s own fighter are left out.
 
 The test command above takes `NATIVE=sfex3`.
+
+## Rival Schools
+
+Choose **Rival Schools** and a second game in the builder. Use disc 1, the Arcade Disc, of the USA PlayStation release. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --rivalschools "Rival Schools (USA) (Disc 1).cue" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player rivalschools:batsu:1 --opponent t4:Paul:1 --stage rivalschools:5 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent rivalschools:kyosuke:1 --stage t4:0 --ai 1
+```
+
+All 20 fighters are there with their four costumes. Hinata, Natsu, Tiffany and Kyoko have eight. The final number is the costume. The arenas are `rivalschools:1` to `rivalschools:12`, each with music. Which tune belongs to which arena is not known, so they are in the disc’s order.
+
+The four buttons are light punch, heavy punch, light kick and heavy kick. Both punches throw at close range. A punch with the kick of the same strength calls a partner, who attacks together with the fighter. That takes two levels of vigor. Each fighter has one partner, of the same school or a friend. The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_rivalschools_pak_builder): its special moves, burning vigor, tardy counters, launchers and the combos in the air.
+
+Cross-fight uses its own camera, health and rounds, and has no gauge on the screen. A round starts with three levels of vigor, and blows add to it. Fighters of other games are not thrown out of the air. The menus, the story and the partners who give life back are left out.
+
+The test command above takes `NATIVE=rivalschools`.
 
 ## Soulcalibur II
 
@@ -1035,7 +1054,7 @@ supported. Mapping the Evolution field lets forward taps select the converted
 
 ### Throws, cameras and foot placement
 
-All seventeen games can receive standing throws. Sixteen can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
+All eighteen games can receive standing throws. Seventeen can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
 one controller advances both roles on its own clock and supplies the damage
 events. The other fighter follows the partner's motion on their own skeleton.
 The adapter matches the hip sockets and limb directions while preserving bone

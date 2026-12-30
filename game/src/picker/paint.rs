@@ -57,6 +57,7 @@ fn short(game: Title) -> &'static str {
         Title::Garouden => "GAROUDEN",
         Title::KofMi2 => "KOF MI2",
         Title::SfEx3 => "SF EX3",
+        Title::RivalSchools => "RIVAL SCHOOLS",
         Title::Tobal2 => "TOBAL 2",
         Title::Sc2 => "SOULCALIBUR II",
         Title::Br1 => "BR1",

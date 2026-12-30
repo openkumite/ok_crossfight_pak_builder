@@ -19,10 +19,11 @@ pub enum Title {
     T5,
     KofMi2,
     SfEx3,
+    RivalSchools,
 }
 
 impl Title {
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 18] = [
         Self::T3,
         Self::Ttt,
         Self::T4,
@@ -40,6 +41,7 @@ impl Title {
         Self::T5,
         Self::KofMi2,
         Self::SfEx3,
+        Self::RivalSchools,
     ];
 
     pub fn name(self) -> &'static str {
@@ -61,6 +63,7 @@ impl Title {
             Self::T5 => "Tekken 5",
             Self::KofMi2 => "KOF: Maximum Impact 2",
             Self::SfEx3 => "Street Fighter EX3",
+            Self::RivalSchools => "Rival Schools",
         }
     }
     /// Its folder under packs/ and its name in a selection.
@@ -83,6 +86,7 @@ impl Title {
             Self::T5 => "t5",
             Self::KofMi2 => "kofmi2",
             Self::SfEx3 => "sfex3",
+            Self::RivalSchools => "rivalschools",
         }
     }
     pub fn from_kind(kind: &str) -> Option<Self> {

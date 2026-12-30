@@ -23,9 +23,9 @@ actual stature, inspect the standing body, footwear, hair, scale and bone
 offsets together. Cross-fight shows a fighter as tall as the first number of
 the row, so a corrected figure changes the size and reach in the game. See [Fighter size](crossover.md#fighter-size).
 
-The table covers 543 entries and 1275 costume choices across seventeen games.
-Of these entries, 115 have a height from the same game, 87 have a reference
-from another game only and 341 have no verified number. A
+The table covers 563 entries and 1371 costume choices across eighteen games.
+Of these entries, 133 have a height from the same game, 88 have a reference
+from another game only and 342 have no verified number. A
 combined slot counts once even if only one character has a published figure.
 
 ## Ehrgeiz
@@ -114,6 +114,36 @@ Great Tatsumi and 198 for Yujiro Hamma. So they are shown as they are.
 
 [ga1]: https://dic.nicovideo.jp/t/a/%E9%A4%93%E7%8B%BC%E4%BC%9D
 [ga2]: https://mobygames.com/game/41295/ga-rou-den-breakblow
+
+## Rival Schools
+
+The disc shows no heights, and no profile of Capcom's that I could read has them.
+The figures are from the same [compiled list][ex1] as those of Street Fighter
+EX3, which does not say where each is from. Sakura's is the one of Street
+Fighter. It has none for Batsu. A better source should replace it.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `rivalschools` | Kyosuke | 182 | — | 139.0 | [Compiled][ex1] |
+| `rivalschools` | Batsu | — | — | 124.9 | [Compiled][ex1] |
+| `rivalschools` | Hinata | 155 | — | 122.1–124.1 | [Compiled][ex1] |
+| `rivalschools` | Shoma | 162 | — | 129.2 | [Compiled][ex1] |
+| `rivalschools` | Natsu | 182 | — | 124.3–127.6 | [Compiled][ex1] |
+| `rivalschools` | Roberto | 177 | — | 127.0 | [Compiled][ex1] |
+| `rivalschools` | Roy | 181 | — | 128.5 | [Compiled][ex1] |
+| `rivalschools` | Tiffany | 164 | — | 128.6–132.5 | [Compiled][ex1] |
+| `rivalschools` | Boman | 200 | — | 154.6 | [Compiled][ex1] |
+| `rivalschools` | Edge | 173 | — | 127.1 | [Compiled][ex1] |
+| `rivalschools` | Akira | 160 | — | 125.6 | [Compiled][ex1] |
+| `rivalschools` | Gan | 198 | — | 162.8 | [Compiled][ex1] |
+| `rivalschools` | Hideo | 165 | — | 129.6 | [Compiled][ex1] |
+| `rivalschools` | Kyoko | 173 | — | 129.9–130.3 | [Compiled][ex1] |
+| `rivalschools` | Raizo | 188 | — | 136.2 | [Compiled][ex1] |
+| `rivalschools` | Hyo | 183 | — | 153.6 | [Compiled][ex1] |
+| `rivalschools` | Akira (without helmet) | 160 | — | 125.6 | [Compiled][ex1] |
+| `rivalschools` | Sakura | — | 157 | 121.5 | [Compiled][ex1] |
+| `rivalschools` | Daigo | 199 | — | 158.6 | [Compiled][ex1] |
+| `rivalschools` | Hayato | 191 | — | 145.7 | [Compiled][ex1] |
 
 ## Street Fighter EX3
 

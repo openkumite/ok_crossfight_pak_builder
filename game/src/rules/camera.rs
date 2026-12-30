@@ -58,7 +58,8 @@ impl Match {
     /// The history belongs to the simulation so skipped draws and rewinds
     /// yield the same tracking. A replay stores just the sampled view.
     pub(super) fn step_fight_camera(&mut self) {
-        if self.state.pair.is_some() {
+        // (the throws of most games have no camera of their own: this one goes on)
+        if self.state.pair.is_some() && self.state.action_camera.is_some() {
             self.state.director = None;
             return;
         }

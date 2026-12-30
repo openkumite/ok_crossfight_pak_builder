@@ -26,6 +26,7 @@ mod party;
 mod picker;
 mod preview;
 mod psx;
+mod rivalschools;
 pub mod rules;
 mod selector;
 mod sfex3;
