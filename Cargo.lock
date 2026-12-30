@@ -3137,6 +3137,7 @@ dependencies = [
  "ok_soulcalibur2_converter",
  "ok_soulcalibur2_pak_builder",
  "ok_tao_feng_pak_builder",
+ "ok_tekken1_converter",
  "ok_tekken5_pak_builder",
  "ok_tekken_pak_builder",
  "ok_tobal2_converter",

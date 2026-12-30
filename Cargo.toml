@@ -66,6 +66,7 @@ ok_mk_deception_pak_builder = { git = "https://github.com/openkumite/ok_mk_decep
 ok_doa2_pak_builder = { git = "https://github.com/openkumite/ok_doa2_pak_builder", branch = "main" }
 ok_pak_common = { workspace = true, features = ["builder"] }
 ok_soulcalibur2_pak_builder = { git = "https://github.com/openkumite/ok_soulcalibur2_pak_builder", branch = "main" }
+ok_tekken1_converter = { git = "https://github.com/openkumite/ok_tekken1_converter", branch = "main" }
 ok_tekken5_pak_builder = { git = "https://github.com/openkumite/ok_tekken5_pak_builder", branch = "main" }
 ok_tekken_pak_builder = { git = "https://github.com/openkumite/ok_tekken_pak_builder", branch = "main" }
 ok_toshinden2_converter = { git = "https://github.com/openkumite/ok_toshinden2_converter", branch = "main" }

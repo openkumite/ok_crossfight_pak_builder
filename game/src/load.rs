@@ -340,11 +340,9 @@ impl Runtime {
             }
             Title::T3 | Title::Ttt => {
                 let dir = assets(root, title_id);
-                let stages: serde_json::Value = serde_json::from_slice(&kumite_fs::read(&dir.join("stages/index.json"))?)?;
+                let stages = crate::selector::tekken_arenas(&dir, title_id);
                 let stage = stages
-                    .as_array()
-                    .into_iter()
-                    .flatten()
+                    .iter()
                     .find(|s| s["name"].as_str().is_some_and(|n| norm(n) == norm(stage_name)) || s["id"].as_u64().is_some_and(|id| stage_name.parse::<u64>().ok() == Some(id)))
                     .with_context(|| format!("no such arena {stage_name} in {title_id:?}"))?;
                 let id = stage["id"].as_u64().context("arena id missing")? as usize;
@@ -356,7 +354,13 @@ impl Runtime {
                     let homes: serde_json::Value = serde_json::from_slice(&kumite_fs::read(&dir.join("gamedata/stages.json"))?)?;
                     let home = homes["stages"].as_array().into_iter().flatten().find(|s| s["id"] == id).and_then(|s| s["home_names"][0].as_str());
                     let songs = tekken::sound::SoundData::load(&ok_pak_assets::Assets { root: dir.clone() });
-                    home.and_then(|h| songs.ok()?.music_for(h).cloned())
+                    // (the first game's arenas have their own; Counter-Strike has none: a fighter's)
+                    let own = dir.join(format!("audio/music/t1_{id}.flac"));
+                    if kumite_fs::exists(&own) {
+                        Some(ok_pak_assets::sound::Track::plain(&own, true))
+                    } else {
+                        songs.ok().and_then(|s| home.map_or_else(|| s.music(7 + id % 20), |h| s.music_for(h)).cloned())
+                    }
                 } else {
                     sound.as_ref().and_then(|s| s.arena_music(id)).cloned()
                 };

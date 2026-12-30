@@ -8,10 +8,12 @@ mod mkd_catalog;
 
 use anyhow::{ensure, Context, Result};
 use ok_bloody_roar_pak_builder::{Discs as BloodyRoar, DISC_1, DISC_2, DISC_3};
-use ok_converter_common::disc::Iso;
+use ok_converter_common::disc::{Disc, Iso};
 use ok_converter_common::io::{Sub, Without};
 use ok_pak_common::builder::{Game, Input, Job, Out, Pak, PakBuilder, Renamed, Sources, Vfs};
-use ok_tekken_pak_builder::{Discs as Tekken, ARCADE, CS, T2, T3, T4, TEKKEN_3, TTT};
+use ok_tekken1_converter::{exe, export_media, ps1};
+use ok_tekken_pak_builder::{Discs as Tekken, ARCADE, CS, T1, T2, T3, T4, TEKKEN_3, TTT};
+use std::collections::BTreeMap;
 
 const LOGIC: &[u8] = include_bytes!("../logic/crossfight.wasm");
 
@@ -29,6 +31,7 @@ const GAME: Game = Game {
     inputs: &[
         any(T3, 1_450_000_000),
         any(T2, 2_400_000_000),
+        any(Input { about: "PlayStation, USA (SLUS-00006). Its 11 arenas and their music join Tekken 3's. Optional.", ..T1 }, 250_000_000),
         any(CS, 100_000_000),
         any(ARCADE, 30_000_000),
         any(TTT, 660_000_000),
@@ -100,7 +103,7 @@ const TAOFENG: Input = Input {
     ..mkd::DISC
 };
 /// What joins Tekken 3: no game to choose fighters of by itself.
-const EXTRAS: [&str; 3] = [T2.id, CS.id, ARCADE.id];
+const EXTRAS: [&str; 4] = [T2.id, T1.id, CS.id, ARCADE.id];
 
 /// What a match never plays: the movies.
 const NEVER: [(&str, &str); 7] = [("t3", "endings"), ("t3", "opening"), ("t3", "movies"), ("ttt", "endings"), ("ttt", "opening"), ("ttt", "movies"), ("t4", "movies")];
@@ -128,6 +131,7 @@ impl PakBuilder for Crossfight {
         let (t5, kofmi2, sfex3, rivalschools) = (disc("t5")?, disc("kofmi2")?, disc("sfex3")?, disc("rivalschools")?);
         let (toshinden2, zerodivide, budokai3) = (disc("toshinden2")?, disc("zerodivide")?, disc("budokai3")?);
         let (bushidoblade2, doa3, taofeng) = (disc("bushidoblade2")?, disc("doa3")?, disc("taofeng")?);
+        let t1 = disc("t1")?;
         let tekken = Tekken::open(from, job)?;
         let bloody_roar = BloodyRoar::open(from, job)?;
 
@@ -242,6 +246,9 @@ impl PakBuilder for Crossfight {
             let to = job.folder("others/packs/taofeng");
             ok_tao_feng_pak_builder::convert(disc, job, &Renamed { to: &to, name: &name }, true).context("Tao Feng")?;
         }
+        if let Some(disc) = &t1 {
+            arena_songs(disc, job, &job.folder("others/audio/music")).context("Tekken's music")?;
+        }
         if has("ttt") {
             tekken.tag(job, &job.folder("others/packs/ttt"), &NEVER)?;
         }
@@ -260,6 +267,22 @@ impl PakBuilder for Crossfight {
         }
         pak.finish()
     }
+}
+
+/// The songs of the first Tekken's arenas, from the first of its two soundtracks, by the numbers its arenas have in
+/// Tekken 3.
+fn arena_songs(disc: &Disc, job: &Job, to: &dyn Vfs) -> Result<()> {
+    let mut source = ps1::Source { data: Box::new(disc.data()?.clone()), cdda: vec![] };
+    let program = exe::Exe::read(&mut source.files()?)?;
+    let mut songs = BTreeMap::new();
+    for track in disc.tracks.iter().filter(|t| t.audio && !t.is_empty()) {
+        let plays = exe::track_name(&program, track.number)?;
+        if let Some(arena) = exe::STAGES.iter().position(|s| plays == format!("{s} (set 1)")) {
+            songs.insert(format!("music/track{:02}.flac", track.number), format!("t1_{}.flac", 90 + arena));
+            source.cdda.push((track.number, Box::new(track.clone())));
+        }
+    }
+    export_media::run(&job.ctx(&Renamed { to, name: &|name| songs.get(name).cloned() }), &source, "", &["music"])
 }
 
 #[cfg(test)]
@@ -296,6 +319,8 @@ mod tests {
         assert!(refused(&["mkd", "t2"]).contains("at least two"));
         assert!(refused(&["vf4"]).contains("at least two"));
         assert!(refused(&["t3", "t2"]).contains("at least two"));
+        assert!(refused(&["t3", "t1"]).contains("at least two"));
+        assert!(refused(&["vf4", "doa2", "t1"]).contains("Tekken 3"));
         assert!(refused(&["vf4", "doa2", "t2"]).contains("Tekken 3"));
         assert!(refused(&["vf4", "br1"]).contains("Bloody Roar 2"));
     }

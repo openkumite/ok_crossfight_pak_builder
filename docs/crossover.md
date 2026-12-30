@@ -37,6 +37,21 @@ openkumite --vf4-embu --embu-stage ttt --look enhanced --export-video embu --out
 
 Video export records one performance at 60 fps with its music. `--frames N` records only its beginning.
 
+## Arenas that join Tekken 3
+
+Three more discs go with Tekken 3’s in the builder. Their arenas are in the list as **T1**, **T2** and **CS**.
+
+```sh
+cargo run --release --locked -- crossfight crossfight.pak --t3 "Tekken 3 (USA).cue" --t1 "Tekken (USA).cue" --t2 "Tekken 2 (USA) (v1.1).cue" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player t3:3:1 --opponent t4:Paul:1 --stage t3:90 --ai 1,2
+```
+
+- **Tekken** (PlayStation, USA): its 11 arenas, `t3:90` to `t3:100`, each with its own song of the first of the disc’s two soundtracks. An `.iso` keeps no songs; use the `.cue`. Its fighters do not come along.
+- **Tekken 2** (PlayStation, USA v1.1): its 23 arenas with their songs, and its fighters in Tekken 3’s roster.
+- **Counter-Strike**: its levels. They have no music, so a song of Tekken 3 plays.
+
+The arenas of both Tekken games are open, without walls.
+
 ## Mortal Kombat: Deception
 
 Choose **Mortal Kombat: Deception** and a second game in the builder. Use the USA PS2 disc (SLUS-20881). The following commands build from source, then play on an MKD arena and a Tekken 4 arena with the player order reversed.
