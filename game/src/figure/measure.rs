@@ -1,6 +1,6 @@
 //! How thick everybody's limbs are drawn: `docs/fighter-bodies.txt`, which the rules strike at.
 use super::*;
-use crate::rules::flesh::{slot, Flesh, LIMBS, TIPS};
+use crate::rules::flesh::{slot, Flesh, HANDS, LIMBS, TIPS};
 use kumite_sdk::{
     gpu::{Op, SkinVertex, StaticVertex},
     Call,
@@ -59,6 +59,17 @@ fn skin(m: &Mesh) -> impl Iterator<Item = (Vec3, f32, Option<u16>)> + '_ {
     })
 }
 
+impl Figure {
+    fn draw(&mut self, r: &Renderer, seen: &RefCell<BTreeMap<u32, Mesh>>) -> Result<()> {
+        seen.borrow_mut().values_mut().for_each(|m| m.drawn.clear());
+        self.prepare(r, Mat4::IDENTITY, &Camera::new(Vec3::Z * 5., Vec3::Y, 0.5))?;
+        if !matches!(self.body, Body::Tekken(_)) {
+            show(r, &self.body, &self.fighter, None, Some(Mat4::IDENTITY), None, None, &mut vec![], &mut vec![])?;
+        }
+        Ok(())
+    }
+}
+
 /// The value below which so large a share of the weight lies.
 fn at(v: &mut [(f32, f32)], share: f32) -> Option<f32> {
     v.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -114,13 +125,85 @@ fn limbs(rig: &Rig, pose: &[Mat4], points: impl Iterator<Item = (Vec3, f32, Opti
     (wide, tips)
 }
 
+/// Where every corner beyond a hand has been, by that hand's own axes.
+#[derive(Default)]
+struct Held([BTreeMap<(u32, usize), Vec<Vec3>>; HANDS.len()]);
+impl Held {
+    /// `clear`: only what is nearer to that arm than to the rest of him.
+    fn see(&mut self, rig: &Rig, pose: &[Mat4], drawn: &BTreeMap<u32, Mesh>, clear: bool) {
+        let place = |j: Joint| pose.get(slot(rig, j)?).map(|m| m.w_axis.truncate());
+        let limbs: Vec<_> = LIMBS.iter().filter(|l| !HANDS.contains(l)).filter_map(|&(a, b)| place(a).zip(place(b))).collect();
+        let off = |p: Vec3, (a, b): (Vec3, Vec3)| {
+            let t = (p - a).dot(b - a) / (b - a).length_squared().max(1e-6);
+            (t, p.distance(a.lerp(b, t.clamp(0., 1.))))
+        };
+        for ((elbow, hand), all) in HANDS.into_iter().zip(&mut self.0) {
+            let (Some(elbow), Some(m)) = (place(elbow), rig.slot(hand).and_then(|i| pose.get(i))) else { continue };
+            let (wrist, turn) = (m.w_axis.truncate(), m.to_scale_rotation_translation().1.inverse());
+            for (id, m) in drawn {
+                for (n, &p) in m.drawn.iter().enumerate().filter(|p| p.1.is_finite()) {
+                    // (a stiff wrist takes the sleeve along)
+                    let (t, d) = off(p, (elbow, wrist));
+                    if (t > 1. || d > 0.2) && (!clear || limbs.iter().all(|l| off(p, *l).1 > d)) {
+                        all.entry((*id, n)).or_default().push(turn * (p - wrist));
+                    }
+                }
+            }
+        }
+    }
+    /// The farthest corner that keeps its place in the hand for that many pictures, if it is a weapon's.
+    fn ends(&self, times: usize) -> [Vec3; HANDS.len()] {
+        let still = |v: &Vec<Vec3>| {
+            let middle = Vec3::from([0, 1, 2].map(|k| at(&mut v.iter().map(|p| (p[k], 1.)).collect::<Vec<_>>(), 0.5).unwrap_or(0.)));
+            (v.iter().filter(|p| p.distance(middle) < 0.05).count() >= times && middle.length() > 0.35).then_some(middle)
+        };
+        self.0.each_ref().map(|all| all.values().filter_map(still).max_by(|a, b| a.length_squared().total_cmp(&b.length_squared())).unwrap_or_default())
+    }
+}
+/// What he holds in his stance: some games' weapons change hands in every other move.
+fn stance(root: &Path, key: &str) -> Result<[Vec3; HANDS.len()]> {
+    let seen = listen();
+    let r = Renderer { size: [320., 180.] };
+    let mut one = Figure::load(&r, root, key, Vec3::X)?;
+    let (mut held, mut hands) = (Held::default(), None);
+    for _ in 0..12 {
+        (0..5).for_each(|_| one.step(Vec3::X));
+        let Some(rig) = one.fighter.rig(0) else { break };
+        one.draw(&r, &seen)?;
+        let pose = one.fighter.pose(0);
+        held.see(&rig, &pose, &seen.borrow(), true);
+        hands = Some(HANDS.map(|h| {
+            rig.slot(h.1).and_then(|i| pose.get(i)).map_or(Mat4::IDENTITY, |m| {
+                let (_, turn, at) = m.to_scale_rotation_translation();
+                Mat4::from_rotation_translation(turn, at)
+            })
+        }));
+    }
+    let mut ends = held.ends(8);
+    // (a pole goes through the other hand too, and either may be the one it hangs on)
+    if let Some(hands) = hands {
+        for (k, other) in [(0, 1), (1, 0)] {
+            let way = hands[other].transform_vector3(ends[other]);
+            let from = hands[other].w_axis.truncate();
+            let to = hands[k].w_axis.truncate();
+            if ends[k] == Vec3::ZERO && way != Vec3::ZERO && (to - from).reject_from(way).length() < 0.15 {
+                ends[k] = hands[k].inverse().transform_point3(from + way);
+            }
+        }
+    }
+    Ok(ends)
+}
+
+/// The games of people with weapons.
+const ARMED: [&str; 5] = ["sc2:", "bushidoblade2:", "toshinden2:", "lastbronx:", "ehrgeiz:"];
+
 /// Every form of one fighter in a few poses. An arm across the chest takes some of it for its own: the least counts.
 fn body(root: &Path, key: &str) -> Result<BTreeMap<usize, Flesh>> {
     let seen = listen();
     let r = Renderer { size: [320., 180.] };
     let mut one = Figure::load(&r, root, key, Vec3::X)?;
-    let cam = Camera::new(Vec3::Z * 5., Vec3::Y, 0.5);
     let mut forms: BTreeMap<usize, Vec<_>> = BTreeMap::new();
+    let mut held = Held::default();
     for frame in 0..600u32 {
         // (each button in turn, which is how the beasts come out too)
         let pad = Pad { buttons: if frame % 40 >= 34 { 15 - (frame / 40 % 15) as u8 } else { 0 }, ..Pad::default() };
@@ -130,18 +213,23 @@ fn body(root: &Path, key: &str) -> Result<BTreeMap<usize, Flesh>> {
         if frame % 20 != 0 {
             continue;
         }
-        seen.borrow_mut().values_mut().for_each(|m| m.drawn.clear());
-        one.prepare(&r, Mat4::IDENTITY, &cam)?;
-        if !matches!(one.body, Body::Tekken(_)) {
-            show(&r, &one.body, &one.fighter, None, Some(Mat4::IDENTITY), None, None, &mut vec![], &mut vec![])?;
-        }
+        one.draw(&r, &seen)?;
         let Some(rig) = one.fighter.rig(0) else { return Ok(BTreeMap::new()) };
+        if one.fighter.form_index() == 0 {
+            held.see(&rig, &one.fighter.pose(0), &seen.borrow(), false);
+        }
         forms.entry(one.fighter.form_index()).or_default().push(limbs(
             &rig,
             &one.fighter.pose(0),
             seen.borrow().values().flat_map(skin).filter(|p| p.0.is_finite()),
             matches!(one.body, Body::Tekken(_)),
         ));
+    }
+    let mut grips = held.ends(22);
+    if ARMED.iter().any(|g| key.starts_with(g)) {
+        for (grip, own) in grips.iter_mut().zip(stance(root, key)?) {
+            *grip = if own.length() > grip.length() { own } else { *grip };
+        }
     }
     let quarter = |v: Vec<f32>| at(&mut v.into_iter().map(|v| (v, 1.)).collect::<Vec<_>>(), 0.25);
     Ok(forms
@@ -166,7 +254,7 @@ fn body(root: &Path, key: &str) -> Result<BTreeMap<usize, Flesh>> {
                 of.sort_by(|a, b| a.1.total_cmp(&b.1));
                 of.get(of.len() / 4).copied().unwrap_or_default()
             });
-            (form, Flesh { wide, tips })
+            (form, Flesh { wide, tips, grips: if form == 0 { grips } else { Default::default() } })
         })
         .collect())
 }

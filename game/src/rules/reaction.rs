@@ -864,8 +864,10 @@ impl Reaction {
 
     /// His bones in the body's pose.
     fn bones(&self) -> Option<Vec<Mat4>> {
-        let (t, (_, own, size, source)) = (self.body()?, self.rig.as_ref()?);
-        fitted(own, source, &t.pose(0), *size, self.grown, self.ground)
+        let (t, (forms, own, size, source)) = (self.body()?, self.rig.as_ref()?);
+        let mut pose = fitted(own, source, &t.pose(0), *size, self.grown, self.ground)?;
+        self.flesh.lay(forms[0], own, &mut pose, self.ground);
+        Some(pose)
     }
     /// What is drawn in the place of his own pose, if anything.
     pub(super) fn pose(&mut self, f: &Fighter) -> Option<Vec<Mat4>> {
