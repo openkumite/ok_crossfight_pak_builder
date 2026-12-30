@@ -453,7 +453,8 @@ mod tests {
             let (pack, dir) = (of(title).context("pack")?, dir(title)?);
             let (fighters, arenas) = pack.roster(&dir)?;
             for costume in 1..=fighters[i].1 {
-                let (guest, ..) = pack.player(&r, &dir, &format!("{name}:{costume}")).with_context(|| format!("costume {costume}"))?;
+                let (guest, _, label) = pack.player(&r, &dir, &format!("{name}:{costume}")).with_context(|| format!("costume {costume}"))?;
+                ensure!(label.to_uppercase().bytes().all(|b| (b' '..=b'Z').contains(&b)), "{label}: letters the bars do not have");
                 let tall = crate::rules::size::standing(&guest.rig()).context("no legs or head")?;
                 ensure!((1.0..3.2).contains(&tall), "{tall} metres tall in costume {costume}");
                 ensure!(pack.portrait(&dir, &norm(name), costume).is_some(), "no face in costume {costume}");

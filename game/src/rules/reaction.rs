@@ -55,6 +55,8 @@ struct Stuck {
     pull: f32,
     /// In ice he stays as he was, and only comes down to the floor.
     still: Option<Left>,
+    /// The motion his foe's game gives him instead: his bones about his root on the floor, and where that has gone.
+    motion: Arc<[(Vec<Mat4>, Vec3)]>,
 }
 
 /// How far (radians) to bow for a hand at `hand` from the hips to come down to `height` over them.
@@ -99,6 +101,23 @@ fn leg(rig: &Rig) -> Option<f32> {
 fn hips(rig: &Rig, pose: &[Mat4]) -> Option<Vec3> {
     let at = |j| Some(pose.get(rig.slot(j)?)?.w_axis.truncate());
     Some(at(Joint::ThighL)?.midpoint(at(Joint::ThighR)?))
+}
+/// A `source` man's pose on the bones of `own`, `size` times as large, his hips as high over the floor as his legs are long.
+fn fitted(own: &Rig, source: &Rig, world: &[Mat4], size: f32, grown: Option<f32>, floor: f32) -> Option<Vec<Mat4>> {
+    let mut out = own.map_drive(source, world);
+    let hips = hips(source, world)?;
+    if let Some(k) = grown {
+        let grow = size::about(hips, k);
+        out.iter_mut().for_each(|m| *m = grow * *m);
+    }
+    // A launch floats him from his hips' height, legs hanging: from the floor they would go through it.
+    // (his body's joints: wings and tails hang lower)
+    use Joint::*;
+    let body = [Head, HandL, HandR, ElbowL, ElbowR, KneeL, KneeR, FootL, FootR, ToeL, ToeR];
+    let lowest = body.iter().filter_map(|&j| Some(world.get(source.slot(j)?)?.w_axis.y)).fold(hips.y, f32::min);
+    let up = (hips.y - floor) * (size - 1.) + (floor - lowest).max(0.) * size;
+    out.iter_mut().for_each(|m| m.w_axis.y += up);
+    Some(out)
 }
 fn units(yaw: Vec3) -> u16 {
     (yaw.x.atan2(yaw.z) * 65536. / std::f32::consts::TAU) as i32 as u16
@@ -335,7 +354,21 @@ impl Reaction {
     /// Held where he stands, in the pose he is `shown` in or stunned as Tekken 4 has him.
     fn seize(&mut self, f: &Fighter, shown: Vec<Mat4>, hold: super::mkd::Hold) {
         let still = hold.still.then(|| Left { pose: shown, root: self.position(f), frame: 0, frames: 0 });
-        self.stuck = Some(Stuck { ticks: hold.ticks, pull: hold.pull, still });
+        self.stuck = Some(Stuck { ticks: hold.ticks, pull: hold.pull, still, motion: Arc::default() });
+    }
+    #[cfg(test)]
+    pub(crate) fn burns(&self) -> bool {
+        self.stuck.as_ref().is_some_and(|s| !s.motion.is_empty())
+    }
+    /// Set on fire: he moves as the foe's game has him, then lies. `poses`: a man's of that game, on `source`.
+    fn burn(&mut self, f: &Fighter, shown: Vec<Mat4>, source: &Rig, poses: Vec<(Vec<Mat4>, Vec3)>) {
+        let Some(own) = f.rig(0) else { return };
+        let Some(size) = leg(&own).zip(leg(source)).map(|(a, b)| a * self.grown.unwrap_or(1.) / b).filter(|k| k.is_finite()) else { return };
+        let fit = |(pose, root): (Vec<Mat4>, Vec3)| Some((fitted(&own, source, &pose, size, self.grown, 0.)?, root));
+        let Some(motion) = poses.into_iter().map(fit).collect::<Option<Arc<[_]>>>() else { return };
+        let still = Left { pose: shown, root: self.position(f), frame: 0, frames: INTO };
+        self.active = false;
+        self.stuck = Some(Stuck { ticks: motion.len() as u32, pull: 0., still: Some(still), motion });
     }
     /// One frame of it. His own controller runs on unseen, for its sounds and its clocks.
     fn bear(&mut self, f: &mut Fighter, other: &View, axis: Vec3, phase: Phase) {
@@ -345,9 +378,13 @@ impl Reaction {
         let step = s.pull * 0.18;
         s.pull -= step;
         let (over, frozen) = (s.ticks == 0, s.still.is_some());
+        let mut walked = Vec3::ZERO;
         if let Some(still) = &mut s.still {
+            let went = |n: u32| s.motion.get(n as usize).map(|m| m.1);
+            walked = went(still.frame + 1).zip(went(still.frame)).map_or(Vec3::ZERO, |(to, from)| to - from);
             still.frame += 1;
         }
+        let falls = !s.motion.is_empty();
         if self.active && !frozen {
             self.step(f, Pad::default(), other, axis, phase);
         } else {
@@ -358,8 +395,20 @@ impl Reaction {
         let between = (other.position - at).with_y(0.);
         let to = between.normalize_or_zero() * step.min((between.length() - 0.95).max(0.));
         let back = if frozen { (at - self.position(f)).with_y(0.) } else { Vec3::ZERO };
-        self.shift(f, back + to);
-        if over && (self.active || frozen) {
+        self.shift(f, back + to + walked);
+        if over && falls {
+            let shown = self.still(f).unwrap_or_default();
+            let seen = View { down: true, ..self.view(f) };
+            self.stuck = None;
+            f.release(&seen);
+            self.lie(f, &seen, self.position(f).y, shown);
+            // (Tekken's burnt fall on their faces: shortcut 8, head where they looked)
+            let own = if let Fighter::Tekken4(t) = f { Some(t) } else { self.body.as_mut().filter(|_| self.active) };
+            if let Some(t) = own {
+                let l = t.lists[0].clone();
+                t.fight.p[0].play(&l, u32::from(l.moves.aliases[8]));
+            }
+        } else if over && (self.active || frozen) {
             self.leave(f, phase);
             self.fence(f);
         } else if over {
@@ -368,7 +417,15 @@ impl Reaction {
     }
     /// The pose the ice keeps, on its way down to the floor.
     fn still(&self, f: &Fighter) -> Option<Vec<Mat4>> {
-        let s = self.stuck.as_ref()?.still.as_ref()?;
+        let Stuck { still, motion, .. } = self.stuck.as_ref()?;
+        let s = still.as_ref()?;
+        if let Some((pose, _)) = motion.get(s.frame as usize).or(motion.last()) {
+            let at = self.position(f);
+            let mut pose: Vec<_> = pose.iter().map(|m| Mat4::from_translation(at) * *m).collect();
+            // (`blend` counts its own frames)
+            Left { frame: s.frame.min(s.frames), ..s.clone() }.blend(&mut pose, at);
+            return Some(pose);
+        }
         let lowest = s.pose.iter().map(|m| m.w_axis.y).fold(f32::MAX, f32::min);
         let fallen = 4.9 * (s.frame as f32 / 60.).powi(2);
         let by = (self.position(f) - s.root).with_y(0.) - Vec3::Y * fallen.min((lowest - s.root.y - 0.08).max(0.));
@@ -573,24 +630,12 @@ impl Reaction {
         }
     }
 
-    /// His bones in the body's pose, his hips as high over the floor as his legs are long.
+    /// His bones in the body's pose.
     fn bones(&self) -> Option<Vec<Mat4>> {
         let (t, (_, own, size, source)) = (self.body()?, self.rig.as_ref()?);
         let (pose, place) = t.crossover_pose(0);
         let world: Vec<_> = pose.into_iter().map(|m| place * m).collect();
-        let mut out = own.map_drive(source, &world);
-        if let Some(k) = self.grown {
-            let grow = size::about(hips(source, &world)?, k);
-            out.iter_mut().for_each(|m| *m = grow * *m);
-        }
-        // A launch floats him from his hips' height, legs hanging: from the floor they would go through it.
-        let lowest = world.iter().map(|m| m.w_axis.y).fold(f32::MAX, f32::min);
-        let sunk = (t.crossover_floor() - lowest).max(0.) * size;
-        let up = (hips(source, &world)?.y - t.crossover_floor()) * (size - 1.) + sunk;
-        for m in &mut out {
-            m.w_axis.y += up;
-        }
-        Some(out)
+        fitted(own, source, &world, *size, self.grown, t.crossover_floor())
     }
     /// What is drawn in the place of his own pose, if anything.
     pub(super) fn pose(&mut self, f: &Fighter) -> Option<Vec<Mat4>> {
@@ -620,6 +665,76 @@ impl Reaction {
     pub(super) fn rewind(&mut self, s: &Self) {
         let body = s.body.clone().or_else(|| self.body.take());
         *self = Self { body, ..s.clone_without_body() };
+    }
+}
+
+/// Tekken's bone slots where a struck fighter burns (`tekken_sim::objects::BURN_SLOTS`), and what they are.
+const FLAMES: [Joint; 10] = [Joint::Chest, Joint::Head, Joint::ArmL, Joint::ArmR, Joint::ElbowL, Joint::ElbowR, Joint::ThighL, Joint::KneeL, Joint::ThighR, Joint::KneeR];
+impl Fighter {
+    /// The fire of Ogre, True Ogre and Gon sets `victim` burning: ten flames, and the motion that game has for him.
+    fn ignite(&mut self, victim: &View) -> Option<(Rig, Vec<(Vec<Mat4>, Vec3)>)> {
+        use tekken_sim::objects::{BREATH, FIRE};
+        let Self::Tekken(_, g) = self else { return None };
+        let gd = g.fight.data.clone();
+        let blow = g.fight.fighters[0].current_move(&gd);
+        let strike = blow.attack.as_ref()?;
+        // (Tag's has no such byte: it strikes to the slot 0x18, `TAG_FIRE`)
+        let tag = gd.tag_moves && strike.pairs.first().is_some_and(|p| p[1] == BREATH);
+        if !tag && !strike.header_bytes.first().is_some_and(|b| [FIRE, BREATH].contains(b)) {
+            return None;
+        }
+        let alias = *gd.reactions.entries.get(blow.reaction.index)?.victims.first()?;
+        // The second seat is nobody's: it poses for the victim.
+        let nobody = g.fight.fighters[1].clone();
+        let man = &mut g.fight.fighters[1];
+        let yaw = victim.forward.x.atan2(victim.forward.z);
+        man.put(Vec3::ZERO, yaw, alias);
+        man.floor = 0.;
+        let frames = man.current_move(&gd).frames;
+        let turn = glam::Quat::from_rotation_y(yaw);
+        let mut first = None;
+        let poses = (1..=frames).map(|n| {
+            g.fight.fighters[1].frame = n;
+            let (pose, place) = g.pose(1);
+            let root = turn * g.anim_root(1).unwrap_or_default().with_y(0.) / tekken::UNITS;
+            let from = *first.get_or_insert(root);
+            (pose.into_iter().map(|m| place * m).collect(), root - from)
+        });
+        let poses = poses.collect();
+        let rig = tekken::rig::rig(&g.bodies[1].character, None);
+        g.fight.fighters[1] = nobody;
+        let feet = victim.position * tekken::UNITS;
+        if tag {
+            g.fight.objects.tag_burn(1, 0, feet);
+        } else {
+            g.fight.objects.burn(1, false);
+        }
+        Some((rig, poses))
+    }
+}
+impl Match {
+    /// The flames seat `k` lit follow the bones they burn on.
+    fn fan(&mut self, k: usize) {
+        use tekken_sim::objects::{Kind, BURN_SLOTS, TAG_BURN_NODES};
+        let burns = |g: &tekken::Game| g.fight.objects.list.iter().any(|o| matches!(o.kind, Kind::Burn { .. } | Kind::TagBurn { .. }));
+        if !matches!(&self.fighters[k], Fighter::Tekken(_, g) if burns(g)) {
+            return;
+        }
+        let at = self.drawn_joints(self.state.pose_override[1 - k].as_deref(), 1 - k);
+        let Fighter::Tekken(_, g) = &mut self.fighters[k] else { return };
+        let places = FLAMES.map(|j| at.iter().find(|a| a.0 == j).map(|a| a.1 * tekken::UNITS));
+        let objects = &mut g.fight.objects;
+        objects.joints.resize(2, vec![]);
+        objects.joints[1].resize(18, [0; 3]);
+        for ((slot, node), at) in BURN_SLOTS.into_iter().zip(TAG_BURN_NODES).zip(places) {
+            let Some(at) = at else { continue };
+            objects.joints[1][slot] = [at.x, -at.y, -at.z].map(|v| v.round() as i32);
+            for o in &mut objects.list {
+                if o.kind == (Kind::TagBurn { victim: 1, node }) {
+                    o.pos = at;
+                }
+            }
+        }
     }
 }
 
@@ -677,6 +792,7 @@ impl Match {
     /// Seat `k`'s frame, by his own controller or by the body in his place.
     pub(super) fn advance_seat(&mut self, k: usize, pad: Pad) {
         let (axis, phase) = (self.state.screen_right, self.state.phase);
+        self.fan(k);
         let other = &self.state.views[1 - k];
         let (r, f) = (&mut self.reactions[k], &mut self.fighters[k]);
         if r.stuck.is_some() {
@@ -696,11 +812,18 @@ impl Match {
     }
     pub(super) fn receive(&mut self, k: usize, hit: &Contact) {
         let floor = self.ground_height(self.state.views[k].position, k);
+        // (a knockout is Tekken 4's as any other)
+        let survives = self.state.views[k].health > hit.attack.damage || self.training.is_some();
+        let burnt = if survives && !hit.blocked { self.fighters[1 - k].ignite(&self.state.views[k]) } else { None };
         let (r, f, seen) = (&mut self.reactions[k], &mut self.fighters[k], &self.state.views[k]);
         let shown = self.state.pose_override[k].clone().unwrap_or_else(|| r.own_pose(f, 0));
         // (whoever strikes him breaks the ice)
         r.stuck = None;
-        r.strike(f, seen, floor, || shown, hit);
+        if let Some((source, poses)) = burnt {
+            r.burn(f, shown, &source, poses);
+        } else {
+            r.strike(f, seen, floor, || shown, hit);
+        }
         let spared = self.training.is_some() && f.keeps_health();
         let own = Contact { attack: Attack { damage: if spared { 0 } else { hit.attack.damage }, ..hit.attack.clone() }, ..hit.clone() };
         f.receive(&own, &self.state.views[1 - k]);

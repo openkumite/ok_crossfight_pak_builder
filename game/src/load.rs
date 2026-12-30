@@ -38,7 +38,7 @@ impl Loader<'_> {
         let title = choice.title;
         let dir = assets(root, title);
         let name = &choice.name;
-        match title {
+        let made: Result<(Fighter, Body, String)> = match title {
             Title::Sc2 => {
                 let names = soulcalibur2_pak::rules::data::roster(&dir)?;
                 let (name, outfit) = name.split_once(':').unwrap_or((name, "1"));
@@ -77,7 +77,7 @@ impl Loader<'_> {
                 let Fighter::Tekken(_, g) = &controller else { bail!("missing Tekken controller") };
                 let size = size::of(title, &ch.name, controller.rig(0));
                 let body = skinned_character(renderer, &lit(&g.bodies[0].character, size), model, true);
-                Ok((controller, Body::Tekken(Box::new(body)), ch.name.to_uppercase()))
+                Ok((controller, Body::Tekken(Box::new(body)), ch.name.clone()))
             }
             Title::T4 => {
                 let m: serde_json::Value = serde_json::from_slice(&kumite_fs::read(&root.join("packs/t4/manifest.json"))?)?;
@@ -94,7 +94,7 @@ impl Loader<'_> {
                     t.set_cpu([true, false], tekken_sim::t4::cpu::Level { mode: 2, difficulty: 1, stage: 7 });
                 }
                 let body = skinned_character(renderer, &t.characters[0], usize::MAX, true);
-                Ok((Fighter::Tekken4(Box::new(t)), Body::Tekken(Box::new(body)), full.to_uppercase()))
+                Ok((Fighter::Tekken4(Box::new(t)), Body::Tekken(Box::new(body)), full.clone()))
             }
             Title::Vf4 => {
                 let m: serde_json::Value = serde_json::from_slice(&kumite_fs::read(&root.join("packs/vf4/manifest.json"))?)?;
@@ -106,7 +106,7 @@ impl Loader<'_> {
                 ensure!(costume > 0 && record["costumes"].get(costume - 1).is_some(), "no VF4 costume {costume} for {code}");
                 let v = Virtua::load_costume(&dir, code, self.vf_stage, costume - 1)?;
                 let body = vf4front::SoloBody::load(renderer, &v.setup)?;
-                Ok((Fighter::Virtua(Box::new(v)), Body::Virtua(Box::new(body)), record["name"].as_str().unwrap_or(code).to_uppercase()))
+                Ok((Fighter::Virtua(Box::new(v)), Body::Virtua(Box::new(body)), record["name"].as_str().unwrap_or(code).into()))
             }
             Title::Br3 => {
                 // VF4's arena light expects a material ambient share. Taking the full
@@ -169,7 +169,9 @@ impl Loader<'_> {
                 let (guest, body, label) = native::of(title).context("no fighters")?.player(renderer, &dir, name)?;
                 Ok((Fighter::Native(guest), Body::Native(body), label))
             }
-        }
+        };
+        // (Tekken's bars have no small letters)
+        made.map(|(fighter, body, name)| (fighter, body, name.to_uppercase()))
     }
 }
 pub(super) fn assets(root: &Path, title: Title) -> PathBuf {
@@ -709,16 +711,19 @@ fn yoshimitsu_night(root: &Path, seed: u32, drives: &mut std::collections::BTree
 
 #[cfg(test)]
 #[test]
-#[ignore = "needs T3, Tag, BR1, BR2, BR3 and VF4 in OPENKUMITE_ASSETS"]
+#[ignore = "needs T3, Tag, T4, BR1, BR2, BR3 and VF4 in OPENKUMITE_ASSETS"]
 fn true_ogre_strikes_and_breath_against_other_games() -> Result<()> {
     let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
     let renderer = Renderer { size: [320., 180.] };
+    let mut body = tekken::t4::T4Fight::load(&root.join("packs/t4/assets"), [9; 2], [1; 2], None, Default::default())?;
+    body.crossover_calibrate();
     for (ogre, chop, fire) in [("t3:True Ogre", 2153, 2307), ("ttt:True Ogre", 1666, 1785)] {
-        for opponent in ["br1:fox", "br2:yugo", "br3:jenny", "br3:bakuryu", "vf4:JDK"] {
+        for opponent in ["br1:fox", "br2:yugo", "br3:jenny", "br3:bakuryu", "vf4:JDK", "t4:Paul:1"] {
             let br3 = opponent.starts_with("br3");
             let loader = Loader { root: &root, renderer: &renderer, vf_stage: None, floor: None, floor_y: 0., br3, cage: false, audio: false };
             let load = |id| -> Result<_> { Ok(loader.player(&Choice::parse(id)?, false)?.0) };
             let mut m = Match::new([load(ogre)?, load(opponent)?], None, false);
+            m.set_world(Some(&body), &[]);
             let mut play = |distance: f32, breath: bool, release: bool| -> Result<()> {
                 let at = Vec3::X * (distance * 0.5);
                 m.spawn = [-at, at];
@@ -754,11 +759,32 @@ fn true_ogre_strikes_and_breath_against_other_games() -> Result<()> {
                         m.step_pads([Pad::default(); 2]);
                     }
                     assert_eq!(m.views[1].health, health, "{ogre} vs {opponent} after rollback");
+                    if !miss {
+                        // (he burns for the 120 frames of Tekken 3's motion, then lies and gets up)
+                        assert!(m.reactions[1].burns() && !m.views[1].down, "{ogre} vs {opponent}: not on fire");
+                        let gone = (0..400).position(|_| {
+                            m.step_pads([Pad::default(); 2]);
+                            !m.reactions[1].burns()
+                        });
+                        assert!(gone.is_some_and(|t| (40..120).contains(&t)), "{ogre} vs {opponent}: {gone:?}");
+                        m.step_pads([Pad::default(); 2]);
+                        assert!(m.views[1].down, "{ogre} vs {opponent}: on his feet");
+                        assert!(
+                            (0..600).any(|_| {
+                                m.step_pads([Pad { up: true, ..Pad::default() }; 2]);
+                                !m.reactions[1].active()
+                            }),
+                            "{ogre} vs {opponent}: lies for ever"
+                        );
+                    }
                 }
                 Ok(())
             };
-            play(0.78, false, false)?;
-            play(0.78, false, true)?;
+            // (Tekken 4's guard by standing still)
+            if !opponent.starts_with("t4") {
+                play(0.78, false, false)?;
+                play(0.78, false, true)?;
+            }
             play(2.3, true, false)?;
             play(7.2, true, false)?;
         }
