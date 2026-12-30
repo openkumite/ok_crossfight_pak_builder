@@ -180,11 +180,11 @@ fn lying(part: &Part) -> impl Iterator<Item = [Vec3; 3]> + '_ {
     let face = |f: &[u32; 3]| f.map(|i| Vec3::from(part.vertices[i as usize].pos));
     part.indices.as_chunks::<3>().0.iter().map(face).filter(|&f| flat(f))
 }
-fn flat([a, b, c]: [Vec3; 3]) -> bool {
+pub fn flat([a, b, c]: [Vec3; 3]) -> bool {
     (b - a).cross(c - a).normalize_or_zero().y.abs() >= 0.5
 }
 /// Whether one of the faces is right under a point.
-fn over(floors: &[[Vec3; 3]], p: Vec3) -> bool {
+pub fn over(floors: &[[Vec3; 3]], p: Vec3) -> bool {
     floors.iter().any(|&[a, b, c]| {
         let side = |a: Vec3, b: Vec3| (b.xz() - a.xz()).perp_dot(p.xz() - a.xz());
         let s = [side(a, b), side(b, c), side(c, a)];

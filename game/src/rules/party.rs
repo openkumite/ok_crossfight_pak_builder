@@ -414,7 +414,7 @@ impl Party {
                 Fighter::Psx(b) if b.sim.guest_holds() => Some(b.motion()),
                 Fighter::BloodyRoar(b) if b.driving() => Some(format!("br3_drive_{}", b.motion())),
                 Fighter::Doa(d, _) if d.held => Some("doa2_hold".into()),
-                _ => None,
+                f => f.holding(),
             };
             if let Some(name) = drive {
                 self.link(game, [i, j], busy, |g| g.begin_pair(0, name, true))

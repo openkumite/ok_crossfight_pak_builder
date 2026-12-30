@@ -24,10 +24,11 @@ pub enum Title {
     ZeroDivide,
     Budokai3,
     BushidoBlade2,
+    Doa3,
 }
 
 impl Title {
-    pub const ALL: [Self; 22] = [
+    pub const ALL: [Self; 23] = [
         Self::T3,
         Self::Ttt,
         Self::T4,
@@ -50,6 +51,7 @@ impl Title {
         Self::ZeroDivide,
         Self::Budokai3,
         Self::BushidoBlade2,
+        Self::Doa3,
     ];
 
     pub fn name(self) -> &'static str {
@@ -76,6 +78,7 @@ impl Title {
             Self::ZeroDivide => "Zero Divide",
             Self::Budokai3 => "Dragon Ball Z: Budokai 3",
             Self::BushidoBlade2 => "Bushido Blade 2",
+            Self::Doa3 => "Dead or Alive 3",
         }
     }
     /// Its folder under packs/ and its name in a selection.
@@ -103,6 +106,7 @@ impl Title {
             Self::ZeroDivide => "zerodivide",
             Self::Budokai3 => "budokai3",
             Self::BushidoBlade2 => "bushidoblade2",
+            Self::Doa3 => "doa3",
         }
     }
     pub fn from_kind(kind: &str) -> Option<Self> {

@@ -52,7 +52,7 @@ impl FootPlacement {
     pub fn update_all(&mut self, game: &Match, party: Option<&Party>, ground: Option<&Arc<Vec<Vec3>>>) {
         let ground = ground.filter(|g| !g.is_empty());
         self.poses = Default::default();
-        if ground.is_none() && game.floors.is_none() && game.floor.is_none() {
+        if ground.is_none() && game.floors.is_none() && game.floor.is_none() && game.pen.as_ref().is_none_or(|p| p.height(Vec3::ZERO).is_none()) {
             return;
         }
         let surface = ground.map(|g| self.grid.surface(g));

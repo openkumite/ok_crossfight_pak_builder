@@ -2,7 +2,7 @@
 
 Play a mixed match on desktop, Android or the web. Pick fighters from at least two games.
 All player slots accept Tekken 3, Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution,
-Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools, Battle Arena Toshinden 2, Zero Divide, Dragon Ball Z: Budokai 3 and Bushido Blade 2. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
+Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools, Battle Arena Toshinden 2, Zero Divide, Dragon Ball Z: Budokai 3, Bushido Blade 2 and Dead or Alive 3. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
 
 Open [Game data](playing.md) in OpenKumite, or run `openkumite --game-data`.
 Choose **Cross-fight** and add the discs of the games you want in it. For example, a DOA2 fighter
@@ -289,6 +289,30 @@ The commands, strings, motions, blows and damage are the disc’s. Ki, energy sh
 Nobody flies here, and the beam struggles, capsules and dragon rushes of the original game are left out. Cross-fight uses its own camera, health and rounds.
 
 The test command above takes `NATIVE=budokai3`.
+
+## Dead or Alive 3
+
+Choose **Dead or Alive 3** and a second game in the builder. Use the American Xbox release. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --doa3 "Dead or Alive 3 (USA).iso" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player doa3:hitomi:1 --opponent t4:Paul:1 --stage doa3:1 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent doa3:hayate:2 --stage t4:0 --ai 1
+```
+
+All 18 fighters are there with their 68 costumes. The final number is the costume. The arenas are `doa3:1` to `doa3:26`.
+
+| Button | Action |
+| --- | --- |
+| 1 | Punch |
+| 2 | Kick |
+| 3 | Guard; with a direction, a hold that catches a blow |
+| 4 | Throw, also with directions |
+
+The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_doa3_pak_builder): the disc’s strings, throws that go on, holds, stomps and critical stuns. A hold catches the blows of any game by their height. The arenas keep their slopes, walls and polished floors, but nobody falls to the next one below: those are arenas of their own here. The disc has a song for each fighter. Which arena plays which is this project’s own choice.
+
+The test command above takes `NATIVE=doa3`.
 
 ## Bushido Blade 2
 
@@ -1167,7 +1191,7 @@ supported. Mapping the Evolution field lets forward taps select the converted
 
 ### Throws, cameras and foot placement
 
-All twenty-two games can receive standing throws. Twenty-one can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
+All twenty-three games can receive standing throws. Twenty-two can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
 one controller advances both roles on its own clock and supplies the damage
 events. The other fighter follows the partner's motion on their own skeleton.
 The adapter matches the hip sockets and limb directions while preserving bone

@@ -23,9 +23,9 @@ actual stature, inspect the standing body, footwear, hair, scale and bone
 offsets together. Cross-fight shows a fighter as tall as the first number of
 the row, so a corrected figure changes the size and reach in the game. See [Fighter size](crossover.md#fighter-size).
 
-The table covers 664 entries and 1789 costume choices across twenty-two games.
-Of these entries, 144 have a height from the same game, 101 have a reference
-from another game only and 419 have no verified number. A
+The table covers 682 entries and 1857 costume choices across twenty-three games.
+Of these entries, 161 have a height from the same game, 101 have a reference
+from another game only and 420 have no verified number. A
 combined slot counts once even if only one character has a published figure.
 
 ## Ehrgeiz
@@ -194,6 +194,33 @@ converter's one scale.
 | `zerodivide` | NECO | — | — | 102.9 | [Article][zd1] |
 
 [zd1]: https://ja.wikipedia.org/wiki/%E3%82%BC%E3%83%AD%E3%83%BB%E3%83%87%E3%82%A3%E3%83%90%E3%82%A4%E3%83%89
+
+## Dead or Alive 3
+
+The centimetres are from the profiles Tecmo gave out before the release, as
+Game Watch printed them. The disc has the same in feet and inches; only Ein is
+there alone.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `doa3` | Kasumi | 158 | — | 105.1 | [Tecmo’s profiles, 2001][doa3w] |
+| `doa3` | Hitomi | 160 | — | 119.0 | [Tecmo’s profiles, 2001][doa3w] |
+| `doa3` | Gen Fu | 170 | — | 114.0 | [Tecmo’s profiles, 2001][doa3m] |
+| `doa3` | Tina | 174 | — | 121.4 | [Tecmo’s profiles, 2001][doa3w] |
+| `doa3` | Leon | 192 | — | 119.6 | [Tecmo’s profiles, 2001][doa3m] |
+| `doa3` | Jann Lee | 173 | — | 127.5 | [Tecmo’s profiles, 2001][doa3m] |
+| `doa3` | Christie | 177 | — | 117.8 | [Tecmo’s profiles, 2001][doa3w] |
+| `doa3` | Hayate | 180 | — | 110.4 | [Tecmo’s profiles, 2001][doa3m] |
+| `doa3` | Ein | 180 | 180 | 122.7 | The disc’s profile (5’11”), [DOA2 JP DC PDF 30][doa230] |
+| `doa3` | Ryu Hayabusa | 177 | — | 110.0 | [Tecmo’s profiles, 2001][doa3m] |
+| `doa3` | Zack | 180 | — | 134.2 | [Tecmo’s profiles, 2001][doa3m] |
+| `doa3` | Brad Wong | 182 | — | 119.9 | [Tecmo’s profiles, 2001][doa3m] |
+| `doa3` | Bass | 196 | — | 128.1 | [Tecmo’s profiles, 2001][doa3m] |
+| `doa3` | Bayman | 182 | — | 116.5 | [Tecmo’s profiles, 2001][doa3m] |
+| `doa3` | Leifang | 163 | — | 108.9 | [Tecmo’s profiles, 2001][doa3w] |
+| `doa3` | Helena | 170 | — | 115.8 | [Tecmo’s profiles, 2001][doa3w] |
+| `doa3` | Ayane | 157 | — | 105.1 | [Tecmo’s profiles, 2001][doa3w] |
+| `doa3` | Genra | — | — | 165.6 | None on the disc or in the [profiles][doa3m] |
 
 ## Bushido Blade 2
 
@@ -1115,6 +1142,8 @@ cargo test --locked --release -p crossfight_pak --lib ps1_standing_hips -- --ign
 [ttt22]: https://db.hfsplay.fr/files/2019/09/03/Tekken_Tag_Tournament_BDjFYry.pdf#page=22
 [ttt23]: https://db.hfsplay.fr/files/2019/09/03/Tekken_Tag_Tournament_BDjFYry.pdf#page=23
 [ttt24]: https://db.hfsplay.fr/files/2019/09/03/Tekken_Tag_Tournament_BDjFYry.pdf#page=24
+[doa3m]: https://game.watch.impress.co.jp/docs/20011016/men.htm
+[doa3w]: https://game.watch.impress.co.jp/docs/20011016/women.htm
 [vf413]: https://db.hfsplay.fr/files/2019/09/02/Virtua_Fighter_4_-_Evolution_WpvqV87.pdf#page=13
 [vf414]: https://db.hfsplay.fr/files/2019/09/02/Virtua_Fighter_4_-_Evolution_WpvqV87.pdf#page=14
 [vf415]: https://db.hfsplay.fr/files/2019/09/02/Virtua_Fighter_4_-_Evolution_WpvqV87.pdf#page=15
