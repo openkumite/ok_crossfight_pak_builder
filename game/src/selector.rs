@@ -7,6 +7,21 @@ use serde_json::Value;
 fn read(path: &Path) -> Value {
     kumite_fs::read(path).ok().and_then(|v| serde_json::from_slice(&v).ok()).unwrap_or_default()
 }
+/// The arenas of Tekken 3 or Tekken Tag Tournament. What joins Tekken 3 (the first two games, Counter-Strike) lists its
+/// own only in the rules' data.
+pub(crate) fn tekken_arenas(dir: &Path, title: Title) -> Vec<Value> {
+    let Value::Array(mut all) = read(&dir.join("stages/index.json")) else { return vec![] };
+    if title == Title::T3 {
+        let more = read(&dir.join("gamedata/stages.json"));
+        let own = all.len();
+        for s in more["stages"].as_array().into_iter().flatten() {
+            if !all[..own].iter().any(|a| a["id"] == s["id"]) {
+                all.push(s.clone());
+            }
+        }
+    }
+    all
+}
 /// Everything in the pak: it has no other game's saves, so nothing is locked.
 pub(crate) fn menu(root: &Path) -> Menu {
     let mut games = Vec::new();
@@ -86,14 +101,20 @@ pub(crate) fn menu(root: &Path) -> Menu {
                         add(&c.name, (1..=c.costumes.len()).map(|n| format!("{id}:{}:{n}", c.id)).collect());
                     }
                 }
-                let index = read(&dir.join("stages/index.json"));
-                for s in index.as_array().into_iter().flatten() {
+                for s in tekken_arenas(&dir, title) {
                     // (Tekken 3's without a backdrop: Tekken Force's streets, no arenas)
-                    if title == Title::T3 && s["backdrop"] != true {
+                    if title == Title::T3 && s["backdrop"] == false {
                         continue;
                     }
+                    let game = match s["source"].as_str().unwrap_or_default() {
+                        _ if title == Title::Ttt => "TAG",
+                        from if from.starts_with("Tekken, ") => "T1",
+                        from if from.starts_with("Tekken 2 ") => "T2",
+                        from if from.starts_with("Counter-Strike ") => "CS",
+                        _ => "T3",
+                    };
                     if let (Some(n), Some(name)) = (s["id"].as_u64(), s["name"].as_str()) {
-                        stages.push((format!("{} · {name}", if title == Title::T3 { "T3" } else { "TAG" }), format!("{id}:{n}")));
+                        stages.push((format!("{game} · {name}"), format!("{id}:{n}")));
                     }
                 }
             }
@@ -177,6 +198,21 @@ pub(crate) fn menu(root: &Path) -> Menu {
     let featured = ["vf4:NOH", "t4:205", "ttt:1", "vf4:GDN", "doa2:stage44", "t4:204", "vf4:CAS", "ttt:6", "t4:203", "vf4:SUI"];
     stages.sort_by_key(|s| featured.iter().position(|&id| id == s.1).unwrap_or(featured.len()));
     Menu::new(games, stages).with_art(root)
+}
+
+#[test]
+fn what_joins_tekken_3_adds_its_arenas() {
+    let dir = std::env::temp_dir().join(format!("crossfight_arenas_{}", std::process::id()));
+    let file = |name: &str, text: &str| {
+        let path = dir.join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    };
+    file("stages/index.json", r#"[{"id": 0, "backdrop": true}, {"id": 15, "backdrop": false}]"#);
+    file("gamedata/stages.json", r#"{"stages": [{"id": 0}, {"id": 15}, {"id": 90, "source": "Tekken, BG"}]}"#);
+    let ids = |title| tekken_arenas(&dir, title).iter().filter_map(|s| s["id"].as_u64()).collect::<Vec<_>>();
+    assert_eq!((ids(Title::T3), ids(Title::Ttt)), (vec![0, 15, 90], vec![0, 15]));
+    std::fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]

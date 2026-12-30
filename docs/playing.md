@@ -13,6 +13,7 @@ In **Game data**, choose **Cross-fight** and add the discs of the fighters’ ga
 Turn it off to use each game's existing progression rules where available.
 [Soulcalibur II](crossover.md#soulcalibur-ii) adds 24 roster slots and 41 arena records. Astaroth and Berserker can use low throws against a crouching opponent.
 Tobal 2 adds up to 200 fighters and 15 battle arenas to [Cross-fight](crossover.md#tobal-2).
+With Tekken 3, [Tekken](crossover.md#arenas-that-join-tekken-3) adds its 11 arenas and Tekken 2 adds its 23 with its fighters.
 [Mortal Kombat: Deception](crossover.md#mortal-kombat-deception) adds 24 fighters with two outfits each and 22 arenas from the US PS2 disc.
 [Last Bronx](crossover.md#last-bronx) adds nine fighters with their outfits and nine arenas from the US Saturn disc.
 [Ehrgeiz](crossover.md#ehrgeiz) adds sixteen fighters with two costumes each and eleven arenas from the US PlayStation disc.
