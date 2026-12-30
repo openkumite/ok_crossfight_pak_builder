@@ -365,6 +365,12 @@ impl Match {
             let Some(mut g) = self.fighters[i].grab(other) else { continue };
             // (Tekken's are points for its own broad bodies: they went by other games' narrow ones)
             g.volumes.iter_mut().for_each(|v| v.radius = v.radius.max(0.1));
+            // (and they pass over the head of a child: the hands reach down for whoever stands, but not for one who ducks)
+            if let Some(head) = other.head.filter(|_| !other.crouch && !other.down && !other.air) {
+                let lowest = g.volumes.iter().map(|v| v.from.y.min(v.to.y)).fold(f32::MAX, f32::min);
+                let down = Vec3::Y * (lowest - head.y).clamp(0., 0.3);
+                g.volumes.iter_mut().for_each(|v| (v.from, v.to) = (v.from - down, v.to - down));
+            }
             if !g.touches(other) {
                 continue;
             }

@@ -52,6 +52,9 @@ pub fn action_pad(b: Buttons) -> Pad {
 pub fn actions(p: Pad) -> Buttons {
     Buttons { left: p.left, right: p.right, up: p.up, down: p.down, g: p.buttons & 1 != 0, p: p.buttons & 2 != 0, k: p.buttons & 4 != 0 }
 }
+/// The most bodies one fighter goes through.
+pub(super) const FORMS: usize = 6;
+
 impl Fighter {
     pub fn tekken(title: Title, assets: &Assets, model: usize) -> Result<Self> {
         anyhow::ensure!(matches!(title, Title::T3 | Title::Ttt), "invalid Tekken pack");
@@ -72,10 +75,12 @@ impl Fighter {
         }
         false
     }
+    /// Below [`FORMS`].
     pub(super) fn form_index(&self) -> usize {
         match self {
             Self::BloodyRoar(b) => usize::from(b.shown_beast()),
             Self::Psx(b) => b.form(),
+            Self::Native(b) => b.form(),
             _ => 0,
         }
     }

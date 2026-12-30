@@ -6,6 +6,7 @@ use tekken_pak::rules as tekken;
 mod beast_arena;
 mod beast_show;
 mod br3;
+mod budokai3;
 mod cage;
 mod ehrgeiz;
 mod embu_show;
@@ -792,9 +793,11 @@ impl Runtime {
         if let Some(stage) = &self.beast_stage {
             stage.camera(&mut cam);
         }
-        // (Soulcalibur's bodies and Noob are black without a light: as bright as the others are where the arena has none)
-        if cam.light.is_none() && self.bodies.iter().chain(self.guests.iter().map(|g| &g.0)).any(|b| matches!(b, Body::Soul(_)) || matches!(b, Body::Mkd(b) if b.shines())) {
-            cam.light = Some(gpu::StageLight { ambient: Vec3::splat(0.6), key: Vec3::splat(0.5), toward: gpu::DEFAULT_LIGHT, material: Vec3::ONE, fill: Vec3::ZERO, pulse: None, more: None });
+        // (without a light Soulcalibur's bodies and Noob are black, and round bodies look cut from flat faces: as bright as
+        // the others are where the arena has none)
+        if cam.light.is_none() && self.bodies.iter().chain(self.guests.iter().map(|g| &g.0)).any(|b| matches!(b, Body::Soul(_) | Body::Native(_)) || matches!(b, Body::Mkd(b) if b.shines())) {
+            let toward = cam.shadow.as_ref().map_or(gpu::DEFAULT_LIGHT, |s| s.toward);
+            cam.light = Some(gpu::StageLight { ambient: Vec3::splat(0.6), key: Vec3::splat(0.5), toward, material: Vec3::ONE, fill: Vec3::ZERO, pulse: None, more: None });
         }
         if let Some(shot) = &game.action_camera {
             let shot = shot.blend_from(cam.eye, cam.target, cam.fov_y);
@@ -1257,7 +1260,7 @@ fn action_script(s: &str, game: Title) -> Result<Vec<Pad>> {
                 "g" => p.g = true,
                 "p" => p.p = true,
                 "k" => p.k = true,
-                "b" if matches!(game, Title::Br1 | Title::Br2 | Title::Ehrgeiz) => beast = 8,
+                "b" if matches!(game, Title::Br1 | Title::Br2 | Title::Ehrgeiz | Title::Budokai3) => beast = 8,
                 "b" if game == Title::Br3 => beast = 6,
                 _ => bail!("unknown fighter script input {key}"),
             }

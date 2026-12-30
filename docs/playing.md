@@ -2,7 +2,7 @@
 
 Choose any two different games in either order. The roster includes Tekken 3,
 Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution, Dead or Alive 2 Hardcore,
-Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools, Battle Arena Toshinden 2 and Zero Divide. The four imported Bloody Roar fighters need both PS1 packs.
+Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools, Battle Arena Toshinden 2, Zero Divide and Dragon Ball Z: Budokai 3. The four imported Bloody Roar fighters need both PS1 packs.
 Cross-fight converts both PS1 games at 256 native units per metre for models,
 movement and hit detection. Existing conversions work without reimporting.
 The [fighter height reference](fighter-heights.md) compares published
@@ -23,6 +23,7 @@ Tobal 2 adds up to 200 fighters and 15 battle arenas to [Cross-fight](crossover.
 [Rival Schools](crossover.md#rival-schools) adds 20 fighters with their costumes and 12 arenas from the US PlayStation disc.
 [Battle Arena Toshinden 2](crossover.md#battle-arena-toshinden-2) adds 15 fighters with four costumes each and 16 arenas from the US PlayStation disc.
 [Zero Divide](crossover.md#zero-divide) adds 11 robots in two colours each and ten arenas from the US PlayStation disc.
+[Dragon Ball Z: Budokai 3](crossover.md#dragon-ball-z-budokai-3) adds 47 fighters with 112 costumes and 16 arenas from the European PlayStation 2 disc.
 Choose **Cross-fight** on the Game data screen. Two to four local players can browse fighters
 and outfits at the same time. Press **Start** on an extra controller during fighter select to join.
 Choose fighters from at least two games, with a different outfit for each copy of the same fighter.

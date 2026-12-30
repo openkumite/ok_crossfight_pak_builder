@@ -92,7 +92,7 @@ pub struct RoundState {
     pair: Option<grapple::Pair>,
     pub throws: [u32; 2],
     // Presentation-only bone indices, separately cached for both forms.
-    presentation_slots: [[retarget::PresentationSlots; 2]; 2],
+    presentation_slots: [[retarget::PresentationSlots; participants::FORMS]; 2],
     pub pose_override: [Option<Vec<glam::Mat4>>; 2],
     pose_fade: Option<grapple::Fade>,
     pub hit_count: [u32; 2],

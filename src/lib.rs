@@ -50,6 +50,7 @@ const GAME: Game = Game {
         SFEX3,
         TOSHINDEN2,
         ZERODIVIDE,
+        BUDOKAI3,
     ],
 };
 /// (its own builder makes the whole original game, which a match has no use for)
@@ -68,6 +69,14 @@ const ZERODIVIDE: Input = Input {
     about: "PlayStation, USA (SLUS-00183).",
     choose: "Choose the .cue with its .bin beside it, a .chd, or a .zip or .7z of the disc.",
     bytes: 500_000_000,
+    ..mkd::DISC
+};
+const BUDOKAI3: Input = Input {
+    id: "budokai3",
+    name: "Dragon Ball Z: Budokai 3",
+    about: "PlayStation 2, Europe (SLES-52730).",
+    choose: "Choose an .iso, a .chd, or a .zip or .7z of the disc.",
+    bytes: 1_020_000_000,
     ..mkd::DISC
 };
 /// What joins Tekken 3: no game to choose fighters of by itself.
@@ -97,7 +106,7 @@ impl PakBuilder for Crossfight {
         let (tobal2, sc2, doa2, vf4) = (disc("tobal2")?, disc("sc2")?, disc("doa2")?, disc("vf4")?);
         let (mkd, lastbronx, ehrgeiz, garouden) = (disc("mkd")?, disc("lastbronx")?, disc("ehrgeiz")?, disc("garouden")?);
         let (t5, kofmi2, sfex3, rivalschools) = (disc("t5")?, disc("kofmi2")?, disc("sfex3")?, disc("rivalschools")?);
-        let (toshinden2, zerodivide) = (disc("toshinden2")?, disc("zerodivide")?);
+        let (toshinden2, zerodivide, budokai3) = (disc("toshinden2")?, disc("zerodivide")?, disc("budokai3")?);
         let tekken = Tekken::open(from, job)?;
         let bloody_roar = BloodyRoar::open(from, job)?;
 
@@ -184,6 +193,17 @@ impl PakBuilder for Crossfight {
             let to = job.folder("others/packs/zerodivide");
             ok_zero_divide_pak_builder::convert(disc, job, &Renamed { to: &to, name: &name }, true).context("Zero Divide")?;
         }
+        if let Some(disc) = budokai3 {
+            let wanted = |name: &str| match name.strip_prefix("pictures/") {
+                Some(p) => ["ball", "beam", "bust_", "glow", "ring", "aura", "smoke", "spark", "stage_"].iter().any(|w| p.starts_with(w)),
+                // (the songs of its title and menus)
+                None => !matches!(name, "music/123.flac" | "music/124.flac"),
+            };
+            let name = |name: &str| wanted(name).then(|| name.to_string());
+            let to = job.folder("others/packs/budokai3");
+            let disc = ok_budokai3_pak_builder::Disc::open(&disc)?;
+            ok_budokai3_pak_builder::convert(&disc, job, &Renamed { to: &to, name: &name }, true).context("Budokai 3")?;
+        }
         if has("ttt") {
             tekken.tag(job, &job.folder("others/packs/ttt"), &NEVER)?;
         }
@@ -230,6 +250,7 @@ mod tests {
         assert!(refused(&["sfex3"]).contains("at least two"));
         assert!(refused(&["rivalschools"]).contains("at least two"));
         assert!(refused(&["toshinden2"]).contains("at least two"));
+        assert!(refused(&["budokai3"]).contains("at least two"));
         assert!(refused(&["zerodivide"]).contains("at least two"));
         assert!(refused(&["mkd", "t2"]).contains("at least two"));
         assert!(refused(&["vf4"]).contains("at least two"));

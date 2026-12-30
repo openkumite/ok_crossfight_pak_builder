@@ -2,7 +2,7 @@
 
 Play a mixed match on desktop, Android or the web. Pick fighters from at least two games.
 All player slots accept Tekken 3, Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution,
-Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools, Battle Arena Toshinden 2 and Zero Divide. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
+Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools, Battle Arena Toshinden 2, Zero Divide and Dragon Ball Z: Budokai 3. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
 
 Open [Game data](playing.md) in OpenKumite, or run `openkumite --game-data`.
 Choose **Cross-fight** and add the discs of the games you want in it. For example, a DOA2 fighter
@@ -259,6 +259,36 @@ The commands, strings, motions, blows, shots, throws and damage are the disc’s
 The flash of a blow and Wild 3’s shot are this project’s own, and so is the choice of the sound for each blow. Nobody falls out of the ring: its edge holds them. The skies of arenas 5 and 6 are closed overhead, where the disc has none. Cross-fight uses its own camera, health and rounds.
 
 The test command above takes `NATIVE=zerodivide`.
+
+## Dragon Ball Z: Budokai 3
+
+Choose **Dragon Ball Z: Budokai 3** and a second game in the builder. Use the European PlayStation 2 release. The following commands build from source, then play in both player orders.
+
+```sh
+sh build_logic.sh
+cargo run --release --locked -- crossfight crossfight.pak --budokai3 "Budokai 3 (Europe).iso" --t4 "Tekken 4 (Europe).iso"
+openkumite crossfight.pak --player budokai3:goku:1 --opponent t4:Paul:1 --stage budokai3:2 --ai 2
+openkumite crossfight.pak --player t4:Jin:1 --opponent budokai3:vegeta:1 --stage t4:0 --ai 1
+```
+
+All 47 fighters are there with their 112 costumes and every form. The final number is the costume. The arenas are `budokai3:1` to `budokai3:16`, each with music. Which song belongs to which arena is not known, so they are in the disc’s order.
+
+| Button | Action |
+| --- | --- |
+| 1 | Punch |
+| 2 | Kick |
+| 3 | Guard |
+| 4 | Energy |
+| 1 and 3 | Throw |
+| 3 and two taps back, held | Gather ki |
+| 1, 2 and 3 | The next form, with enough ki |
+| All four | Hyper mode; once more in it, the ultimate move |
+
+The commands, strings, motions, blows and damage are the disc’s. Ki, energy shots and auras follow this project’s own rules, and there is no ki gauge on the screen. Small fighters’ blows are lowered to their own height. A new round begins in the first form.
+
+Nobody flies here, and the beam struggles, capsules and dragon rushes of the original game are left out. Cross-fight uses its own camera, health and rounds.
+
+The test command above takes `NATIVE=budokai3`.
 
 ## Soulcalibur II
 
@@ -1111,7 +1141,7 @@ supported. Mapping the Evolution field lets forward taps select the converted
 
 ### Throws, cameras and foot placement
 
-All twenty games can receive standing throws. Nineteen can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
+All twenty-one games can receive standing throws. Twenty can initiate them. Tobal 2 currently only receives throws. Once a throw connects,
 one controller advances both roles on its own clock and supplies the damage
 events. The other fighter follows the partner's motion on their own skeleton.
 The adapter matches the hip sockets and limb directions while preserving bone

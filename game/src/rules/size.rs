@@ -46,6 +46,7 @@ pub fn of(title: Title, name: &str, rig: Option<Rig>) -> f32 {
         Title::Br1 => 0.95,
         Title::LastBronx => 0.87,
         Title::Ehrgeiz => 0.97,
+        Title::Budokai3 => 0.9,
         _ => 1.,
     };
     // (Dead or Alive 2 draws half its people taller than its manual has them, in low stances: they would look small)

@@ -1,6 +1,6 @@
 //! The games that hand over a whole fighter of theirs, who goes on by their own rules. Each has one file here, with what
 //! is asked of it below: a fighter, how they are drawn, an arena and the pictures of the picker.
-use crate::{beast_arena::Sheet, ehrgeiz, garouden, kofmi2, rivalschools, rules::Title, sfex3, tekken5, toshinden2, zerodivide, Camera};
+use crate::{beast_arena::Sheet, budokai3, ehrgeiz, garouden, kofmi2, rivalschools, rules::Title, sfex3, tekken5, toshinden2, zerodivide, Camera};
 use anyhow::Result;
 use glam::{Mat4, Vec3};
 use kumite_sdk::{
@@ -46,6 +46,7 @@ pub fn of(title: Title) -> Option<&'static dyn Pack> {
         Title::RivalSchools => &rivalschools::Pack,
         Title::Toshinden2 => &toshinden2::Pack,
         Title::ZeroDivide => &zerodivide::Pack,
+        Title::Budokai3 => &budokai3::Pack,
         _ => return None,
     })
 }
@@ -129,6 +130,10 @@ pub trait Native: Any + Send + Sync {
     fn checksum(&self) -> u64;
     /// Health of the own game for one of the match.
     fn own_health(&self, amount: i32) -> i32;
+    /// Which of their bodies they are in, from 0, where a fight changes it. Each has its own rig.
+    fn form(&self) -> usize {
+        0
+    }
     /// Goes on four legs.
     fn beast(&self) -> bool {
         false
@@ -319,6 +324,19 @@ native!(
     }
 );
 
+native!(
+    budokai3_pak::fight::guest::Guest,
+    Budokai3,
+    budokai3_pak::fight::guest::LIFE,
+    "{}.flac",
+    fn form(&self) -> usize {
+        self.form()
+    },
+    fn partner_rig(&self) -> Rig {
+        self.partner_rig()
+    }
+);
+
 /// A guest as the game it is of knows it.
 pub fn own<T: 'static>(guest: &dyn Native) -> Option<&T> {
     (guest as &dyn Any).downcast_ref()
@@ -470,7 +488,7 @@ mod tests {
         everybody(|title, _, name| {
             let throw = match title {
                 Title::Ehrgeiz => 7,
-                Title::T5 | Title::SfEx3 => 5,
+                Title::T5 | Title::SfEx3 | Title::Budokai3 => 5,
                 Title::KofMi2 => 2,
                 _ => 3,
             };

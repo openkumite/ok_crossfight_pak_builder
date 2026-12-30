@@ -500,6 +500,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "budokai3_pak"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "glam",
+ "gltf",
+ "image",
+ "kumite_sdk",
+ "ok_pak_common",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "built"
 version = "0.7.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -919,6 +934,7 @@ version = "0.1.8"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
+ "budokai3_pak",
  "doa2_pak",
  "egui",
  "ehrgeiz_pak",
@@ -2990,6 +3006,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "ok_budokai3_converter"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "ok_converter_common",
+ "png",
+ "rayon",
+ "serde_json",
+]
+
+[[package]]
+name = "ok_budokai3_pak_builder"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "ok_budokai3_converter",
+ "ok_converter_common",
+ "ok_pak_common",
+ "serde_json",
+]
+
+[[package]]
 name = "ok_converter_common"
 version = "0.3.0"
 source = "git+https://github.com/openkumite/ok_converter_common?branch=main#380e2a42ddd8ba530a5fa1e1ed745863bbb584ff"
@@ -3016,6 +3054,7 @@ dependencies = [
  "doa2_pak",
  "kumite_pak",
  "ok_bloody_roar_pak_builder",
+ "ok_budokai3_pak_builder",
  "ok_converter_common",
  "ok_doa2_converter",
  "ok_doa2_pak_builder",

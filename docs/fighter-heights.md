@@ -23,9 +23,9 @@ actual stature, inspect the standing body, footwear, hair, scale and bone
 offsets together. Cross-fight shows a fighter as tall as the first number of
 the row, so a corrected figure changes the size and reach in the game. See [Fighter size](crossover.md#fighter-size).
 
-The table covers 589 entries and 1453 costume choices across twenty games.
-Of these entries, 144 have a height from the same game, 88 have a reference
-from another game only and 357 have no verified number. A
+The table covers 636 entries and 1565 costume choices across twenty-one games.
+Of these entries, 144 have a height from the same game, 101 have a reference
+from another game only and 391 have no verified number. A
 combined slot counts once even if only one character has a published figure.
 
 ## Ehrgeiz
@@ -194,6 +194,68 @@ converter's one scale.
 | `zerodivide` | NECO | — | — | 102.9 | [Article][zd1] |
 
 [zd1]: https://ja.wikipedia.org/wiki/%E3%82%BC%E3%83%AD%E3%83%BB%E3%83%87%E3%82%A3%E3%83%90%E3%82%A4%E3%83%89
+
+## Dragon Ball Z: Budokai 3
+
+I found no heights in this game. The figures under **Other game** are those of
+the series, from a [list][bz1] which names the guide books Daizenshuu 7 and
+Super Exciting Guide; [two][bz2] [others][bz3] agree. It has Cell in his perfect
+form and Frieza in his last alone, and both begin a match here in their first, so
+they have none. All others grow or shrink as much as those listed do on average.
+
+| Pack | Fighter | This game | Other game | Pose | Source |
+| --- | --- | --- | --- | --- | --- |
+| `budokai3` | Android 16 | — | — | 171.9 | [List][bz1] |
+| `budokai3` | Android 17 | — | — | 135.8 | [List][bz1] |
+| `budokai3` | Android 18 | — | — | 143.3 | [List][bz1] |
+| `budokai3` | Omega Shenron | — | — | 186.8 | [List][bz1] |
+| `budokai3` | Dr. Gero (Android 20) | — | — | 126.2 | [List][bz1] |
+| `budokai3` | Bardock | — | — | 133.9 | [List][bz1] |
+| `budokai3` | Super Buu (Gohan absorbed) | — | — | 171.1 | [List][bz1] |
+| `budokai3` | Super Buu (Gotenks absorbed) | — | — | 171.1 | [List][bz1] |
+| `budokai3` | Super Buu (Piccolo absorbed) | — | — | 171.1 | [List][bz1] |
+| `budokai3` | Broly | — | 230 | 206.9 | [List][bz1] |
+| `budokai3` | Majin Buu | — | — | 134.5 | [List][bz1] |
+| `budokai3` | Super Buu | — | — | 171.1 | [List][bz1] |
+| `budokai3` | Kid Buu | — | — | 106.0 | [List][bz1] |
+| `budokai3` | Cell | — | — | 201.6 | [List][bz1] |
+| `budokai3` | Cell Jr. | — | — | 87.6 | [List][bz1] |
+| `budokai3` | Cooler | — | — | 153.5 | [List][bz1] |
+| `budokai3` | Dabura | — | — | 161.5 | [List][bz1] |
+| `budokai3` | Frieza | — | — | 118.6 | [List][bz1] |
+| `budokai3` | Fat Gogeta | — | — | 114.4 | [List][bz1] |
+| `budokai3` | Gogeta | — | — | 136.5 | [List][bz1] |
+| `budokai3` | Gohan | — | 176 | 137.3 | [List][bz1] |
+| `budokai3` | Teen Gohan | — | — | 106.7 | [List][bz1] |
+| `budokai3` | Kid Gohan | — | — | 73.4 | [List][bz1] |
+| `budokai3` | Kid Goku | — | — | 78.1 | [List][bz1] |
+| `budokai3` | Captain Ginyu | — | — | 149.0 | [List][bz1] |
+| `budokai3` | Goku | — | 175 | 134.7 | [List][bz1] |
+| `budokai3` | Great Saiyaman | — | — | 136.7 | [List][bz1] |
+| `budokai3` | Goten | — | 123 | 83.3 | [List][bz1] |
+| `budokai3` | Gotenks | — | — | 93.5 | [List][bz1] |
+| `budokai3` | Fat Gotenks | — | — | 96.4 | [List][bz1] |
+| `budokai3` | Krillin | — | 153 | 93.2 | [List][bz1] |
+| `budokai3` | Kibito Kai | — | — | 181.5 | [List][bz1] |
+| `budokai3` | Supreme Kai | — | — | 131.7 | [List][bz1] |
+| `budokai3` | Nappa | — | — | 180.9 | [List][bz1] |
+| `budokai3` | Piccolo | — | 226 | 143.7 | [List][bz1] |
+| `budokai3` | Raditz | — | — | 155.3 | [List][bz1] |
+| `budokai3` | Recoome | — | — | 191.1 | [List][bz1] |
+| `budokai3` | Saibaman | — | — | 83.1 | [List][bz1] |
+| `budokai3` | Hercule | — | 188 | 137.4 | [List][bz1] |
+| `budokai3` | Kid Trunks | — | 129 | 88.4 | [List][bz1] |
+| `budokai3` | Trunks | — | 170 | 127.5 | [List][bz1] |
+| `budokai3` | Tien | — | 187 | 142.5 | [List][bz1] |
+| `budokai3` | Uub | — | — | 80.2 | [List][bz1] |
+| `budokai3` | Videl | — | 157 | 118.0 | [List][bz1] |
+| `budokai3` | Vegeta | — | 164 | 119.4 | [List][bz1] |
+| `budokai3` | Vegito | — | — | 136.5 | [List][bz1] |
+| `budokai3` | Yamcha | — | 183 | 133.3 | [List][bz1] |
+
+[bz1]: https://esportstales.com/dragon-ball/characters-official-heights-and-weights
+[bz2]: https://renote.net/articles/32935
+[bz3]: https://www.thegamer.com/how-tall-goku-strongest-dragon-ball-z-fighters-ranked-height-size-measurements/
 
 ## Street Fighter EX3
 
