@@ -103,7 +103,8 @@ impl Bars {
         let v = View::fit_wide(ctx.content_rect());
         let (game, phase) = (board.game, board.phase());
         let result = |painter: &egui::Painter| {
-            let name = board.winner();
+            // (this font has a question mark for brackets and quotes)
+            let name = board.winner().map(|n| n.split(" (").next().unwrap_or(&n).replace('"', ""));
             let info = HudInfo { names: [name.clone().unwrap_or_default(), String::new()], humans: [true; 2], ..HudInfo::default() };
             self.hud.result(&self.hud.data, painter, &v, art, name.map(|_| 0), &info);
         };

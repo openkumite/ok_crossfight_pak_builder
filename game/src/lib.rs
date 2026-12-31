@@ -63,7 +63,7 @@ use std::{
     sync::Arc,
 };
 use tekken_pak::audio::Audio;
-use tekken_pak::{art, effect_atlas, effect_quads, launch, menu::Roster, scene_lighting, scene_lights, skinned_character, stage_lights, stage_view, ttt, Scene, SceneSource};
+use tekken_pak::{art, effect_atlas, effect_quads, launch, menu::Roster, ribbon_quads, scene_lighting, scene_lights, skinned_character, stage_lights, stage_view, ttt, Scene, SceneSource};
 use tekken_sim::input::Pad;
 use vf4_pak::front as vf4front;
 use vf4_pak::rules::fight::Buttons;
@@ -219,7 +219,7 @@ struct Runtime {
     feet: crate::rules::FootPlacement,
     sway: [tekken::Cloth; MAX],
     /// ... and Tekken 4's hair and sashes in a pose of another game.
-    hang: [Option<tekken::t4::Swing>; MAX],
+    hang: [Option<tekken::t4::Hang>; MAX],
     bodies: [Body; 2],
     party: Option<Box<Party>>,
     guests: Vec<(Body, String)>,
@@ -842,6 +842,11 @@ impl Runtime {
             &|i, name| if let Fighter::Tekken(_, g) = (*fighters.get(i)?)? { g.bodies[0].character.nodes.iter().position(|n| n.name == name) } else { None },
             false,
         );
+        // (a win pose has its beam too: Devil's)
+        self.vfx.beams(fighters.iter().enumerate().filter_map(|(i, f)| match f {
+            Some(Fighter::Tekken(_, t)) => Some((i, &**t, 0)),
+            _ => None,
+        }));
         self.vfx.crossover_objects(fighters.iter().flatten().filter_map(|f| match f {
             Fighter::Tekken(_, t) if matches!(g.phase, CrossPhase::Fight | CrossPhase::Ko | CrossPhase::Replay) => Some((&t.fight.objects, t.bodies[0].model_record)),
             _ => None,
@@ -1074,6 +1079,9 @@ impl Runtime {
                     if let (Fighter::Tekken4(t), Some(_), hair @ Some(_)) = (f, paired, &mut self.hang[i]) {
                         t.crossover_hang(hair, &mut pose, false);
                     }
+                    if let Fighter::Tekken4(t) = f {
+                        figure::coat(r, model, t, self.hang[i].as_ref(), &character.skin_matrices(&pose, place));
+                    }
                     let place = grow * place;
                     let skin = character.skin_matrices(&pose, place);
                     r.update_bones(model, &skin);
@@ -1198,13 +1206,15 @@ impl Runtime {
             let (effect_sheets, effect_root) = (&mut self.effect_sheets, &self.effect_root);
             for (i, (file, cols, rows)) in data.sheets.iter().enumerate() {
                 let group = sprites.iter().filter(|s| s.sheet == i + 1).copied().collect::<Vec<_>>();
-                if group.is_empty() {
+                let mut ribbons = self.vfx.ribbons.iter().filter(|b| b.sheet == i + 1).peekable();
+                if group.is_empty() && ribbons.peek().is_none() {
                     continue;
                 }
                 let texture = effect_sheets.entry(file.clone()).or_insert_with(|| effect_atlas(r, &effect_root.join("pictures/effects").join(file), true));
                 if let Some(texture) = texture {
                     let (mut a, mut b, mut half) = (vec![], vec![], vec![]);
                     effect_quads(&group, 1.0, (*cols, *rows), &cam, &mut half, &mut b, &mut a);
+                    ribbon_quads(ribbons, (*cols, *rows), &cam, &mut b);
                     a.extend(half);
                     sheets.push((texture.clone(), a, b, vec![]));
                 }

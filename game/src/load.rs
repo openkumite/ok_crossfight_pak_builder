@@ -82,7 +82,9 @@ impl Loader<'_> {
                 let Fighter::Tekken(_, g) = &controller else { bail!("missing Tekken controller") };
                 let size = size::of(title, &ch.name, controller.rig(0));
                 let body = skinned_character(renderer, &lit(&g.bodies[0].character, size), model, true);
-                Ok((controller, Body::Tekken(Box::new(body)), ch.name.clone()))
+                // (Tekken Tag's costume by its own name, DEVIL and not "Devil / Angel")
+                let label = roster.ttt.as_ref().and_then(|t| t.name(model)).unwrap_or_else(|| ch.name.clone());
+                Ok((controller, Body::Tekken(Box::new(body)), label))
             }
             Title::T4 => {
                 let m: serde_json::Value = serde_json::from_slice(&kumite_fs::read(&root.join("packs/t4/manifest.json"))?)?;
@@ -1084,6 +1086,12 @@ fn tekken_4s_hair_hangs_in_a_pose_of_another_game() -> Result<()> {
     }
     let moved = pose.iter().zip(&stiff).map(|(a, b)| a.w_axis.distance(b.w_axis)).fold(0f32, f32::max);
     ensure!(pose.iter().all(|m| m.is_finite()) && (0.01..0.8).contains(&moved), "{moved}");
+    // So does her skirt, and stays on her.
+    let skin = t.characters[0].skin_matrices(&stiff, glam::Mat4::IDENTITY);
+    let (first, cloth) = t.crossover_cloth(hair.as_ref(), &skin).context("no cloth")?;
+    let shift = |(v, was): (&ok_pak_assets::SkinVertex, &ok_pak_assets::SkinVertex)| Vec3::from(v.pos).distance(was.pos.into()) * skin[usize::from(v.joints[0])].x_axis.length();
+    let moved = cloth.iter().zip(&t.characters[0].vertices[first..]).map(shift).fold(0f32, f32::max);
+    ensure!((0.02..1.).contains(&moved), "the cloth moved {moved}");
     Ok(())
 }
 

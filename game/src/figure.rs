@@ -72,6 +72,13 @@ pub(super) fn tekken_pose(f: &Fighter) -> Result<(Vec<Mat4>, Mat4, &ok_pak_asset
         _ => bail!("missing Tekken controller"),
     })
 }
+/// The cloth of a Tekken 4 coat where it hangs, for the joints `skin` in the fight's own size.
+pub(super) fn coat(r: &Renderer, model: &SkinnedModel, t: &tekken::t4::T4Fight, hang: Option<&tekken::t4::Hang>, skin: &[Mat4]) {
+    if let Some((first, v)) = t.crossover_cloth(hang, skin) {
+        let v: Vec<_> = v.iter().map(|v| SkinVertex { pos: v.pos, uv: v.uv, joints: v.joints, weights: v.weights, normal: v.normal, look: v.look }).collect();
+        r.update_vertices(model, first, &v);
+    }
+}
 
 struct Figure {
     fighter: Fighter,
@@ -116,6 +123,9 @@ impl Figure {
                 let (mut pose, stand, character) = tekken_pose(f)?;
                 if !character.cloth.is_empty() {
                     self.sway.apply(character, self.frame, stand, &mut pose, &[], Vec3::ZERO);
+                }
+                if let Fighter::Tekken4(t) = f {
+                    coat(r, model, t, None, &character.skin_matrices(&pose, stand));
                 }
                 r.update_bones(model, &character.skin_matrices(&pose, place * stand));
             }
