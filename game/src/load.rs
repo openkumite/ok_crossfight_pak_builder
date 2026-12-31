@@ -726,6 +726,7 @@ impl Runtime {
             effect_frames: 0,
             feet: Default::default(),
             sway: Default::default(),
+            hang: Default::default(),
             grapple_camera_frames: [0; 2],
             preparation_frames: 0,
             sound_count: 0,
@@ -1063,6 +1064,26 @@ fn group_knockouts_survive_native_recovery_until_rematch() -> Result<()> {
     assert_eq!(party.out, [false; MAX]);
     assert_eq!(party.wins, [0; MAX]);
     assert!((0..MAX).all(|i| party.health(&run.game, i) > 0));
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "needs the T4 and VF4 packs in OPENKUMITE_ASSETS"]
+fn tekken_4s_hair_hangs_in_a_pose_of_another_game() -> Result<()> {
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let args = ["--player", "t4:Xiaoyu:1", "--opponent", "vf4:JAK:1", "--stage", "t4:0", "--mute", "--no-intros"].map(String::from);
+    let run = Runtime::load(&root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+    let Fighter::Tekken4(t) = &run.game.fighters[0] else { anyhow::bail!("not of Tekken 4") };
+    let (mut hair, lean) = (None, glam::Mat4::from_rotation_x(1.2));
+    let stiff: Vec<_> = run.game.fighters[0].pose(0).iter().map(|m| lean * *m).collect();
+    let mut pose = vec![];
+    for _ in 0..90 {
+        pose = stiff.clone();
+        t.crossover_hang(&mut hair, &mut pose, true);
+    }
+    let moved = pose.iter().zip(&stiff).map(|(a, b)| a.w_axis.distance(b.w_axis)).fold(0f32, f32::max);
+    ensure!(pose.iter().all(|m| m.is_finite()) && (0.01..0.8).contains(&moved), "{moved}");
     Ok(())
 }
 

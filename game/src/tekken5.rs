@@ -11,9 +11,9 @@ use kumite_sdk::{
     gpu::{self, Renderer, SkinVertex, SkinnedModel, StaticMesh, StaticVertex, Texture},
     scene::{Filter, Scene as View, Surface, Vertex},
 };
-use std::{collections::BTreeMap, path::Path, sync::Arc};
+use std::{cell::RefCell, collections::BTreeMap, path::Path, sync::Arc};
 use tekken5_pak::{
-    fight::guest::{Guest, Look, Ring},
+    fight::guest::{Guest, Hair, Look, Ring},
     view::{burst, Model, Part, Picture, Wear},
     Catalog,
 };
@@ -60,7 +60,7 @@ impl native::Pack for Pack {
         let costume = number(outfit).context("costumes begin at 1")?;
         let (guest, look) = Guest::load(&c, &|name| read(dir, name), who, costume)?;
         let sparks = |n| png(dir, &format!("t5/textures/0017_{n:02}.png")).map(|p| r.texture_smooth(p.width(), p.height(), &p));
-        let body = Body { skins: skins(r, &look), sparks: (0..33).map(sparks).collect::<Result<_>>()? };
+        let body = Body { skins: skins(r, &look), sparks: (0..33).map(sparks).collect::<Result<_>>()?, hair: RefCell::default() };
         Ok((Box::new(guest), Box::new(body), shown.0.into()))
     }
     fn arena(&self, r: &Renderer, dir: &Path, id: &str) -> Result<(Scene, Box<dyn native::Stage>, String)> {
@@ -124,6 +124,8 @@ struct Body {
     /// The first casts the shadow of all.
     skins: Vec<SkinnedModel>,
     sparks: Vec<Arc<Texture>>,
+    /// What hangs from a pose of another game.
+    hair: RefCell<Option<Hair>>,
 }
 
 /// One model for each picture.
@@ -157,7 +159,13 @@ fn skins(r: &Renderer, look: &Look) -> Vec<SkinnedModel> {
 impl Drawn for Body {
     fn draw<'a>(&'a self, r: &Renderer, guest: &dyn Native, foreign: Option<&[Mat4]>, grow: Mat4, out: &mut Vec<&'a SkinnedModel>) {
         let Some(guest) = native::own::<Guest>(guest) else { return };
-        let pose = foreign.map_or_else(|| guest.matrices(), <[_]>::to_vec);
+        let mut pose = foreign.map_or_else(|| guest.matrices(), <[_]>::to_vec);
+        let hair = &mut *self.hair.borrow_mut();
+        if foreign.is_none() {
+            *hair = None;
+        } else if let Err(e) = guest.drape(hair, &mut pose) {
+            log::warn!("hair: {e:#}");
+        }
         let bones: Vec<_> = pose.iter().zip(guest.inverse_bind()).map(|(m, rest)| grow * *m * *rest).collect();
         for skin in &self.skins {
             r.update_bones(skin, &bones);

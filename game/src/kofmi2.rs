@@ -10,7 +10,7 @@ use anyhow::{Context, Result};
 use glam::{Mat4, Vec3, Vec3Swizzles};
 use kofmi2_pak::{
     fight::{
-        guest::{Guest, Look},
+        guest::{Guest, Hair, Look},
         RADIUS,
     },
     fx, place,
@@ -21,7 +21,7 @@ use kumite_sdk::{
     gpu::{self, Renderer, SkinVertex, SkinnedModel, StaticVertex, Texture},
     scene::Surface,
 };
-use std::{collections::HashMap, path::Path, sync::Arc};
+use std::{cell::RefCell, collections::HashMap, path::Path, sync::Arc};
 use tekken_pak::Scene;
 
 /// Where its light comes from.
@@ -75,7 +75,7 @@ impl native::Pack for Pack {
             Ok((name, r.texture_smooth(p.width(), p.height(), &p)))
         };
         let effects = fx::pictures().into_iter().map(picture).collect::<Result<_>>()?;
-        Ok((Box::new(guest), Box::new(Body { skins: skins(r, &look), effects, cells: c.effects.cells }), shown))
+        Ok((Box::new(guest), Box::new(Body { skins: skins(r, &look), effects, cells: c.effects.cells, hair: RefCell::default() }), shown))
     }
     fn arena(&self, r: &Renderer, dir: &Path, id: &str) -> Result<(Scene, Box<dyn native::Stage>, String)> {
         let c = catalog(dir)?;
@@ -125,6 +125,8 @@ struct Body {
     skins: Vec<(SkinnedModel, Option<bool>)>,
     effects: HashMap<&'static str, Arc<Texture>>,
     cells: fx::Cells,
+    /// What hangs from a pose of another game.
+    hair: RefCell<Option<Hair>>,
 }
 
 fn skins(r: &Renderer, look: &Look) -> Vec<(SkinnedModel, Option<bool>)> {
@@ -157,7 +159,13 @@ impl Drawn for Body {
     fn draw<'a>(&'a self, r: &Renderer, guest: &dyn Native, foreign: Option<&[Mat4]>, grow: Mat4, out: &mut Vec<&'a SkinnedModel>) {
         let Some(guest) = native::own::<Guest>(guest) else { return };
         let loose = foreign.is_none() && guest.loose();
-        let pose = foreign.map_or_else(|| guest.matrices(), <[_]>::to_vec);
+        let mut pose = foreign.map_or_else(|| guest.matrices(), <[_]>::to_vec);
+        let hair = &mut *self.hair.borrow_mut();
+        if foreign.is_some() {
+            guest.drape(hair, &mut pose);
+        } else {
+            *hair = None;
+        }
         let bones: Vec<_> = pose.iter().zip(guest.inverse_bind()).map(|(m, rest)| grow * *m * *rest).collect();
         for (skin, _) in self.skins.iter().filter(|s| s.1.is_none_or(|l| l == loose)) {
             r.update_bones(skin, &bones);
