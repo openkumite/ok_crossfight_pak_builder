@@ -55,6 +55,15 @@ pub fn actions(p: Pad) -> Buttons {
 /// The most bodies one fighter goes through.
 pub(super) const FORMS: usize = 6;
 
+/// `other` as a Dead or Alive 2 fighter's throw sees them: it reaches for the hips of its own slim fighters, and broad
+/// bodies here, or those who lie, keep it further away.
+pub(super) fn doa2_foe(d: &doa2::action::crossover::Cross, other: &View) -> View {
+    let near = if d.f.sides[0].state == 0x10 { (other.position - d.position()).with_y(0.) } else { Vec3::ZERO };
+    let position = other.position - near.clamp_length_max(if other.down { 0.6 } else { 0.2 });
+    // (the guard button gets up who lies)
+    View { position, guard: other.guard && !other.down, ..other.clone() }
+}
+
 impl Fighter {
     pub fn tekken(title: Title, assets: &Assets, model: usize) -> Result<Self> {
         anyhow::ensure!(matches!(title, Title::T3 | Title::Ttt), "invalid Tekken pack");
@@ -188,7 +197,13 @@ impl Fighter {
             }
             Self::Tekken4(g) => g.crossover_step(pad, other, axis),
             Self::Virtua(v) => v.fight.crossover_step(&v.setup, b, other, axis),
-            Self::Doa(g, _) => g.step([b.g, b.p, b.k], [b.left, b.right, b.up, b.down], other, axis),
+            Self::Doa(g, _) => {
+                if other.down {
+                    // the one who lies gets up at the other game's time, not at this one's
+                    (g.f.sides[1].gcc8, g.f.sides[1].gcb8) = (0, 30);
+                }
+                g.step([b.g, b.p, b.k], [b.left, b.right, b.up, b.down], &doa2_foe(g, other), axis)
+            }
             Self::Soul(g) => g.step(pad, other, axis, phase),
             Self::Mkd(g) => g.step(pad, other, axis, phase),
             Self::Tobal(g) => g.step(pad, other, axis, phase),

@@ -54,6 +54,8 @@ pub struct Party {
     pub winner: Option<usize>,
     pub out: [bool; MAX],
     knockout: [u8; MAX],
+    /// How long each of the winners celebrates.
+    celebration: [u32; MAX],
     pub targets: [usize; MAX],
     pub hits: Vec<(usize, usize, Contact)>,
 }
@@ -70,6 +72,7 @@ impl Party {
             winner: None,
             out: [false; MAX],
             knockout: [0; MAX],
+            celebration: [0; MAX],
             targets: [0; MAX],
             hits: vec![],
         };
@@ -183,7 +186,13 @@ impl Party {
         let z = game.screen_right.cross(Vec3::Y);
         let (a, b) = (game.spawn[0], game.spawn[1]);
         let mid = (a + b) * 0.5;
-        let layout = if self.count() == 3 { [a - z * 0.55, b - z * 0.55, mid + z * 1.35, mid] } else { [a - z * 0.82, b - z * 0.82, a + z * 0.82, b + z * 0.82] };
+        let layout = if self.count() == 3 {
+            [a - z * 0.55, b - z * 0.55, mid + z * 1.35, mid]
+        } else {
+            // (who stands in front starts further out, clear of the partner behind)
+            let out = (b - a) * 0.15;
+            [a - z * 0.82, b - z * 0.82, a + z * 0.82 - out, b + z * 0.82 + out]
+        };
         let spawn: [Vec3; MAX] = std::array::from_fn(|i| {
             let origin = game.spawn[i % 2];
             let p = game.bound_position(origin, layout[i], false).0;
@@ -249,7 +258,8 @@ impl Party {
             if busy[i] || self.out[i] {
                 continue;
             }
-            let Some(j) = self.target(game, i) else { continue };
+            // (with nobody left to fight the winners end their moves)
+            let j = self.target(game, i).unwrap_or(self.targets[i]);
             self.targets[i] = j;
             let auto = ai[i] && phase == Phase::Fight && self.health(game, i) > 0;
             let (f, r) = self.seat_mut(game, i);
@@ -424,6 +434,67 @@ impl Party {
             }
         }
     }
+    fn next_round(&mut self, game: &mut Match) {
+        if self.wins.iter().any(|&v| v >= game.rounds) {
+            game.phase = Phase::Over
+        } else {
+            self.reset(game)
+        }
+    }
+    fn won(&self, i: usize) -> bool {
+        !self.out[i] && self.winner == Some(self.rules.side(i))
+    }
+    /// The winners who still stand turn to the camera, side by side.
+    fn celebrate(&mut self, game: &mut Match) {
+        game.phase = Phase::Result;
+        game.phase_frame = 0;
+        self.celebration = [0; MAX];
+        let x = game.screen_right;
+        let mut seats: Vec<_> = (0..self.count()).filter(|&i| self.won(i)).collect();
+        seats.sort_by(|&a, &b| self.view(game, a).position.dot(x).total_cmp(&self.view(game, b).position.dot(x)));
+        let mid = seats.iter().map(|&i| self.view(game, i).position).sum::<Vec3>() / seats.len().max(1) as f32;
+        let mut places: Vec<_> = (0..seats.len()).map(|k| game.bound_position(mid, mid + x * (k as f32 - 0.5 * (seats.len() - 1) as f32) * 2., false).0).collect();
+        // (a wall beside one sends the other further off)
+        if let [a, b] = &mut places[..] {
+            *a = game.bound_position(*a, *b - x * 2., false).0;
+            *b = game.bound_position(*b, *a + x * 2., false).0;
+        }
+        for (&i, at) in seats.iter().zip(places) {
+            let at = at.with_y(game.ground_height(at, i % 2));
+            self.seat_mut(game, i).1.end();
+            let wins = self.wins[self.rules.side(i)];
+            self.celebration[i] = self.together(game, [i, self.targets[i]], |g| g.group_pose(at, wins));
+        }
+        self.show(game);
+    }
+    fn step_celebration(&mut self, game: &mut Match) {
+        for i in 0..self.count() {
+            if self.out[i] {
+                continue;
+            }
+            let won = self.won(i);
+            // (whose pose is over holds it, else they turn to the fight again)
+            if won && game.phase_frame > self.celebration[i] {
+                continue;
+            }
+            self.together(game, [i, self.targets[i]], |g| if won { g.step_group_pose() } else { g.advance_seat(0, Pad::default()) });
+        }
+        self.show(game);
+    }
+    fn show(&mut self, game: &mut Match) {
+        for i in 0..self.count() {
+            // (the bars stay as the fight left them)
+            let health = self.view(game, i).health;
+            self.put(game, i, View { health, ..self.seen(game, i) });
+            let (f, r) = self.seat_mut(game, i);
+            let pose = r.pose(f);
+            if i < 2 {
+                game.pose_override[i] = pose
+            } else {
+                self.guests[i - 2].pose = pose
+            }
+        }
+    }
     pub fn step(&mut self, game: &mut Match, pads: [Pad; MAX], ai: [bool; MAX]) {
         if game.phase == Phase::Over {
             return;
@@ -433,10 +504,17 @@ impl Party {
         self.hits.clear();
         game.state.landings.clear();
         if game.phase == Phase::Ko && game.phase_frame >= 120 && self.links.is_empty() && !game.falling() {
-            if self.wins.iter().any(|&v| v >= game.rounds) {
-                game.phase = Phase::Over
+            if self.winner.is_some() {
+                self.celebrate(game)
             } else {
-                self.reset(game)
+                self.next_round(game)
+            }
+            return;
+        }
+        if game.phase == Phase::Result {
+            self.step_celebration(game);
+            if game.phase_frame >= self.celebration.into_iter().max().unwrap_or(0) || pads.iter().any(|p| p.start) {
+                self.next_round(game)
             }
             return;
         }

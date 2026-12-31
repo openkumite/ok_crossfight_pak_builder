@@ -69,7 +69,8 @@ impl Fighter {
             Self::Tekken(_, g) => g.fight.crossover_grab(&g.spheres()[0]),
             Self::Tekken4(t) => t.crossover_grab(),
             Self::Virtua(v) => v.fight.crossover_grab(&v.setup),
-            Self::Doa(d, _) => d.grab(other),
+            // (it has asked its own rules already, who say which throw is for one who crouches)
+            Self::Doa(d, _) => d.grab(other).map(|g| tekken_sim::crossover::Grab { low: other.crouch, ..g }),
             Self::Soul(b) => b.grab(other),
             Self::Mkd(b) => b.grab(other),
             Self::Bronx(b) => b.grab(other),
@@ -84,7 +85,7 @@ impl Fighter {
             _ => None,
         }
     }
-    pub(super) fn release(&mut self, v: &View) {
+    pub(crate) fn release(&mut self, v: &View) {
         match self {
             Self::Tekken(_, g) => g.fight.crossover_release(v.position, v.forward, v.health, v.down),
             Self::Tekken4(t) => t.crossover_release(v.position, v.forward, v.health, v.down),
@@ -388,7 +389,9 @@ impl Match {
                     g.volumes.iter_mut().for_each(|v| (v.from, v.to) = (v.from + by, v.to + by));
                 }
             }
-            if !g.touches(other) {
+            // (nor do its throws of one who lies need another's leave)
+            let floored = other.down && other.health > 0 && !other.invulnerable && matches!(self.fighters[i], Fighter::Doa(..));
+            if !floored && !g.touches(other) {
                 continue;
             }
             let connected = match &mut self.fighters[i] {
@@ -401,7 +404,7 @@ impl Match {
                     false
                 }
                 Fighter::Doa(d, _) => {
-                    d.begin_throw(other);
+                    d.begin_throw(&super::participants::doa2_foe(d, other));
                     false
                 }
                 Fighter::Virtua(v) => {

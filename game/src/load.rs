@@ -147,8 +147,9 @@ impl Loader<'_> {
                 }
                 // her parts take the arena's ambient by VF4's share, not whole (DOA2's colour x (ambient + lights)):
                 // the colour scale and highlight by the share, her own lights' colours divided by it (draw)
+                // (on this game's own stages nothing is to be made up for)
                 for ((_, m, _), l) in bodies.iter().zip(&ch.part_lights) {
-                    if l[10] != 6.0 {
+                    if l[10] != 6.0 && !self.cage {
                         let mut l = *l;
                         // (2..5 the colour scale, 5 its alpha, 6..9 the highlight's colour)
                         for i in [2, 3, 4, 6, 7, 8] {
@@ -163,7 +164,7 @@ impl Loader<'_> {
 
                 let sounds = if self.audio { doa2_pak::bout::Sounds::load(&doa2_root) } else { None };
                 let controller = Fighter::Doa(Box::new(cross), ch.clone());
-                let body = Doa2Body { ch, bodies, faces, cloths, chains, chains_on: false, sounds };
+                let body = Doa2Body { ch, at_home: self.cage, bodies, faces, cloths, chains, chains_on: false, sounds };
                 Ok((controller, Body::Doa(Box::new(body)), display.into()))
             }
             Title::Br1 | Title::Br2 => {
@@ -343,6 +344,7 @@ impl Runtime {
         let mut vf_code = None;
         let mut vf_arena = None;
         let mut spawn = None;
+        let (mut t4_stage, mut t4_song) = (None, None);
         let mut cage_number = None;
         let mut soul_arena = None;
         let mut beast = None;
@@ -425,6 +427,7 @@ impl Runtime {
                 let scene = load_scene(&renderer, title_id, &t4_root, stage);
                 ensure!(!scene.sky.is_empty() || !scene.statics.is_empty(), "Tekken 4 arena did not load");
                 spawn = t4_spawn(&t4_root, stage)?;
+                t4_stage = Some(stage);
                 let track = ttt::t4_music(&t4_root, stage);
 
                 (Some(scene), track, title)
@@ -655,6 +658,9 @@ impl Runtime {
                 super::tobal2::play_song(&assets(root, title_id), stage_name.parse()?).unwrap_or_else(|e| log::warn!("Tobal 2 music unavailable: {e:#}"));
             } else {
                 a.music(track.as_ref());
+                if title_id == Title::T4 {
+                    t4_song = track.as_ref().zip(t4_stage).and_then(|(t, stage)| tekken_pak::t4song::Song::new(&t4_root, &ttt::t4_entry(&t4_root, stage)?, t));
+                }
             }
         }
 
@@ -701,6 +707,7 @@ impl Runtime {
             input_frame: 0,
             replay_start: None,
             audio,
+            t4_song,
             paused: false,
             menu: None,
             quiet: ["--no-music", "--no-sfx"].map(|off| args.iter().any(|a| a == off)),
@@ -1031,9 +1038,13 @@ fn group_knockouts_survive_native_recovery_until_rematch() -> Result<()> {
     let args = ["--player", "t3:0:1", "--opponent", "br1:MIT:1", "--player3", "br2:YUG:1", "--player4", "doa2:kasumi:00", "--stage", "ttt:1", "--ai", "1,2,3,4", "--rounds", "1"].map(String::from);
     let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
     let mut defeated = [false; MAX];
-    for _ in 0..4200 {
+    let mut poses = std::collections::HashSet::new();
+    for _ in 0..4800 {
         run.step_all([Pad::default(); MAX])?;
         let party = run.party.as_ref().context("missing party")?;
+        if let (CrossPhase::Result, Some(w)) = (run.game.phase, party.winner) {
+            poses.insert(format!("{:?}", party.view(&run.game, w).hurt));
+        }
         for (i, ko) in defeated.iter_mut().enumerate() {
             let hp = party.health(&run.game, i);
             ensure!(!*ko || hp == 0, "defeated seat {} regained life", i + 1);
@@ -1045,6 +1056,7 @@ fn group_knockouts_survive_native_recovery_until_rematch() -> Result<()> {
     }
     assert!(run.game.phase == CrossPhase::Over);
     assert!(defeated.contains(&true));
+    assert!(poses.len() > 30, "the winner stands still: {} poses", poses.len());
     assert_eq!(run.party.as_ref().context("missing party")?.out, defeated);
     run.restart();
     let party = run.party.as_ref().context("missing party")?;
@@ -1491,5 +1503,48 @@ fn tekken_2_arenas_play_the_arcades_songs() -> Result<()> {
         ensure!(kumite_fs::exists(&path), "{} is missing", path.display());
         ensure!((0..99).all(|n| songs.music_column(n, 0).is_none_or(|t| t.file != path)), "{}: arranged", s["name"]);
     }
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "needs converted packs in OPENKUMITE_ASSETS"]
+fn doa2_throws_who_crouches_or_lies() -> Result<()> {
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let renderer = Renderer { size: [320., 180.] };
+    let loader = Loader { root: &root, renderer: &renderer, vf_stage: None, floor: None, floor_y: 0., br3: false, cage: false, audio: false };
+    let load = |id| -> Result<_> { Ok(loader.player(&Choice::parse(id)?, false)?.0) };
+    let mut missed = vec![];
+    for (who, lies) in [("doa2:kasumi", false), ("doa2:tina", false), ("doa2:bayman", false), ("doa2:bayman", true)] {
+        for other in ["t4:Paul:1", "vf4:JDK", "doa3:hitomi", "ttt:jin", "lastbronx:yoko", "mkd:scorpion"] {
+            let mut m = Match::new([load(who)?, load(other)?], None, false);
+            // (they get up, or duck away, each at their own time)
+            let mut lands = |gap: f32, when: u32, back: bool| {
+                m.spawn = [Vec3::X * -gap / 2., Vec3::X * gap / 2.];
+                m.reset_round();
+                m.phase = CrossPhase::Fight;
+                m.throws = [0; 2];
+                if lies {
+                    m.fighters[1].release(&tekken_sim::crossover::View { down: true, position: Vec3::X * gap / 2., forward: Vec3::NEG_X, health: 10000, ..Default::default() });
+                    (m.views[1].down, m.views[1].guard) = (true, false);
+                }
+                let mut floored = false;
+                for t in 0..500 {
+                    // (down and the throw's two buttons, against one who ducks)
+                    let throw = Pad { down: t < when + 3, left: back && t < when + 3, buttons: if (when..when + 3).contains(&t) { 3 } else { 0 }, ..Pad::default() };
+                    let before = m.views[1].clone();
+                    m.step_pads([throw, Pad { down: !lies, right: !lies && when == 10, ..Pad::default() }]);
+                    if m.grappling() == Some(0) && m.throws[0] == 0 {
+                        floored = if lies { before.down } else { before.crouch };
+                    }
+                }
+                floored && m.throws[0] == 1 && m.views[1].health < 10000 && m.grappling().is_none()
+            };
+            if ![0.6, 0.9, 1.2, 1.5].into_iter().any(|gap| [4, 10, 20].into_iter().any(|when| [false, true].into_iter().any(|back| lands(gap, when, back)))) {
+                missed.push(format!("{who} {other} lies {lies}"));
+            }
+        }
+    }
+    ensure!(missed.is_empty(), "{}", missed.join("\n"));
     Ok(())
 }
