@@ -104,10 +104,16 @@ impl Match {
         self.state.result_camera = None;
         self.state.loser_camera = None;
         let Some(w) = self.state.winner else { return };
-        let origin = self.solo_origin();
+        self.state.result_frames = self.state.phase_frame + self.winner_pose(w, self.solo_origin());
+        self.refresh();
+        self.result_partner_pose();
+    }
+
+    /// Starts the celebration of the fighter in seat `w`, for so many ticks.
+    fn winner_pose(&mut self, w: usize, origin: Vec3) -> u32 {
         let [left, right] = &mut self.fighters;
         let (own, other) = if w == 0 { (left, right) } else { (right, left) };
-        let frames = match own {
+        match own {
             Fighter::Soul(b) => b.pose(origin, self.state.screen_right.cross(Vec3::Y), true),
             Fighter::Mkd(b) => {
                 b.pose(origin, self.state.screen_right.cross(Vec3::Y), true);
@@ -118,7 +124,7 @@ impl Match {
                 60
             }
             Fighter::Bronx(b) => b.win(origin, self.state.screen_right.cross(Vec3::Y)),
-            Fighter::Native(b) => b.win(origin, self.state.screen_right.cross(Vec3::Y)),
+            Fighter::Native(b) => b.win(origin, self.state.screen_right.cross(Vec3::Y)).min(600),
             Fighter::Psx(b) => b.pose(origin, self.state.screen_right.cross(Vec3::Y), true),
             Fighter::BloodyRoar(b) => b.victory(origin, self.state.screen_right.cross(Vec3::Y), self.state.wins[w] >= self.state.rounds),
             Fighter::Doa(d, _) => d.victory(self.state.wins[w] as usize).clamp(180, 600),
@@ -143,22 +149,61 @@ impl Match {
                     // Tag sets the solo winner's heading from the stage light before
                     // starting the camera, independent of the defeated opponent.
                     t.pose_places(0, false, [alias; 2]);
-                    if self.state.floors.is_some() {
-                        t.fight.fighters[0].position = origin.with_y(0.) * tekken::UNITS;
-                        t.fight.fighters[0].floor = origin.y * tekken::UNITS;
-                    }
-                    let cam = EndCam::winner(t.camera.data(), &t.subject(0), self.state.wins[w] % 2 == 1, 0, &mut |_| 0);
-                    t.camera_mode = tekken::CameraMode::End { cam, who: 0 };
-                    t.step_camera_only();
-                    t.fight.fighters[0].current_move(&t.fight.data).frames.clamp(180, 600)
                 } else {
-                    180
+                    // Tekken 3 picks by the frame counter; Xiaoyu in her school uniform never does her handstand.
+                    let uniform = t.bodies[0].model_record == 71 + 4 * 0x26;
+                    let pick = if uniform { 1 + self.state.frame as usize % 3 } else { self.state.frame as usize & 1 };
+                    let win = &t.camera.data().end.motions.win;
+                    let f = &mut t.fight.fighters[0];
+                    if !win.get(pick).is_some_and(|&alias| f.play_alias(alias)) {
+                        win.first().map(|&alias| f.play_alias(alias));
+                    }
                 }
+                if self.state.floors.is_some() {
+                    t.fight.fighters[0].position = origin.with_y(0.) * tekken::UNITS;
+                    t.fight.fighters[0].floor = origin.y * tekken::UNITS;
+                }
+                let cam = EndCam::winner(t.camera.data(), &t.subject(0), self.state.wins[w] % 2 == 1, 0, &mut |_| 0);
+                t.camera_mode = tekken::CameraMode::End { cam, who: 0 };
+                t.step_camera_only();
+                t.fight.fighters[0].current_move(&t.fight.data).frames.clamp(180, 600)
             }
-        };
-        self.state.result_frames = self.state.phase_frame + frames;
-        self.refresh();
-        self.result_partner_pose();
+        }
+    }
+
+    /// As [`Self::winner_pose`], of one of a group's winners, who is in seat 0 for it.
+    pub(super) fn group_pose(&mut self, origin: Vec3, wins: u32) -> u32 {
+        let front = self.state.screen_right.cross(Vec3::Y);
+        // (in a duel the camera goes round to these; a group's stays)
+        if matches!(self.fighters[0], Fighter::Tekken(..) | Fighter::Tekken4(_) | Fighter::Virtua(_) | Fighter::Doa(..)) {
+            self.fighters[0].reset(origin, origin + front, true);
+        }
+        self.state.wins[0] = wins;
+        let frames = self.winner_pose(0, origin);
+        if let Fighter::Tekken(_, t) = &mut self.fighters[0] {
+            let f = &mut t.fight.fighters[0];
+            f.position = origin.with_y(0.) * tekken::UNITS;
+            f.yaw = front.x.atan2(front.z);
+            f.root_yaw = f.yaw;
+        }
+        // (a pose made for two goes to where the other one lies)
+        if let Fighter::Tekken4(t) = &mut self.fighters[0] {
+            t.crossover_shift(0, (origin - t.crossover_position()).with_y(0.));
+        }
+        self.state.wins[0] = 0;
+        // shortcut: a pose made for two is shown without its partner, until a group's loser can lend a body
+        self.state.result_pair = None;
+        self.state.result_contact = None;
+        frames
+    }
+    pub(super) fn step_group_pose(&mut self) {
+        // (they turn to the one they face: that is the camera)
+        let foe = self.state.views[1].position;
+        self.state.views[1].position = self.state.views[0].position + self.state.screen_right.cross(Vec3::Y) * 2.;
+        self.state.winner = Some(0);
+        self.step_result_pose(0);
+        self.state.winner = None;
+        self.state.views[1].position = foe;
     }
 
     fn result_subject(&self, seat: usize, data: &tekken_sim::camera::CameraData) -> Subject {

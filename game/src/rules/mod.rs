@@ -237,7 +237,7 @@ impl Match {
                 action_camera: None,
                 air_frames: [0; 2],
                 down_frames: [0; 2],
-                spawn: [Vec3::new(-0.8, floor, 0.0), Vec3::new(0.8, floor, 0.0)],
+                spawn: [Vec3::new(-1.0, floor, 0.0), Vec3::new(1.0, floor, 0.0)],
             },
         };
         m.reset_round();

@@ -91,6 +91,8 @@ const AMBIENT_SHARE: f32 = 0.5;
 /// The second seat's Dead or Alive 2 costume as drawn (doa2play's Bout parts): its chains, cloths and face.
 struct Doa2Body {
     ch: Arc<ok_pak_assets::Character>,
+    /// On one of its own game's stages, whose lights are its own.
+    at_home: bool,
     bodies: Vec<(bool, SkinnedModel, Vec<u32>)>,
     faces: (doa2::face::Targets, Vec<usize>),
     cloths: (doa2::cloth::Cloths, Vec<usize>),
@@ -157,7 +159,7 @@ impl Doa2Body {
         }
         let skin = self.ch.skin_matrices(&nodes, glam::Mat4::IDENTITY);
         // the arena's key and first other light as the fighter's own lights 0 and 1 (the arena is not a DOA2 stage)
-        let own = light.map(|l| [(l.toward, l.key / AMBIENT_SHARE), l.more.map_or((l.toward, Vec3::ZERO), |m| (m[0].1, m[0].0 / AMBIENT_SHARE))]);
+        let own = light.filter(|_| !self.at_home).map(|l| [(l.toward, l.key / AMBIENT_SHARE), l.more.map_or((l.toward, Vec3::ZERO), |m| (m[0].1, m[0].0 / AMBIENT_SHARE))]);
         let shown: Vec<_> = skin.iter().map(|m| grow * *m).collect();
         for (_, m, _) in &self.bodies {
             r.update_bones(m, &shown);
@@ -231,6 +233,8 @@ struct Runtime {
     input_frame: usize,
     replay_start: Option<u64>,
     audio: Option<Audio>,
+    /// A Tekken 4 arena's song, which a K.O. ends and the next FIGHT! takes up again.
+    t4_song: Option<tekken_pak::t4song::Song>,
     paused: bool,
     /// The menu over the match.
     menu: Option<crate::picker::Pause>,
@@ -385,6 +389,14 @@ impl Runtime {
         self.overlay.step(&board(&self.game, self.party.as_deref(), &self.names, &self.guests));
         self.effects(landed);
         self.sounds(phase, before, gauge);
+        let g = &self.game;
+        let (winner, wins) = self.party.as_ref().map_or((g.winner, &g.wins[..]), |p| (p.winner, &p.wins[..]));
+        let cue = song_cue(g.phase, winner.is_some() && g.clock > 0 && g.training.is_none(), wins.iter().sum());
+        if let (Some(song), Some(audio)) = (&mut self.t4_song, &mut self.audio)
+            && let Some(track) = song.step(cue)
+        {
+            audio.music(Some(&track));
+        }
         if let (Some(stage), Some(v)) = (&mut self.vf_stage, self.game.vf()) {
             // A guest stage may have no VF4 fighter. Supply the real life
             // difference to its effects in VF4 units, independent of the host.
@@ -632,6 +644,7 @@ impl Runtime {
         let calls = self.announcer.as_ref().or(self.tag_sound.as_ref());
         if phase != CrossPhase::Result
             && g.phase == CrossPhase::Result
+            && self.party.is_none()
             && g.winner.is_none()
             && let Some(announcer) = calls
             && let Some(sound) = announcer.announce(tekken::bout::Announcement::Draw, [true; 2])
@@ -670,7 +683,7 @@ impl Runtime {
             {
                 self.voice_count[i] += guest.calls().iter().filter(|c| c.voice.is_some()).count() as u64;
                 self.sound_count += mkd::play(guest.calls().iter().cloned());
-                if phase != CrossPhase::Result && g.phase == CrossPhase::Result && g.winner == Some(i) {
+                if phase != CrossPhase::Result && g.phase == CrossPhase::Result && self.party.as_ref().map_or(g.winner == Some(i), |p| p.winner == Some(p.rules.side(i))) {
                     self.sound_count += mkd::play(mk_deception_pak::sound::winner(guest.name()));
                 }
             }
@@ -1291,6 +1304,30 @@ impl Runtime {
         }
         report
     }
+}
+
+/// What a Tekken 4 arena's song hears of round `round` (from 1): a draw and a time up leave it alone.
+fn song_cue(phase: CrossPhase, knocked_out: bool, round: u32) -> tekken_pak::t4song::Cue {
+    use tekken_pak::t4song::Cue;
+    match phase {
+        CrossPhase::Ko if knocked_out => Cue::Over(round),
+        CrossPhase::Fight => Cue::Fight,
+        _ => Cue::None,
+    }
+}
+
+#[test]
+fn a_knockout_ends_the_song_and_the_next_fight_takes_it_up() {
+    use tekken_pak::{rules::sound::Track, t4song::Song};
+    let track = Track { looped: true, ..Track::plain(std::path::Path::new("/x/a.flac"), false) };
+    let entry = serde_json::json!({"music": "a.flac", "seconds": 40.0, "parts": [0.0, 10.0, 20.0], "rounds": true, "ending": {"file": "ko.flac", "seconds": 9.0}});
+    let mut song = Song::new(std::path::Path::new("/x"), &entry, &track).unwrap();
+    let mut hear = |phase, ko| song.step(song_cue(phase, ko, 1)).map(|t| (t.file.file_name().unwrap().to_owned(), t.start));
+    assert_eq!(hear(CrossPhase::Fight, false), None);
+    assert_eq!(hear(CrossPhase::Ko, false), None, "a time up");
+    assert_eq!(hear(CrossPhase::Ko, true), Some(("ko.flac".into(), 0.)));
+    assert_eq!([CrossPhase::Ko, CrossPhase::Result, CrossPhase::Ready].map(|p| hear(p, true)), [None, None, None]);
+    assert_eq!(hear(CrossPhase::Fight, true), Some(("a.flac".into(), 10.)));
 }
 
 /// Tekken 4's hit sound by what struck and how hard, as its own fight picks it.
