@@ -218,6 +218,8 @@ struct Runtime {
     game: Match,
     feet: crate::rules::FootPlacement,
     sway: [tekken::Cloth; MAX],
+    /// ... and Tekken 4's hair and sashes in a pose of another game.
+    hang: [Option<tekken::t4::Swing>; MAX],
     bodies: [Body; 2],
     party: Option<Box<Party>>,
     guests: Vec<(Body, String)>,
@@ -382,6 +384,10 @@ impl Runtime {
             match (body, f) {
                 (Body::Doa(b), Fighter::Doa(d, _)) => b.step(d, pose, phase != self.game.phase && matches!(self.game.phase, CrossPhase::Ready | CrossPhase::Replay | CrossPhase::Result)),
                 (Body::Virtua(b), Fighter::Virtua(v)) => b.step(&v.setup, &v.fight, pose),
+                (_, Fighter::Tekken4(t)) => match pose {
+                    Some(pose) => t.crossover_hang(&mut self.hang[i], &mut pose.to_vec(), true),
+                    None => self.hang[i] = None,
+                },
                 _ => {}
             }
         }
@@ -1064,6 +1070,9 @@ impl Runtime {
                         let local = glam::Mat4::from_translation(Vec3::NEG_Y * game.ground_height(pos, i % 2)) * place;
                         let walls = game.walls.as_ref().map_or(&[][..], |w| &w.segments[..]);
                         self.sway[i].apply(character, game.frame, local, &mut pose, walls, Vec3::ZERO);
+                    }
+                    if let (Fighter::Tekken4(t), Some(_), hair @ Some(_)) = (f, paired, &mut self.hang[i]) {
+                        t.crossover_hang(hair, &mut pose, false);
                     }
                     let place = grow * place;
                     let skin = character.skin_matrices(&pose, place);

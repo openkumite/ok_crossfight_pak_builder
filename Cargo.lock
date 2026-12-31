@@ -946,7 +946,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crossfight_pak"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
@@ -2337,7 +2337,7 @@ dependencies = [
 [[package]]
 name = "kofmi2_pak"
 version = "0.4.0"
-source = "git+https://github.com/openkumite/ok_kofmi2_pak_builder?branch=main#611e4f272d1f6e521653fff63fc66e4331da761f"
+source = "git+https://github.com/openkumite/ok_kofmi2_pak_builder?branch=main#ecfd10fedff9ec3a31e5ade6937b3efefc14aa1a"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -2484,8 +2484,8 @@ dependencies = [
 
 [[package]]
 name = "lastbronx_pak"
-version = "0.4.1"
-source = "git+https://github.com/openkumite/ok_lastbronx_pak_builder?branch=main#27fe05a086438bf80cc228c59a22772e0a782f10"
+version = "0.5.0"
+source = "git+https://github.com/openkumite/ok_lastbronx_pak_builder?branch=main#d338c23f912557a0bcd49b53755e23bfc2d9d9e5"
 dependencies = [
  "anyhow",
  "glam",
@@ -3114,7 +3114,7 @@ dependencies = [
 
 [[package]]
 name = "ok_crossfight_pak_builder"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "anyhow",
  "doa2_pak",
@@ -3282,7 +3282,7 @@ dependencies = [
 [[package]]
 name = "ok_kofmi2_pak_builder"
 version = "0.4.0"
-source = "git+https://github.com/openkumite/ok_kofmi2_pak_builder?branch=main#611e4f272d1f6e521653fff63fc66e4331da761f"
+source = "git+https://github.com/openkumite/ok_kofmi2_pak_builder?branch=main#ecfd10fedff9ec3a31e5ade6937b3efefc14aa1a"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3293,7 +3293,7 @@ dependencies = [
 [[package]]
 name = "ok_lastbronx_converter"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_lastbronx_converter?branch=main#713596225d97089304c54b682acbba55b8736244"
+source = "git+https://github.com/openkumite/ok_lastbronx_converter?branch=main#11dfcaeb044ceee65c4a7a1c228aa3f8396d19d8"
 dependencies = [
  "anyhow",
  "image",
@@ -3304,8 +3304,8 @@ dependencies = [
 
 [[package]]
 name = "ok_lastbronx_pak_builder"
-version = "0.4.1"
-source = "git+https://github.com/openkumite/ok_lastbronx_pak_builder?branch=main#27fe05a086438bf80cc228c59a22772e0a782f10"
+version = "0.5.0"
+source = "git+https://github.com/openkumite/ok_lastbronx_pak_builder?branch=main#d338c23f912557a0bcd49b53755e23bfc2d9d9e5"
 dependencies = [
  "anyhow",
  "image",
@@ -3575,7 +3575,7 @@ dependencies = [
 [[package]]
 name = "ok_tekken5_pak_builder"
 version = "0.10.0"
-source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#27635c90489451411e03c59f1dade459c47f9106"
+source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#1c497e72d5827f167096ca816e17fdb8e79d4baf"
 dependencies = [
  "anyhow",
  "glam",
@@ -3594,7 +3594,7 @@ dependencies = [
 [[package]]
 name = "ok_tekken_pak_builder"
 version = "0.1.19"
-source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#25da7d911d51a62b7a28ba141f545cb12804c983"
+source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#503b781a4ba8994d7b053136fb8f4d4400fd343a"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3688,7 +3688,7 @@ dependencies = [
 [[package]]
 name = "ok_vf4_pak_builder"
 version = "0.1.4"
-source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#7fd4ade339883c3618b3957b6ac5b744ad541c28"
+source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#49bb117ace4f78b63e8487021ade2be60a71fb1d"
 dependencies = [
  "anyhow",
  "ok_pak_common",
@@ -5099,7 +5099,7 @@ dependencies = [
 [[package]]
 name = "tekken5_pak"
 version = "0.10.0"
-source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#27635c90489451411e03c59f1dade459c47f9106"
+source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#1c497e72d5827f167096ca816e17fdb8e79d4baf"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -5118,7 +5118,7 @@ dependencies = [
 [[package]]
 name = "tekken_pak"
 version = "0.1.19"
-source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#25da7d911d51a62b7a28ba141f545cb12804c983"
+source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#503b781a4ba8994d7b053136fb8f4d4400fd343a"
 dependencies = [
  "anyhow",
  "claxon",
@@ -5144,7 +5144,7 @@ dependencies = [
 [[package]]
 name = "tekken_sim"
 version = "0.1.19"
-source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#25da7d911d51a62b7a28ba141f545cb12804c983"
+source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#503b781a4ba8994d7b053136fb8f4d4400fd343a"
 dependencies = [
  "anyhow",
  "glam",
@@ -5597,7 +5597,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vf4_pak"
 version = "0.1.4"
-source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#7fd4ade339883c3618b3957b6ac5b744ad541c28"
+source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#49bb117ace4f78b63e8487021ade2be60a71fb1d"
 dependencies = [
  "anyhow",
  "ggrs",
