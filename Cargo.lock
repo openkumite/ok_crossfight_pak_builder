@@ -946,7 +946,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crossfight_pak"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
@@ -1213,8 +1213,8 @@ dependencies = [
 
 [[package]]
 name = "doa3_pak"
-version = "0.5.2"
-source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#219956cf1fca4e877f1186f12a22fb1c62e225fa"
+version = "0.5.3"
+source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#75dac87ee06f4ef62c9666f0402847ce6a3c877c"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -1434,7 +1434,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2353,7 +2353,7 @@ dependencies = [
 [[package]]
 name = "kumite_assets"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#ef3fcab5860be993828b4fcf6abbd1775e74b4f7"
+source = "git+https://github.com/openkumite/openkumite?branch=main#048080ca8c9dc299ec6cd2b59787228ae1d11221"
 dependencies = [
  "bytemuck",
  "glam",
@@ -2415,7 +2415,7 @@ dependencies = [
 [[package]]
 name = "kumite_pak"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#ef3fcab5860be993828b4fcf6abbd1775e74b4f7"
+source = "git+https://github.com/openkumite/openkumite?branch=main#048080ca8c9dc299ec6cd2b59787228ae1d11221"
 dependencies = [
  "anyhow",
  "serde",
@@ -2426,7 +2426,7 @@ dependencies = [
 [[package]]
 name = "kumite_sdk"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#ef3fcab5860be993828b4fcf6abbd1775e74b4f7"
+source = "git+https://github.com/openkumite/openkumite?branch=main#048080ca8c9dc299ec6cd2b59787228ae1d11221"
 dependencies = [
  "bytemuck",
  "ecolor",
@@ -2454,7 +2454,7 @@ dependencies = [
 [[package]]
 name = "kumite_view"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#ef3fcab5860be993828b4fcf6abbd1775e74b4f7"
+source = "git+https://github.com/openkumite/openkumite?branch=main#048080ca8c9dc299ec6cd2b59787228ae1d11221"
 dependencies = [
  "bytemuck",
  "glam",
@@ -3114,7 +3114,7 @@ dependencies = [
 
 [[package]]
 name = "ok_crossfight_pak_builder"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "anyhow",
  "doa2_pak",
@@ -3181,7 +3181,7 @@ dependencies = [
 [[package]]
 name = "ok_doa3_converter"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_doa3_converter?branch=main#9fbd8ecd80ed49c00d6714ed9d68467092196c5d"
+source = "git+https://github.com/openkumite/ok_doa3_converter?branch=main#0a7fcf8e93df7492851dccd9c184692da614e0ec"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3191,8 +3191,8 @@ dependencies = [
 
 [[package]]
 name = "ok_doa3_pak_builder"
-version = "0.5.2"
-source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#219956cf1fca4e877f1186f12a22fb1c62e225fa"
+version = "0.5.3"
+source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#75dac87ee06f4ef62c9666f0402847ce6a3c877c"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -4429,7 +4429,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5939,7 +5939,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]

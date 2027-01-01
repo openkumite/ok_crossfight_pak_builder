@@ -591,7 +591,8 @@ impl Stage {
         cage::within_walls(cam, focus, |p| seen.iter().any(|&s| ground.free(s, self.pen.there(p)) < 1.).then_some(false));
         let floor = ground.height(self.pen.there(cam.eye)) - self.pen.high;
         cam.eye.y = cam.eye.y.max(floor + 0.25);
-        cam.fog = self.own.fog;
+        // (mixed as the screen has it: in linear light a bright fog drowns what is dark)
+        (cam.fog, cam.gamma) = (self.own.fog, self.own.fog.is_some());
         cam.background = Some(self.own.background.unwrap_or(FAR));
     }
     fn light(&self) -> Option<StageLight> {

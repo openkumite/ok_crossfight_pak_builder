@@ -523,8 +523,8 @@ mod tests {
                     }
                     let pen = run.game.pen.as_ref().context("no edge")?;
                     let out = run.game.views.iter().map(|v| pen.hold(v.position).distance(v.position)).fold(0., f32::max);
-                    // (a throw may carry them on for as long as it lasts)
-                    let bound = run.game.phase == CrossPhase::Fight && run.game.grappling().is_none();
+                    // (a throw may carry them on for as long as it lasts, and who comes after one who falls waits beside them)
+                    let bound = run.game.phase == CrossPhase::Fight && run.game.grappling().is_none() && !run.game.falling();
                     ensure!(!bound || out < 0.05, "{out} m outside of {stage} at {t}");
                 }
                 run.game.reset_round();
