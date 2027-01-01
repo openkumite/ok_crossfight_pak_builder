@@ -3689,7 +3689,7 @@ dependencies = [
 [[package]]
 name = "ok_vf4_pak_builder"
 version = "0.1.9"
-source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#f2bfd896c27a760f11d37c93e7d70dfc8be563a6"
+source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#c1f1409462c673f104d2b9a08c6cafbedfd0ee69"
 dependencies = [
  "anyhow",
  "ok_pak_common",
@@ -5599,7 +5599,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vf4_pak"
 version = "0.1.9"
-source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#f2bfd896c27a760f11d37c93e7d70dfc8be563a6"
+source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#c1f1409462c673f104d2b9a08c6cafbedfd0ee69"
 dependencies = [
  "anyhow",
  "ggrs",

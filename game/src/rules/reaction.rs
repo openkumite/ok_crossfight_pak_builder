@@ -483,6 +483,12 @@ impl Reaction {
         true
     }
 
+    /// The pose `shown` of the form he had (`was`), on the bones of the one he has now.
+    pub(super) fn reformed(&self, f: &Fighter, was: Option<&Rig>, shown: &[Mat4], floor: f32) -> Option<Vec<Mat4>> {
+        let (own, was) = (f.rig(0)?, was?);
+        fitted(&own, was, shown, leg(&own)? / leg(was)?, self.grown, floor)
+    }
+
     /// Thrown to the floor: he lies and gets up as after any fall.
     pub(super) fn lie(&mut self, f: &Fighter, seen: &View, floor: f32, shown: Vec<Mat4>) {
         let lent = self.foe.as_ref().is_some_and(|b| b.knows(seen, None));
@@ -617,11 +623,16 @@ impl Reaction {
             // (he lies as he fell, and does not get up)
             self.stuck.iter_mut().for_each(|s| s.ticks = 1);
         } else if over && falls {
-            let shown = self.still(f).unwrap_or_default();
+            let mut shown = self.still(f).unwrap_or_default();
             let seen = View { down: true, ..self.view(f) };
             self.stuck = None;
+            let (form, rig) = (f.form_index(), f.rig(0));
             f.release(&seen);
-            self.lie(f, &seen, self.position(f).y, shown);
+            let floor = self.position(f).y;
+            if form != f.form_index() {
+                shown = self.reformed(f, rig.as_ref(), &shown, floor).unwrap_or_else(|| self.own_pose(f, 0));
+            }
+            self.lie(f, &seen, floor, shown);
             // (Tekken's burnt fall on their faces: shortcut 8, head where they looked)
             let own = if self.active { self.stand_mut().map_or(f, |b| &mut b.fighter) } else { f };
             if let Fighter::Tekken4(t) = own {

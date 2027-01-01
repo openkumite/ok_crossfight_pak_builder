@@ -1620,3 +1620,60 @@ fn a_lent_pose_has_all_the_bones() -> Result<()> {
     }
     Ok(())
 }
+
+/// A Beast whose last strength a throw takes lies as a human where it left him, and gets up over the floor.
+#[test]
+#[ignore = "needs converted packs in OPENKUMITE_ASSETS"]
+fn a_spent_beast_gets_up_as_a_human() -> Result<()> {
+    let root = PathBuf::from(std::env::var("OPENKUMITE_ASSETS")?);
+    let mut errors = vec![];
+    for code in ["ALI", "BAK", "BUS", "GAD", "JEN", "LON", "MAR", "RON", "SHU", "STU", "ULI", "YUG"] {
+        for (by, throw) in [("doa3:hitomi:1", 8), ("vf4:JDK:1", 3)] {
+            let args = ["--player", by, "--opponent", &format!("br3:{code}:1"), "--stage", "t4:arena", "--mute"].map(String::from);
+            let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+            let m = &mut run.game;
+            m.spawn = [Vec3::new(-0.39, 0., 0.), Vec3::new(0.39, 0., 0.)];
+            m.reset_round();
+            m.phase = CrossPhase::Fight;
+            let along = |m: &Match| -> Option<(Vec3, f32, f32)> {
+                use ok_pak_common::rig::Joint::*;
+                let rig = m.fighters[1].rig(0)?;
+                let pose = m.drawn_pose(None, 1, m.pose_override[1].as_deref());
+                let at = |j| Some(pose.get(rig.slot(j)?)?.w_axis.truncate());
+                let (head, hips) = (at(Head)?, at(ThighL)?.midpoint(at(ThighR)?));
+                Some(((head - hips).with_y(0.).normalize_or_zero(), hips.y, [at(FootL)?.y, at(FootR)?.y, head.y].into_iter().fold(hips.y, f32::min)))
+            };
+            let Fighter::BloodyRoar(b) = &mut m.fighters[1] else { anyhow::bail!("{code}") };
+            b.turned(100);
+            let [human, _] = b.rises();
+            if human[0] > 0.05 || human[1] < 0.5 {
+                errors.push(format!("{code} rises {human:?}"));
+            }
+            let (mut before, mut held, mut lies, mut low, mut turn) = (None, false, false, 0f32, 1f32);
+            for t in 0..400 {
+                let mut pads = [Pad::default(); 2];
+                if !held {
+                    (pads[0].right, pads[0].buttons) = (t % 50 > 20, if t % 50 < 3 { throw } else { 0 });
+                }
+                m.step_pads(pads);
+                let now = along(m).context("no rig")?;
+                if m.grappling() == Some(0) {
+                    held = true;
+                    before = Some(now);
+                } else if held {
+                    if let Some(was) = before.take() {
+                        turn = was.0.dot(now.0);
+                        lies = m.views[1].down && m.reactions[1].active();
+                    }
+                    low = low.min(now.2);
+                }
+            }
+            let Fighter::BloodyRoar(b) = &m.fighters[1] else { unreachable!() };
+            if !held || !lies || b.shown_beast() || turn < 0.5 || low < -0.15 {
+                errors.push(format!("{by} {code}: held {held} lies {lies} beast {} turn {turn} low {low}", b.shown_beast()));
+            }
+        }
+    }
+    ensure!(errors.is_empty(), "{}", errors.join("\n"));
+    Ok(())
+}

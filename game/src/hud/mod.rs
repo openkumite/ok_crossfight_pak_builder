@@ -135,7 +135,8 @@ impl Bars {
             }
             return;
         }
-        if game.beast().is_some() && matches!(phase, Phase::Result | Phase::Over) {
+        // (the winner is shown from so near that the head would be under the clock)
+        if matches!(phase, Phase::Result | Phase::Over) {
             if !paused {
                 result(&overlay);
             }
@@ -197,8 +198,7 @@ impl Bars {
                 };
                 t.draw(&painter, &v, art);
             }
-            Phase::Result | Phase::Over => result(&painter),
-            Phase::Intro | Phase::Fight | Phase::Replay => {}
+            Phase::Intro | Phase::Fight | Phase::Replay | Phase::Result | Phase::Over => {}
         }
     }
 }

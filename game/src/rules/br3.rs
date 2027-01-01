@@ -86,6 +86,17 @@ pub struct Fighter {
     pub(super) state: State,
 }
 
+/// The motion of getting up leaves it to the fight to raise the hips: here the limbs push them off the floor.
+fn rise(poses: &mut [Pose]) {
+    let lowest = |p: &Pose| p.slots.iter().map(|s| s.y).fold(f32::MAX, f32::min);
+    let Some(floor) = poses.first().map(lowest) else { return };
+    for p in poses {
+        let up = (floor - lowest(p)).max(0.);
+        p.slots.iter_mut().for_each(|s| s.y += up);
+        p.skin.iter_mut().for_each(|m| m.w_axis.y += up);
+    }
+}
+
 impl State {
     fn advance_change(&mut self, transforming: bool) {
         self.change = self.change.map(|t| t + 1).filter(|&t| t < if transforming { 76 } else { 16 });
@@ -133,8 +144,11 @@ impl Fighter {
         let mut forms = [BTreeMap::new(), BTreeMap::new()];
         for (i, form) in forms.iter_mut().enumerate() {
             for id in [0, 40, 108, 110].into_iter().chain(presentation.clips(i == 1)) {
-                let poses = sample(i == 1, id)?;
+                let mut poses = sample(i == 1, id)?;
                 ensure!(!poses.is_empty(), "BR3 motion {id} has no frames");
+                if id == 110 {
+                    rise(&mut poses);
+                }
                 form.insert(id, Clip { poses });
             }
         }
@@ -289,6 +303,20 @@ impl Fighter {
         self.pose().skin.iter().map(|m| world * *m).collect()
     }
 
+    /// A Beast with so much left.
+    #[cfg(test)]
+    pub(crate) fn turned(&mut self, gauge: i32) {
+        self.start_round(self.state.position, self.state.position + self.state.forward, true, gauge, false);
+    }
+    /// How far the limbs get under the floor they push off while getting up, and how high the hips are at last.
+    #[cfg(test)]
+    pub(crate) fn rises(&self) -> [[f32; 2]; 2] {
+        self.forms.each_ref().map(|f| {
+            let poses = &f[&110].poses;
+            let low = |p: &Pose| p.slots.iter().map(|s| s.y).fold(f32::MAX, f32::min);
+            [low(&poses[0]) - poses.iter().map(low).fold(f32::MAX, f32::min), poses[29].slots[1].y]
+        })
+    }
     pub fn beast(&self) -> bool {
         self.state.beast
     }
