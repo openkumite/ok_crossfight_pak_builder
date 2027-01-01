@@ -1,7 +1,7 @@
 //! The game as a pak: started, told what the players do, stepped and drawn by the engine.
 use super::*;
 use crate::picker::{Go, Menu, Next};
-use kumite_sdk::{Event, Touch};
+use kumite_sdk::{button, Event, Touch};
 use kumite_settings::KeyCode;
 use tekken_pak::gamepad::Gamepads;
 
@@ -41,6 +41,8 @@ struct Crossfight {
     message: Option<String>,
     screen: kumite_sdk::egui::Screen,
     pads: Gamepads,
+    /// What each player's pad holds this tick (`kumite_sdk::button`).
+    held: [u16; 4],
     keys: HashSet<KeyCode>,
     /// Whether the choice of a match, all of it buttons, has the fingers.
     touch_menu: bool,
@@ -98,8 +100,22 @@ impl kumite_sdk::Game for Crossfight {
         let report = args.iter().any(|a| a == "--report").then(|| number(&args, "--report", 0).unwrap_or(0));
         let direct = ["--player", "--opponent"].iter().any(|a| args.iter().any(|b| a == b));
         let menu = (!direct && show.is_none()).then(|| selector::menu(&root).with_opening());
-        let mut game =
-            Self { loading: None, show, root, args, menu, run: None, message: None, screen: Default::default(), pads: Gamepads::new(), keys: HashSet::new(), touch_menu: false, ticks: 0, report };
+        let mut game = Self {
+            loading: None,
+            show,
+            root,
+            args,
+            menu,
+            run: None,
+            message: None,
+            screen: Default::default(),
+            pads: Gamepads::new(),
+            held: [0; 4],
+            keys: HashSet::new(),
+            touch_menu: false,
+            ticks: 0,
+            report,
+        };
         if direct {
             let args = game.args.clone();
             game.start(&args);
@@ -144,6 +160,7 @@ impl kumite_sdk::Game for Crossfight {
                 _ => {}
             }
         }
+        self.held = devices.pads.map(|p| p.map_or(0, |p| p.pad));
         self.pads.take(devices.pads, pressed);
         if self.loading.is_some() {
             // (what is pressed now is meant for nobody)
@@ -384,9 +401,8 @@ impl Crossfight {
                 return Pad::default();
             }
             let mut pad = controllers[i ^ first].unwrap_or_default();
-            if run.party.as_ref().map_or_else(|| run.game.fighters[i].title(), |p| p.fighter(&run.game, i).title()) == Title::Br3 && pad.buttons & 8 != 0 {
-                pad.buttons = pad.buttons & !8 | 6;
-            }
+            let title = run.party.as_ref().map_or_else(|| run.game.fighters[i].title(), |p| p.fighter(&run.game, i).title());
+            pad.buttons = pad.buttons & !15 | original(title, self.held[i ^ first]);
             kumite_settings::controls::merge(keys[i], pad)
         });
         // (online the match goes on under the menu, without this player's hands)
@@ -404,5 +420,36 @@ impl Crossfight {
     }
 }
 
+/// A pad's buttons as the fighter's four commands, each where the fighter's own game has it by default.
+fn original(title: Title, pad: u16) -> u8 {
+    // square, triangle, cross, circle (X, Y, A, B on an Xbox pad), L1, L2, R1, R2
+    let to: [u8; 8] = match title {
+        Title::Vf4 => [1, 2, 2, 4, 3, 7, 6, 5],
+        Title::Doa2 => [1, 2, 3, 4, 1, 1, 7, 7],
+        Title::Doa3 => [4, 1, 8, 2, 4, 4, 4, 4],
+        Title::Br1 | Title::Br2 => [2, 0, 4, 8, 1, 0, 1, 0],
+        Title::Br3 => [2, 3, 4, 6, 1, 0, 1, 0],
+        Title::Mkd => [1, 2, 4, 8, 12, 10, 5, 3],
+        Title::Sc2 => [2, 8, 1, 4, 0, 0, 0, 0],
+        Title::Tobal2 => [2, 8, 4, 1, 0, 0, 0, 0],
+        Title::Ehrgeiz => [2, 4, 8, 1, 9, 0, 9, 0],
+        Title::ZeroDivide => [1, 8, 4, 2, 0, 0, 0, 1],
+        Title::SfEx3 => [1, 2, 4, 8, 0, 0, 2, 8],
+        _ => [1, 2, 4, 8, 0, 0, 0, 0],
+    };
+    button::ATTACKS.into_iter().chain(button::SHOULDERS).zip(to).filter(|(b, _)| pad & b != 0).fold(0, |all, (_, c)| all | c)
+}
+
 #[cfg(target_os = "wasi")]
 kumite_sdk::game!(Crossfight);
+
+#[test]
+fn a_pad_plays_each_fighter_as_in_the_game_of_origin() {
+    let [square, triangle, cross, circle] = button::ATTACKS;
+    let [_, _, r1, r2] = button::SHOULDERS;
+    assert_eq!([square, triangle, cross, circle, square | cross].map(|b| original(Title::T5, b)), [1, 2, 4, 8, 5]);
+    // guard, punch and kick are 1, 2 and 4
+    assert_eq!([square, cross, circle, r1].map(|b| original(Title::Vf4, b)), [1, 2, 4, 6]);
+    assert_eq!([square, circle, r1].map(|b| original(Title::Br3, b)), [2, 6, 1]);
+    assert_eq!([cross, r2].map(|b| original(Title::Mkd, b)), [4, 3]);
+}
