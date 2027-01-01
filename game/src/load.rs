@@ -83,7 +83,9 @@ impl Loader<'_> {
                 let size = size::of(title, &ch.name, controller.rig(0));
                 let body = skinned_character(renderer, &lit(&g.bodies[0].character, size), model, true);
                 // (Tekken Tag's costume by its own name, DEVIL and not "Devil / Angel")
-                let label = roster.ttt.as_ref().and_then(|t| t.name(model)).unwrap_or_else(|| ch.name.clone());
+                // (and Tekken 2's Angel is Devil's second)
+                let own = || if (ch.name.as_str(), ch.prefix.as_str(), c) == ("Devil", "t2", 1) { "Angel".into() } else { ch.name.clone() };
+                let label = roster.ttt.as_ref().and_then(|t| t.name(model)).unwrap_or_else(own);
                 Ok((controller, Body::Tekken(Box::new(body)), label))
             }
             Title::T4 => {

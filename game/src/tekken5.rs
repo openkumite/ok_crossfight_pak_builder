@@ -202,7 +202,7 @@ impl Drawn for Body {
         }
         for (n, added, vertices) in guest.effects(&mut self.air.borrow_mut(), eye, target) {
             let Some(picture) = self.effects.get(&n) else { continue };
-            let linear = |v: &Vertex| StaticVertex { color: [0, 1, 2, 3].map(|k| if k < 3 || added { v.color[k].powf(2.2) } else { v.color[k] }), ..still(v) };
+            let linear = |v: &Vertex| StaticVertex { color: [0, 1, 2, 3].map(|k| if k < 3 { v.color[k].powf(2.2) } else { v.color[k] }), ..still(v) };
             let list = vertices.iter().map(linear).collect();
             let (blended, lit) = if added { (vec![], list) } else { (list, vec![]) };
             sheets.push((picture.clone(), blended, lit, vec![]));
