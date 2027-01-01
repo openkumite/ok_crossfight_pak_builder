@@ -588,12 +588,22 @@ impl Runtime {
         if has(Title::T3) {
             if vfx.data.is_none() {
                 vfx = tekken::vfx::Vfx::new(&t3);
-                effect_root = t3.root;
+                effect_root = t3.root.clone();
             } else if let Some(tag) = &mut vfx.data
                 && let Some(data) = tekken::vfx::EffectsData::load(&t3)
             {
                 let file = "t3_atlas.png";
-                tag.bursts.insert("spark".into(), splash(&data, tag.sheets.len() + 1));
+                let before = tag.sheets.len();
+                tag.sheets.extend(data.sheets.iter().cloned());
+                let atlas = tag.sheets.len() + 1;
+                tag.bursts.insert("spark".into(), splash(&data, atlas));
+                // (their own sparks, and Tekken 2's beams)
+                for (&model, own) in &data.characters {
+                    let mut own = own.clone();
+                    own.sheet = if own.sheet == 0 { atlas } else { before + own.sheet };
+                    own.burst.iter_mut().for_each(|b| b.sheet += before);
+                    tag.characters.entry(model).or_insert(own);
+                }
                 if tag.objects_sheet == 0 {
                     tag.add_t3_objects(data, file);
                 } else {
@@ -693,7 +703,7 @@ impl Runtime {
             struck: [false; MAX],
             striker: body.map(Box::new),
             effect_sheets,
-            effect_root,
+            effect_roots: [effect_root, t3.root],
             game,
             bodies,
             party,

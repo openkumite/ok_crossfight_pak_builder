@@ -216,7 +216,8 @@ struct Runtime {
     /// Tekken 4's own hit sounds, for the blows neither fighter's game has one for.
     striker: Option<Box<tekken::t4::T4Fight>>,
     effect_sheets: HashMap<String, Option<Arc<gpu::Texture>>>,
-    effect_root: PathBuf,
+    /// Tekken Tag's effects, and Tekken 3's beside them.
+    effect_roots: [PathBuf; 2],
     game: Match,
     feet: crate::rules::FootPlacement,
     sway: [tekken::Cloth; MAX],
@@ -866,10 +867,14 @@ impl Runtime {
             false,
         );
         // (a win pose has its beam too: Devil's)
-        self.vfx.beams(fighters.iter().enumerate().filter_map(|(i, f)| match f {
-            Some(Fighter::Tekken(_, t)) => Some((i, &**t, 0)),
-            _ => None,
-        }));
+        let tekken = || {
+            fighters.iter().enumerate().filter_map(|(i, f)| match f {
+                Some(Fighter::Tekken(_, t)) => Some((i, &**t, 0)),
+                _ => None,
+            })
+        };
+        self.vfx.beams(tekken());
+        self.vfx.auras(tekken());
         self.vfx.crossover_objects(fighters.iter().flatten().filter_map(|f| match f {
             Fighter::Tekken(_, t) if matches!(g.phase, CrossPhase::Fight | CrossPhase::Ko | CrossPhase::Replay) => Some((&t.fight.objects, t.bodies[0].model_record)),
             _ => None,
@@ -1244,15 +1249,19 @@ impl Runtime {
         let sprites = self.vfx.sprites();
         let atlas = sprites.iter().filter(|s| s.sheet == 0).copied().collect::<Vec<_>>();
         effect_quads(&atlas, 1.0, self.vfx.atlas(), &cam, &mut alpha, &mut add, &mut soft);
+        ribbon_quads(self.vfx.ribbons.iter().filter(|b| b.sheet == 0), self.vfx.atlas(), &cam, &mut add);
         if let Some(data) = &self.vfx.data {
-            let (effect_sheets, effect_root) = (&mut self.effect_sheets, &self.effect_root);
+            let (effect_sheets, effect_roots) = (&mut self.effect_sheets, &self.effect_roots);
             for (i, (file, cols, rows)) in data.sheets.iter().enumerate() {
                 let group = sprites.iter().filter(|s| s.sheet == i + 1).copied().collect::<Vec<_>>();
                 let mut ribbons = self.vfx.ribbons.iter().filter(|b| b.sheet == i + 1).peekable();
                 if group.is_empty() && ribbons.peek().is_none() {
                     continue;
                 }
-                let texture = effect_sheets.entry(file.clone()).or_insert_with(|| effect_atlas(r, &effect_root.join("pictures/effects").join(file), true));
+                let texture = effect_sheets.entry(file.clone()).or_insert_with(|| {
+                    let files = effect_roots.each_ref().map(|root| root.join("pictures/effects").join(file));
+                    files.iter().find(|f| kumite_fs::exists(f)).and_then(|f| effect_atlas(r, f, true))
+                });
                 if let Some(texture) = texture {
                     let (mut a, mut b, mut half) = (vec![], vec![], vec![]);
                     effect_quads(&group, 1.0, (*cols, *rows), &cam, &mut half, &mut b, &mut a);
@@ -1438,7 +1447,7 @@ fn action_script(s: &str, game: Title) -> Result<Vec<Pad>> {
                 "g" => p.g = true,
                 "p" => p.p = true,
                 "k" => p.k = true,
-                "b" if matches!(game, Title::Br1 | Title::Br2 | Title::Ehrgeiz | Title::Budokai3 | Title::BushidoBlade2 | Title::Doa3) => beast = 8,
+                "b" if matches!(game, Title::Br1 | Title::Br2 | Title::Ehrgeiz | Title::Budokai3 | Title::BushidoBlade2 | Title::Doa3 | Title::Tobal2) => beast = 8,
                 "b" if game == Title::Br3 => beast = 6,
                 _ => bail!("unknown fighter script input {key}"),
             }

@@ -8,9 +8,10 @@ use tobal2_pak::{hud, raster, rules::burst::Width};
 
 mod br3;
 mod doa2;
+mod tobal2;
 mod vf4;
 
-/// Tobal 2's sprites of the effects ([`hud::look`]): each 16 texels wide.
+/// Tobal 2's sprites of the effects ([`hud::look`]): each 16 texels wide. A white one follows them.
 const LOOKS: [usize; 10] = [54, 55, 56, 57, 58, 60, 65, 67, 68, 0];
 
 pub(super) enum Own {
@@ -19,7 +20,10 @@ pub(super) enum Own {
         effects: Box<Effects>,
         pictures: [Option<Arc<gpu::Texture>>; 2],
     },
-    Tobal(Arc<gpu::Texture>),
+    Tobal {
+        picture: Arc<gpu::Texture>,
+        blade: tobal2_pak::frame::Model,
+    },
     Virtua(vf4::Dust),
     Doa(doa2::Puffs),
     BloodyRoar(br3::Sparks),
@@ -50,8 +54,9 @@ impl Own {
                             pixels.extend(if word == 0 { [0; 4] } else { raster::shade(word, [128; 3], 0) });
                         }
                     }
+                    pixels.extend([255; 64]);
                 }
-                Self::Tobal(r.texture(16 * LOOKS.len() as u32, 16, &pixels))
+                Self::Tobal { picture: r.texture(16 * (LOOKS.len() as u32 + 1), 16, &pixels), blade: tobal2_pak::frame::Model::blade(&dir)? }
             }
             Fighter::Virtua(v) => {
                 let joints = v.setup.fighters[0].joints.iter().map(|j| &j.name);
@@ -75,7 +80,7 @@ impl Own {
     pub(super) fn clear(&mut self) {
         match self {
             Self::Tekken4 { effects, .. } => effects.clear(),
-            Self::Tobal(_) => {}
+            Self::Tobal { .. } => {}
             Self::Virtua(dust) => dust.clear(),
             Self::Doa(puffs) => puffs.clear(),
             Self::BloodyRoar(sparks) => sparks.clear(),
@@ -160,10 +165,10 @@ impl Own {
                     sheets.push((picture.clone(), alpha, add, sub));
                 }
             }
-            (Self::Tobal(picture), Fighter::Tobal(g)) => {
+            (Self::Tobal { picture, blade }, Fighter::Tobal(g)) => {
                 let ahead = (cam.target - cam.eye).normalize_or_zero();
                 let mut sprites = vec![];
-                let mut put = |at: Vec3, width: Width, light: u8, look: [usize; 3]| {
+                let mut put = |at: Vec3, width: Width, light: u8, look: [usize; 3], blend: tekken::vfx::Blend| {
                     let pos = at * 0.001 + Vec3::Y * g.y;
                     let size = match width {
                         Width::World(w) => w * 0.001,
@@ -176,7 +181,7 @@ impl Own {
                         size,
                         cell,
                         color: [f32::from(light) / 128., f32::from(light) / 128., f32::from(light) / 128., 1.],
-                        blend: tekken::vfx::Blend::Add,
+                        blend,
                         mirror: false,
                         nearer: 0.1,
                         sheet: 0,
@@ -184,15 +189,17 @@ impl Own {
                     });
                 };
                 for b in &g.bursts {
-                    b.sparks().for_each(|s| put(s.at, s.width, s.light, hud::picture(b.kind)));
+                    b.sparks().for_each(|s| put(s.at, s.width, s.light, hud::picture(b.kind), tekken::vfx::Blend::Add));
                 }
-                if let Some(p) = &g.shot {
-                    // shortcut: a spell's spikes, arcs and beam are left out, draw them once a Quest fighter who casts them is missed
-                    p.puffs().for_each(|(at, wide)| put(at, Width::World(wide), 128, hud::look(p.look)));
+                let mut shapes = tobal2::Shapes { up: g.y, eye: cam.eye, line: (cam.fov_y * 0.5).tan() / 120., ahead, over: vec![], add: vec![] };
+                for p in g.spells() {
+                    tobal2::spell(p, &mut shapes, blade, &mut put);
                 }
-                let mut add = vec![];
-                effect_quads(&sprites, 1., (LOOKS.len() as u32, 1), cam, &mut vec![], &mut add, &mut vec![]);
-                sheets.push((picture.clone(), vec![], add, vec![]));
+                let (taken, group): (Vec<_>, Vec<_>) = sprites.into_iter().partition(|s| s.blend == tekken::vfx::Blend::Sub);
+                let (grid, tobal2::Shapes { over, mut add, .. }, mut sub) = ((LOOKS.len() as u32 + 1, 1), shapes, vec![]);
+                effect_quads(&group, 1., grid, cam, &mut vec![], &mut add, &mut vec![]);
+                effect_quads(&taken, 1., grid, cam, &mut vec![], &mut sub, &mut vec![]);
+                sheets.push((picture.clone(), over, add, sub));
             }
             (Self::Virtua(dust), _) => sheets.push((dust.picture.clone(), dust.cards(cam), vec![], vec![])),
             (Self::Doa(puffs), _) => puffs.draw(cam, sheets),
