@@ -3,7 +3,7 @@
 use crate::{
     beast_arena::Sheet,
     native::{self, Drawn, Native},
-    norm,
+    norm, soul,
 };
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec2, Vec3, Vec3Swizzles};
@@ -81,6 +81,11 @@ impl native::Pack for Pack {
                 }
                 pictures.insert((p.index, true), (upload(r, &p), holes));
             }
+        }
+        if id == MOON {
+            // (its ground is drawn nearly a metre below the feet, where the shadows would lie apart from them)
+            let [a, b] = [-30., 30.];
+            scene.statics.push(soul::ground(r, &[[a, a], [a, b], [b, b], [a, a], [b, b], [b, a]].map(|[x, z]| Vec3::new(x, 0., z))));
         }
         let stage = Stage::new(r, &mut scene, pen, model, &pictures, id)?;
         Ok((scene, Box::new(stage), format!("Tekken 5 · {name}")))
@@ -256,7 +261,9 @@ impl Stage {
             let at = self.pen.from(Vec2::new(v.pos[0], v.pos[2]));
             (v.pos[0], v.pos[2]) = (at.x, at.y);
         }
-        if holes {
+        if self.id == MOON {
+            all.iter_mut().for_each(|v| v.cell = native::HOLES);
+        } else if holes {
             // (a floor may have a picture with holes too, and takes the shadows)
             for f in part.indices.as_chunks::<3>().0 {
                 let [a, b, c] = f.map(|i| Vec3::from(all[i as usize].pos));
@@ -274,6 +281,9 @@ impl native::Stage for Stage {
     }
     fn light(&self) -> Option<gpu::StageLight> {
         Some(lights(self.id))
+    }
+    fn haze(&self) -> Option<[u8; 4]> {
+        (self.id == MOON).then_some([53, 65, 106, 43])
     }
     fn show(&mut self, r: &Renderer, scene: &mut Scene, look: &native::Look) {
         let (eye, mid) = (self.pen.to(look.eye.xz()), self.pen.to(look.about.xz()));

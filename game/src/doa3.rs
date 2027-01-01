@@ -9,8 +9,9 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use doa3_pak::{
-    fight::guest::Guest,
-    ground::Ground,
+    fight::guest::{self, Guest, Plunge},
+    fight::Puff,
+    ground::{Ground, PANEL},
     view::{self, Model, Part, Sight},
     Arena, Catalog,
 };
@@ -86,8 +87,7 @@ impl native::Pack for Pack {
         let costume = outfit.parse::<usize>()?.checked_sub(1).context("costumes begin at 1")?;
         let fighter = &c.fighters[id];
         let (shown, file) = (fighter.name.clone(), fighter.costumes.get(costume).context("no such costume")?);
-        let effects = png(dir, &c.pictures.iter().find(|p| p.name == "effects").context("no effects")?.file)?;
-        let effects = r.texture_smooth(effects.width(), effects.height(), &effects);
+        let effects = effects_of(r, dir, &c)?;
         let body = Body::new(r, Model::read(file, &read(dir, file)?, true, None)?, effects);
         let guest = Guest::load(c, id, &|file: &str| read(dir, file))?;
         Ok((Box::new(guest), Box::new(body), shown))
@@ -96,7 +96,7 @@ impl native::Pack for Pack {
         let c = catalog(dir)?;
         let arena = arena(&c, id).context("unknown Dead or Alive 3 arena")?;
         let (scene, stage) = Stage::load(r, dir, arena, 0)?;
-        Ok((scene, Box::new(Tower { floors: vec![(stage, None)], now: 0 }), format!("Dead or Alive 3 · {}", arena.name)))
+        Ok((scene, Box::new(Tower { effects: effects_of(r, dir, &c)?, floors: vec![(stage, None)], now: 0 }), format!("Dead or Alive 3 · {}", arena.name)))
     }
     fn music(&self, dir: &Path, id: &str) -> Option<native::Song> {
         let c = catalog(dir).ok()?;
@@ -182,6 +182,7 @@ impl Drawn for Body {
     fn draw<'a>(&'a self, r: &Renderer, guest: &dyn Native, foreign: Option<&[Mat4]>, grow: Mat4, out: &mut Vec<&'a SkinnedModel>) {
         let Some(guest) = native::own::<Guest>(guest) else { return };
         let Pose { model, bones, ticks, nodes } = &mut *self.now.borrow_mut();
+        model.express(guest.mood());
         let pose = foreign.map_or_else(|| guest.matrices(), <[_]>::to_vec);
         // (clothes go on with the fight, however often it is drawn)
         if *bones != pose {
@@ -232,15 +233,23 @@ impl Drawn for Body {
             };
             sheets.push((self.pictures[part.texture as usize].clone(), part.indices.iter().map(point).collect(), vec![], vec![]));
         }
-        let lit = (Vec3::from(AMBIENT) + Vec3::from(LIGHTS[0].color) * 0.6).min(Vec3::ONE);
-        let (dust, flashes, _) = view::cards(eye, target, lit, guest.puffs());
-        let point = |v: &scene::Vertex| StaticVertex { pos: v.pos, uv: v.uv, color: linear(v.color), cell: [0.; 4], normal: [0.; 4] };
-        let dust = dust.as_chunks::<4>().0.iter().flat_map(|q| [0, 1, 2, 0, 2, 3].map(|k| point(&q[k])));
-        let (dust, flashes): (Vec<_>, Vec<_>) = (dust.collect(), flashes.iter().map(point).collect());
-        if dust.len() + flashes.len() > 0 {
-            sheets.push((self.effects.clone(), dust, flashes, vec![]));
-        }
+        effects(&self.effects, eye, target, guest.puffs(), sheets);
     }
+}
+/// Dust, flashes and bursts.
+fn effects(picture: &Arc<Texture>, eye: Vec3, target: Vec3, puffs: &[Puff], sheets: &mut Vec<Sheet>) {
+    let lit = (Vec3::from(AMBIENT) + Vec3::from(LIGHTS[0].color) * 0.6).min(Vec3::ONE);
+    let (dust, flashes, _) = view::cards(eye, target, lit, puffs);
+    let point = |v: &scene::Vertex| StaticVertex { pos: v.pos, uv: v.uv, color: linear(v.color), cell: [0.; 4], normal: [0.; 4] };
+    let dust = dust.as_chunks::<4>().0.iter().flat_map(|q| [0, 1, 2, 0, 2, 3].map(|k| point(&q[k])));
+    let (dust, flashes): (Vec<_>, Vec<_>) = (dust.collect(), flashes.iter().map(point).collect());
+    if dust.len() + flashes.len() > 0 {
+        sheets.push((picture.clone(), dust, flashes, vec![]));
+    }
+}
+fn effects_of(r: &Renderer, dir: &Path, c: &Catalog) -> Result<Arc<Texture>> {
+    let effects = png(dir, &c.pictures.iter().find(|p| p.name == "effects").context("no effects")?.file)?;
+    Ok(r.texture_smooth(effects.width(), effects.height(), &effects))
 }
 
 /// Where one can go from the start, in squares of this size, no farther than so many of them.
@@ -279,6 +288,11 @@ fn ring([x, y]: [i32; 2], n: i32) -> impl Iterator<Item = [i32; 2]> {
     (-n..=n).flat_map(move |k| [[x + k, y - n], [x + k, y + n], [x - n, y + k], [x + n, y + k]])
 }
 
+/// Every thing is gone: for the walls alone.
+const ALL: u64 = u64::MAX;
+/// How near a thing one's middle gets.
+const BESIDE: f32 = 0.3;
+
 struct Pen {
     ground: Ground,
     inside: Vec<bool>,
@@ -286,7 +300,7 @@ struct Pen {
     high: f32,
     level: usize,
     /// The floors one falls to from here, and what that takes. (`Tower` has them: two may lead to each other)
-    below: std::sync::OnceLock<(Vec<Weak<Pen>>, i32)>,
+    below: std::sync::OnceLock<(Vec<(Weak<Pen>, [Arc<Plunge>; 2])>, i32)>,
 }
 impl Pen {
     fn new(ground: Ground) -> Self {
@@ -309,7 +323,7 @@ impl Pen {
             for to in [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] {
                 let Some(n) = Self::square(to).filter(|&n| !pen.inside[n]) else { continue };
                 let goal = pen.middle(to);
-                if pen.ground.keep(pen.middle(at), goal, 0).0.distance(goal) < 1e-3 {
+                if pen.ground.keep(pen.middle(at), goal, ALL).0.distance(goal) < 1e-3 {
                     pen.inside[n] = true;
                     next.push(to);
                 }
@@ -354,7 +368,7 @@ impl native::Pen for Pen {
         // (one wall of a corner may push into the other: there the middle of a square is as good)
         for last in [false, false, false, false, true] {
             let Some(from) = self.nearest(p) else { break };
-            let q = self.ground.keep(from, p, 0).0;
+            let q = self.ground.keep(from, p, ALL).0;
             if q.distance_squared(p) < 1e-7 {
                 break;
             }
@@ -368,21 +382,73 @@ impl native::Pen for Pen {
     }
     fn edge(&self, from: Vec3, to: Vec3) -> Option<Vec3> {
         self.below.get()?;
-        let stop = self.ground.keep(self.there(from), self.there(to), 0).1.filter(|s| s.edge())?;
+        let stop = self.ground.keep(self.there(from), self.there(to), ALL).1.filter(|s| s.edge())?;
         let out = self.home(stop.out);
         Some(Vec3::new(out.x, 0., out.y))
     }
-    fn next(&self, pick: usize) -> Option<(Arc<dyn native::Pen>, i32)> {
+    fn next(&self, at: Vec3, back: Vec3, pick: usize, behind: bool) -> Option<native::Below> {
         let (to, damage) = self.below.get()?;
-        Some((to.get(pick % to.len().max(1))?.upgrade()?, *damage))
+        // (as at home: the tower's window leads to the street and its shaft into the other; Lorelei's places lie below
+        // each other)
+        let way = if self.ground.things.iter().any(|t| t.kind == PANEL) {
+            usize::from(native::Pen::panel(self, at).is_some())
+        } else if self.ground.id.starts_with("cas") {
+            let (at, back) = (self.there(at), self.ground.line.rotate(back.xz()));
+            let ahead = |w: &Weak<Pen>| w.upgrade().map_or(-1., |p| (at - p.ground.start).normalize_or_zero().dot(back));
+            to.iter().map(|w| ahead(&w.0)).enumerate().max_by(|a, b| a.1.total_cmp(&b.1))?.0
+        } else {
+            pick
+        };
+        let (pen, falls) = to.get(way % to.len().max(1))?;
+        Some(native::Below { pen: pen.upgrade()?, damage: *damage, fall: falls[usize::from(behind)].clone() })
+    }
+    fn post(&self, at: Vec3, broken: u64) -> Option<(usize, Vec3)> {
+        let p = self.there(at);
+        let (k, t) = self.ground.things.iter().enumerate().find(|(k, t)| t.kind == 0 && broken >> k & 1 == 0 && t.at.distance(p) < t.radius + BESIDE)?;
+        let to = self.home((p - t.at).normalize_or(Vec2::X) * (t.radius + BESIDE) + t.at - self.ground.start);
+        Some((k, Vec3::new(to.x, at.y, to.y)))
+    }
+    fn panel(&self, at: Vec3) -> Option<(usize, Vec3)> {
+        let p = self.there(at);
+        let k = self.ground.panel(p)?;
+        let t = &self.ground.things[k];
+        // (not through the pillar next to it)
+        let along = (t.at - self.ground.start).perp().normalize_or(Vec2::X);
+        let off = (p - t.at).dot(along);
+        let to = self.home(p - along * (off - off.clamp(-t.radius, t.radius)) - self.ground.start);
+        Some((k, Vec3::new(to.x, at.y, to.y)))
+    }
+    fn crash(&self, k: usize) -> (bool, Vec<(String, f32)>) {
+        let Some(t) = self.ground.things.get(k) else { return (false, vec![]) };
+        (t.breaks, guest::crash(t).into_iter().map(|(name, loud)| (format!("doa3/sounds/{name}.flac"), loud)).collect())
     }
     fn height(&self, at: Vec3) -> Option<f32> {
         Some(self.ground.height(self.there(at)) - self.high)
     }
 }
 
+/// The fall from an arena into another as the match has it there.
+fn plunge(dir: &Path, above: &Pen, below: &Pen, behind: bool) -> Result<Plunge> {
+    let fighter = catalog(dir)?.fighters.swap_remove(0);
+    fighter.open(&|file: &str| read(dir, file))?;
+    let ground = |p: &Pen| Arc::new(p.ground.clone());
+    let mut fall = Plunge::new(fighter, ground(above), ground(below), behind)?;
+    let back = below.back();
+    let turn = Mat4::from_quat(back.to_scale_rotation_translation().1);
+    for t in &mut fall.ticks {
+        let next = t.next.as_mut().map(|(bones, at)| (bones, at));
+        let (others, at): (Option<&mut Vec<Mat4>>, _) = next.unzip();
+        t.bones.iter_mut().chain(others.into_iter().flatten()).for_each(|m| *m = turn * *m);
+        let puffs = t.puffs.iter_mut().map(|p| &mut p.at);
+        puffs.chain(at).chain([&mut t.at, &mut t.shot.0, &mut t.shot.1]).for_each(|p| *p = back.transform_point3(*p));
+        t.calls.iter_mut().for_each(|c| c.0 = format!("doa3/sounds/{}.flac", c.0));
+    }
+    Ok(fall)
+}
+
 /// An arena and those one falls to from it.
 struct Tower {
+    effects: Arc<Texture>,
     /// Each with its picture, but the one that is shown.
     floors: Vec<(Stage, Option<Scene>)>,
     now: usize,
@@ -398,14 +464,19 @@ impl native::Stage for Tower {
             let falls = c.arenas.iter().find(|a| a.id == self.floors[n].0.id).and_then(|a| a.falls.as_ref());
             if let Some(falls) = falls {
                 let mut below = vec![];
+                let above = self.floors[n].0.pen.clone();
+                let falling = |to: &Arc<Pen>| -> Result<_> {
+                    let fall = |behind| Ok::<_, anyhow::Error>(Arc::new(plunge(dir, &above, to, behind)?));
+                    Ok((Arc::downgrade(to), [fall(false)?, fall(true)?]))
+                };
                 for id in &falls.to {
                     if let Some((loaded, _)) = self.floors.iter().find(|f| f.0.id == *id) {
-                        below.push(Arc::downgrade(&loaded.pen));
+                        below.push(falling(&loaded.pen)?);
                         continue;
                     }
                     let arena = c.arenas.iter().find(|a| a.id == *id).with_context(|| format!("no arena {id}"))?;
                     let (scene, stage) = Stage::load(r, dir, arena, self.floors.len())?;
-                    below.push(Arc::downgrade(&stage.pen));
+                    below.push(falling(&stage.pen)?);
                     self.floors.push((stage, Some(scene)));
                 }
                 _ = self.floors[n].0.pen.below.set((below, i32::from(falls.damage) * 10000 / i32::from(doa3_pak::fight::LIFE)));
@@ -427,6 +498,9 @@ impl native::Stage for Tower {
     fn camera(&self, cam: &mut Camera, focus: Vec3) {
         self.floors[self.now].0.camera(cam, focus);
     }
+    fn sheets(&self, look: &native::Look, sheets: &mut Vec<Sheet>) {
+        effects(&self.effects, look.eye, look.target, look.puffs, sheets);
+    }
     fn light(&self) -> Option<StageLight> {
         self.floors[self.now].0.light()
     }
@@ -438,6 +512,8 @@ struct Stage {
     model: Model,
     /// The parts that change, and which of their corners take no shadows.
     changing: Vec<(usize, Vec<bool>)>,
+    /// What flies about when something breaks, from which of the scene's meshes on, and whether any of each is seen.
+    pieces: Option<(Model, usize, Vec<bool>)>,
     /// The part of deep snow, if any: it gives way to who walks there.
     snow: Option<usize>,
     /// Where everyone stood in the last picture.
@@ -460,6 +536,13 @@ fn vertices(part: &Part, bare: &[bool], back: Mat4, tint: Vec3, fog: bool) -> Ve
         StaticVertex { pos: back.transform_point3(v.pos.into()).into(), uv: v.uv, color: linear(color.extend(a).into()), cell: if *bare { native::HOLES } else { [0.; 4] }, normal }
     };
     part.vertices.iter().zip(bare).map(point).collect()
+}
+fn blended(mesh: gpu::StaticMesh, surface: Surface) -> gpu::StaticMesh {
+    match surface {
+        Surface::Additive => mesh.blended(1),
+        Surface::Translucent => mesh.blended(3),
+        _ => mesh,
+    }
 }
 fn faces(part: &Part, back: Mat4) -> impl Iterator<Item = ([usize; 3], [Vec3; 3])> + '_ {
     part.indices.as_chunks::<3>().0.iter().map(move |f| {
@@ -495,8 +578,24 @@ impl Stage {
     fn load(r: &Renderer, dir: &Path, arena: &Arena, level: usize) -> Result<(Scene, Self)> {
         let polish = view::POLISHED.iter().find(|p| p.0 == arena.id).map(|p| (arena.floor.high, p.1));
         let model = Model::read(&arena.file, &read(dir, &arena.file)?, false, polish)?;
-        let pen = Pen { level, ..Pen::new(Ground::open(&arena.floor, &read(dir, &arena.floor.file)?)?) };
-        Ok(Self::new(r, dir, arena, model, pen))
+        let mut ground = Ground::open(&arena.floor, &read(dir, &arena.floor.file)?)?.with(&arena.id, &arena.things)?;
+        ground.falls = arena.falls.clone();
+        let pen = Pen { level, ..Pen::new(ground) };
+        let (mut scene, mut this) = Self::new(r, dir, arena, model, pen);
+        if let Some(file) = &arena.pieces {
+            let model = Model::read(file, &read(dir, file)?, false, None)?;
+            let first = scene.statics.len();
+            for p in &model.parts {
+                let picture = &model.pictures[p.texture as usize];
+                let picture = r.texture_smooth_tiled(picture.0[0], picture.0[1], &picture.1);
+                let mut mesh = r.dynamic_mesh(&vertices(p, &vec![true; p.vertices.len()], this.back, this.tint, false), &p.indices, picture);
+                native::gone(r, &mut mesh, p.vertices.len());
+                scene.statics.push(blended(mesh, p.surface));
+            }
+            let seen = vec![false; model.parts.len()];
+            this.pieces = Some((model, first, seen));
+        }
+        Ok((scene, this))
     }
     fn new(r: &Renderer, dir: &Path, arena: &Arena, model: Model, pen: Pen) -> (Scene, Self) {
         let mut own = scene::Scene::new([0., 1.5, 4.], [0., 1., 0.], 0.6);
@@ -506,7 +605,8 @@ impl Stage {
         let mut scene = Scene::empty(r, dir, None, Some(shadow));
         let ambient = Vec3::from(own.ambient);
         let tint = (Vec3::ONE + (ambient - ambient.max_element()) * 1.32).max(Vec3::ZERO);
-        let mut this = Self { id: arena.id.clone(), pen: Arc::new(pen), model, changing: vec![], snow: (arena.id == "snw").then_some(0), stood: vec![], turn: Cell::new(0.), tint, own, back };
+        let mut this =
+            Self { id: arena.id.clone(), pen: Arc::new(pen), model, changing: vec![], pieces: None, snow: (arena.id == "snw").then_some(0), stood: vec![], turn: Cell::new(0.), tint, own, back };
         this.go(0, Vec3::new(0., 1.5, 4.), Vec3::Y);
         let model = &this.model;
         let holes: Vec<_> = model.pictures.iter().map(|p| p.1.as_chunks::<4>().0.iter().any(|c| c[3] < 100)).collect();
@@ -537,11 +637,7 @@ impl Stage {
                 }
                 r.dynamic_mesh(&points, &part.indices, picture)
             };
-            scene.statics.push(match part.surface {
-                Surface::Additive => mesh.blended(1),
-                Surface::Translucent => mesh.blended(3),
-                _ => mesh,
-            });
+            scene.statics.push(blended(mesh, part.surface));
             for (f, at) in faces(part, back).filter(|f| !clear && f.0.iter().all(|&i| part.vertices[i].material[3] > 0.) && flat(f.1)) {
                 for (i, at) in f.into_iter().zip(at) {
                     // (-1: the more the flatter it is seen)
@@ -573,6 +669,7 @@ impl Stage {
 impl Stage {
     fn show(&mut self, r: &Renderer, scene: &mut Scene, look: &native::Look) {
         self.stood = look.fighters.to_vec();
+        self.model.broken = look.broken;
         self.go(look.tick, look.eye, look.target);
         if let Some(n) = self.snow.filter(|&n| tread(&mut self.model.parts[n].vertices, self.back, look.fighters, |p| native::Pen::height(&*self.pen, p).unwrap_or(0.))) {
             let part = &self.model.parts[n];
@@ -580,6 +677,24 @@ impl Stage {
         }
         for (n, bare) in &self.changing {
             r.update_mesh(&mut scene.statics[*n], &vertices(&self.model.parts[*n], bare, self.back, self.tint, self.own.fog.is_some()));
+        }
+        let Some((model, first, seen)) = &mut self.pieces else { return };
+        if look.blows.is_empty() && !seen.contains(&true) {
+            return;
+        }
+        model.strew(&self.pen.ground.things, look.blows);
+        let (eye, target) = (Vec3::from(self.own.eye), Vec3::from(self.own.target));
+        let nodes = model.around(look.tick, eye, target);
+        let (palettes, sight) = (model.palettes(&nodes), Sight::new(eye, target, None));
+        for n in 0..model.parts.len() {
+            let (now, count) = (!model.away(&model.parts[n]), model.parts[n].vertices.len());
+            let mesh = &mut scene.statics[*first + n];
+            if now && model.parts[n].pose(&model.data, &nodes, &palettes, &model.faint, look.tick as f32 / 60., &sight).is_ok() {
+                r.update_mesh(mesh, &vertices(&model.parts[n], &vec![true; count], self.back, self.tint, self.own.fog.is_some()));
+            } else if seen[n] {
+                native::gone(r, mesh, count);
+            }
+            seen[n] = now;
         }
     }
     fn camera(&self, cam: &mut Camera, focus: Vec3) {

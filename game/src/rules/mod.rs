@@ -109,6 +109,11 @@ pub struct RoundState {
     /// The pen a round starts in, once the fight has fallen out of it.
     top: Option<Arc<dyn crate::native::Pen>>,
     fall: Option<fall::Fall>,
+    /// Which of the arena's things are no more, a bit for each; which were hit how many frames ago; and the files heard of
+    /// them this frame, with how loud.
+    pub broken: u64,
+    pub blows: Vec<(usize, u32)>,
+    pub heard: Vec<(String, f32)>,
     unseen: u8,
     /// Who came down where this frame.
     pub landings: Vec<(usize, Vec3)>,
@@ -203,6 +208,9 @@ impl Match {
                 after_floors: None,
                 top: None,
                 fall: None,
+                broken: 0,
+                blows: vec![],
+                heard: vec![],
                 unseen: 0,
                 landings: vec![],
                 sc2_ground: None,
@@ -273,6 +281,7 @@ impl Match {
         self.state.after_fences = None;
         self.state.after_floors = None;
         (self.state.fall, self.state.unseen) = (None, 0);
+        (self.state.broken, self.state.blows) = (0, vec![]);
         if let Some(f) = &mut self.state.floors {
             f.reset();
         }
@@ -337,15 +346,13 @@ impl Match {
         self.state.frame += 1;
         self.state.phase_frame += 1;
         self.state.hits.clear();
-        self.state.landings.clear();
+        self.settle();
         // START is a one-frame edge carried by the existing rollback input.
         // Ignore it during preparation, gameplay, knockouts and match over.
         let skip = pads.iter().any(|p| p.start);
         if self.state.phase == Phase::Intro {
-            if skip {
+            if skip || self.step_intro(self.state.intro_seat) {
                 self.finish_intro();
-            } else {
-                self.step_intro();
             }
             return;
         }

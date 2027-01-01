@@ -183,22 +183,21 @@ impl Match {
         let Some(attacker) = self.grappling() else { return };
         let floor = self.ground_height(self.state.views[1 - attacker].position, 1 - attacker);
         let victim = &mut self.fighters[1 - attacker];
-        let was_beast = matches!(victim, Fighter::BloodyRoar(b) if b.shown_beast());
+        let (form, rig) = (victim.form_index(), victim.rig(0));
         if self.training.is_some() {
             self.state.views[1 - attacker].health = 10000;
         }
         victim.release(&self.state.views[1 - attacker]);
         self.reactions[1 - attacker].fence(victim);
-        // A Beast pose cannot be blended onto the human rig. Let the return
-        // effect cover the cut, including the first frame of the knockdown.
-        let changed_form = was_beast && matches!(victim, Fighter::BloodyRoar(b) if !b.shown_beast());
+        // (a spent Beast is human again from here on, and lies where the throw left it)
+        let changed = form != victim.form_index();
         for f in &mut self.fighters {
             if let Fighter::Doa(d, _) = f {
                 d.paired = false;
             }
         }
         if let Some(pose) = self.state.pose_override[1 - attacker].take()
-            && !changed_form
+            && let Some(pose) = if changed { self.reactions[1 - attacker].reformed(&self.fighters[1 - attacker], rig.as_ref(), &pose, floor) } else { Some(pose) }
         {
             let seen = &self.state.views[1 - attacker];
             if seen.down {

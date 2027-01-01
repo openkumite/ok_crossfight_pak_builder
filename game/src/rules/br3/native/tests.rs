@@ -172,3 +172,21 @@ fn a_cpu_can_attack_after_recovering_from_a_foreign_hit() {
     assert!(attacked, "CPU did not return to attacking after recovery");
     assert_eq!(rt.vm.ram.r32(me + 0x12c) & 0x6000_0000, 0);
 }
+
+#[test]
+#[ignore = "requires BR3_EXPORT from a local game disc"]
+fn they_speak_with_their_lips() {
+    let moves = |code: &str, mv: u32| {
+        let mut rt = disc(code);
+        let (table, count) = rt.vm.guest_skeleton(rt.slots[0]);
+        let bones: Vec<Bone> = std::iter::once(Bone::default()).chain((0..count).map(|i| Bone { slot: usize::try_from(rt.vm.ram.ri16(table + 0x90 * i + 0xc)).ok(), ..Default::default() })).collect();
+        let jaw = bones.iter().position(|b| b.slot == Some(93)).unwrap();
+        let faces = rt.perform(mv, false, &bones, 300);
+        let open = |m: &Mat4| m.to_scale_rotation_translation().1;
+        let shut = open(&faces[0].1[jaw]);
+        faces.iter().filter(|f| open(&f.1[jaw]).angle_between(shut) > 0.02).map(|f| f.0).collect::<Vec<_>>()
+    };
+    // (Yugo says entry 11 at frame 79 of his victory: his lips part just before)
+    let said = moves("YUG", 0x2c);
+    assert!(said.len() > 10 && (70..80).contains(&said[0]) && said[said.len() - 1] < 200, "{said:?}");
+}

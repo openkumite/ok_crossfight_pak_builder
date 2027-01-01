@@ -19,6 +19,7 @@ bushido_blade2_pak = { git = "https://github.com/openkumite/ok_bushido_blade2_pa
 tao_feng_pak = { git = "https://github.com/openkumite/ok_tao_feng_pak_builder", branch = "main", default-features = false }
 doa3_pak = { git = "https://github.com/openkumite/ok_doa3_pak_builder", branch = "main", default-features = false }
 ehrgeiz_pak = { git = "https://github.com/openkumite/ok_ehrgeiz_pak_builder", branch = "main", default-features = false }
+claxon = "0.4.3"
 egui = { version = "0.38.1", default-features = false }
 garouden_pak = { git = "https://github.com/openkumite/ok_garouden_pak_builder", branch = "main", default-features = false }
 kofmi2_pak = { git = "https://github.com/openkumite/ok_kofmi2_pak_builder", branch = "main", default-features = false }

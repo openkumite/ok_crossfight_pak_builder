@@ -502,7 +502,7 @@ dependencies = [
 [[package]]
 name = "budokai3_pak"
 version = "0.2.1"
-source = "git+https://github.com/openkumite/ok_budokai3_pak_builder?branch=main#062cfcc08281983416a963c5f034c95fa6a0e123"
+source = "git+https://github.com/openkumite/ok_budokai3_pak_builder?branch=main#ec7f6d7fb0f096565e2ed10bffae94928465640c"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -946,13 +946,14 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crossfight_pak"
-version = "0.4.6"
+version = "0.4.7"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
  "budokai3_pak",
  "bushido_blade2_pak",
  "bytemuck",
+ "claxon",
  "doa2_pak",
  "doa3_pak",
  "egui",
@@ -1213,8 +1214,8 @@ dependencies = [
 
 [[package]]
 name = "doa3_pak"
-version = "0.5.4"
-source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#217dc067439575b33cd3793387219298611345b6"
+version = "0.5.6"
+source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#303fbf7212d5c44a8f3e186e8f1942629dd1210f"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -1434,7 +1435,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1721,7 +1722,7 @@ dependencies = [
 [[package]]
 name = "garouden_pak"
 version = "0.2.1"
-source = "git+https://github.com/openkumite/ok_garouden_pak_builder?branch=main#d87dbec8da63f669a6cfa8b8ae4f3e4a8f4535d4"
+source = "git+https://github.com/openkumite/ok_garouden_pak_builder?branch=main#de15651b605c66ed3eb42fbaa3ec0d6e3559f52b"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -2384,7 +2385,7 @@ dependencies = [
 [[package]]
 name = "kumite_fs"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#ef3fcab5860be993828b4fcf6abbd1775e74b4f7"
+source = "git+https://github.com/openkumite/openkumite?branch=main#048080ca8c9dc299ec6cd2b59787228ae1d11221"
 dependencies = [
  "wasm-bindgen",
  "web-sys",
@@ -2393,7 +2394,7 @@ dependencies = [
 [[package]]
 name = "kumite_net"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#ef3fcab5860be993828b4fcf6abbd1775e74b4f7"
+source = "git+https://github.com/openkumite/openkumite?branch=main#048080ca8c9dc299ec6cd2b59787228ae1d11221"
 dependencies = [
  "anyhow",
  "async-compat",
@@ -2442,7 +2443,7 @@ dependencies = [
 [[package]]
 name = "kumite_settings"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#ef3fcab5860be993828b4fcf6abbd1775e74b4f7"
+source = "git+https://github.com/openkumite/openkumite?branch=main#048080ca8c9dc299ec6cd2b59787228ae1d11221"
 dependencies = [
  "anyhow",
  "log",
@@ -3060,7 +3061,7 @@ dependencies = [
 [[package]]
 name = "ok_budokai3_pak_builder"
 version = "0.2.1"
-source = "git+https://github.com/openkumite/ok_budokai3_pak_builder?branch=main#062cfcc08281983416a963c5f034c95fa6a0e123"
+source = "git+https://github.com/openkumite/ok_budokai3_pak_builder?branch=main#ec7f6d7fb0f096565e2ed10bffae94928465640c"
 dependencies = [
  "anyhow",
  "ok_budokai3_converter",
@@ -3114,7 +3115,7 @@ dependencies = [
 
 [[package]]
 name = "ok_crossfight_pak_builder"
-version = "0.4.6"
+version = "0.4.7"
 dependencies = [
  "anyhow",
  "doa2_pak",
@@ -3181,7 +3182,7 @@ dependencies = [
 [[package]]
 name = "ok_doa3_converter"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_doa3_converter?branch=main#e4e2398e1928b89719aaa8f4bbdb38245130a8d3"
+source = "git+https://github.com/openkumite/ok_doa3_converter?branch=main#36bd07a5c603042e7182b03043ba8fc15130f1d0"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3191,8 +3192,8 @@ dependencies = [
 
 [[package]]
 name = "ok_doa3_pak_builder"
-version = "0.5.4"
-source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#217dc067439575b33cd3793387219298611345b6"
+version = "0.5.6"
+source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#303fbf7212d5c44a8f3e186e8f1942629dd1210f"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3243,7 +3244,7 @@ dependencies = [
 [[package]]
 name = "ok_garouden_pak_builder"
 version = "0.2.1"
-source = "git+https://github.com/openkumite/ok_garouden_pak_builder?branch=main#d87dbec8da63f669a6cfa8b8ae4f3e4a8f4535d4"
+source = "git+https://github.com/openkumite/ok_garouden_pak_builder?branch=main#de15651b605c66ed3eb42fbaa3ec0d6e3559f52b"
 dependencies = [
  "anyhow",
  "glam",
@@ -3459,8 +3460,8 @@ dependencies = [
 
 [[package]]
 name = "ok_soulcalibur2_pak_builder"
-version = "0.1.5"
-source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#19ba9da701dd9fa0685683cc72c76f5706877f11"
+version = "0.1.6"
+source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#f3d1781b550c4cc2c28e26101abed9b33841d764"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3483,7 +3484,7 @@ dependencies = [
 [[package]]
 name = "ok_tao_feng_pak_builder"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_tao_feng_pak_builder?branch=main#28b2318c59f3a1f97f3fa5fd1649844745133c4a"
+source = "git+https://github.com/openkumite/ok_tao_feng_pak_builder?branch=main#52f9d10c72c47e7a4b68197578061bc3340af540"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3574,8 +3575,8 @@ dependencies = [
 
 [[package]]
 name = "ok_tekken5_pak_builder"
-version = "0.11.6"
-source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#10e4fbbe18be86d277528d2840bdd0ff399a0026"
+version = "0.11.7"
+source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#8208f9e867d62163be831be772904b29796574ae"
 dependencies = [
  "anyhow",
  "glam",
@@ -3687,8 +3688,8 @@ dependencies = [
 
 [[package]]
 name = "ok_vf4_pak_builder"
-version = "0.1.8"
-source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#8afc8b087193d2da055a364cb29bad6f2ce96a2f"
+version = "0.1.9"
+source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#c1f1409462c673f104d2b9a08c6cafbedfd0ee69"
 dependencies = [
  "anyhow",
  "ok_pak_common",
@@ -4429,7 +4430,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4812,8 +4813,8 @@ dependencies = [
 
 [[package]]
 name = "soulcalibur2_pak"
-version = "0.1.5"
-source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#19ba9da701dd9fa0685683cc72c76f5706877f11"
+version = "0.1.6"
+source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#f3d1781b550c4cc2c28e26101abed9b33841d764"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -5073,7 +5074,7 @@ dependencies = [
 [[package]]
 name = "tao_feng_pak"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_tao_feng_pak_builder?branch=main#28b2318c59f3a1f97f3fa5fd1649844745133c4a"
+source = "git+https://github.com/openkumite/ok_tao_feng_pak_builder?branch=main#52f9d10c72c47e7a4b68197578061bc3340af540"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -5098,8 +5099,8 @@ dependencies = [
 
 [[package]]
 name = "tekken5_pak"
-version = "0.11.6"
-source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#10e4fbbe18be86d277528d2840bdd0ff399a0026"
+version = "0.11.7"
+source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#8208f9e867d62163be831be772904b29796574ae"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -5597,8 +5598,8 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vf4_pak"
-version = "0.1.8"
-source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#8afc8b087193d2da055a364cb29bad6f2ce96a2f"
+version = "0.1.9"
+source = "git+https://github.com/openkumite/ok_vf4_pak_builder?branch=main#c1f1409462c673f104d2b9a08c6cafbedfd0ee69"
 dependencies = [
  "anyhow",
  "ggrs",
@@ -5939,7 +5940,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

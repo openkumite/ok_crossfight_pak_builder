@@ -86,6 +86,17 @@ pub struct Fighter {
     pub(super) state: State,
 }
 
+/// The motion of getting up leaves it to the fight to raise the hips: here the limbs push them off the floor.
+fn rise(poses: &mut [Pose]) {
+    let lowest = |p: &Pose| p.slots.iter().map(|s| s.y).fold(f32::MAX, f32::min);
+    let Some(floor) = poses.first().map(lowest) else { return };
+    for p in poses {
+        let up = (floor - lowest(p)).max(0.);
+        p.slots.iter_mut().for_each(|s| s.y += up);
+        p.skin.iter_mut().for_each(|m| m.w_axis.y += up);
+    }
+}
+
 impl State {
     fn advance_change(&mut self, transforming: bool) {
         self.change = self.change.map(|t| t + 1).filter(|&t| t < if transforming { 76 } else { 16 });
@@ -95,16 +106,49 @@ impl State {
 impl Fighter {
     pub fn load(vm: Box<bloody_roar_pak::rules::fight::br3::Machine>, code: &str, costume: u8, bones: [Vec<Bone>; 2], sample: impl FnMut(bool, u16) -> Result<Vec<Pose>>) -> Result<Self> {
         let mut fighter = Self::scenes(code, bones, sample)?;
-        fighter.runtime = Some(native::Runtime::load(vm, code, costume)?);
+        let mut runtime = native::Runtime::load(vm, code, costume)?;
+        fighter.lend_faces(&mut runtime);
+        fighter.runtime = Some(runtime);
+        fighter.reset(Vec3::ZERO, Vec3::NEG_X);
         Ok(fighter)
+    }
+    /// The clips of an entrance and of a victory leave the face as it is: it speaks in the moves they are of.
+    fn lend_faces(&mut self, runtime: &mut native::Runtime) {
+        let bones = &self.bones[0];
+        let Some(head) = bones.iter().position(|b| b.slot == Some(6)) else { return };
+        let mut face: Vec<bool> = vec![];
+        for b in bones {
+            let on = b.slot.is_some_and(|s| (90..=102).contains(&s)) || b.parent.is_some_and(|p| face.get(p) == Some(&true));
+            face.push(on);
+        }
+        let p = &self.presentation;
+        let turned = p.finish[1].revert.map(|_| (0x2c, true, p.finish[1].motion));
+        for (mv, beast, motion) in [(0x29, false, p.intro.motion), (0x2a, false, p.round[0].motion), (0x2c, false, p.finish[0].motion)].into_iter().chain(turned) {
+            let Some(clip) = self.forms[0].get_mut(&motion) else { continue };
+            let mut shown = runtime.perform(mv, beast, bones, clip.poses.len() * 2).into_iter().peekable();
+            let mut now = None;
+            for (t, pose) in clip.poses.iter_mut().enumerate() {
+                while let Some((_, at)) = shown.next_if(|s| s.0 <= t) {
+                    now = Some(at);
+                }
+                let Some(at) = &now else { continue };
+                let on = pose.skin[head];
+                for (j, _) in face.iter().enumerate().filter(|f| *f.1) {
+                    pose.skin[j] = on * at[j];
+                }
+            }
+        }
     }
     fn scenes(code: &str, bones: [Vec<Bone>; 2], mut sample: impl FnMut(bool, u16) -> Result<Vec<Pose>>) -> Result<Self> {
         let presentation = Presentation::new(code)?;
         let mut forms = [BTreeMap::new(), BTreeMap::new()];
         for (i, form) in forms.iter_mut().enumerate() {
             for id in [0, 40, 108, 110].into_iter().chain(presentation.clips(i == 1)) {
-                let poses = sample(i == 1, id)?;
+                let mut poses = sample(i == 1, id)?;
                 ensure!(!poses.is_empty(), "BR3 motion {id} has no frames");
+                if id == 110 {
+                    rise(&mut poses);
+                }
                 form.insert(id, Clip { poses });
             }
         }
@@ -259,6 +303,20 @@ impl Fighter {
         self.pose().skin.iter().map(|m| world * *m).collect()
     }
 
+    /// A Beast with so much left.
+    #[cfg(test)]
+    pub(crate) fn turned(&mut self, gauge: i32) {
+        self.start_round(self.state.position, self.state.position + self.state.forward, true, gauge, false);
+    }
+    /// How far the limbs get under the floor they push off while getting up, and how high the hips are at last.
+    #[cfg(test)]
+    pub(crate) fn rises(&self) -> [[f32; 2]; 2] {
+        self.forms.each_ref().map(|f| {
+            let poses = &f[&110].poses;
+            let low = |p: &Pose| p.slots.iter().map(|s| s.y).fold(f32::MAX, f32::min);
+            [low(&poses[0]) - poses.iter().map(low).fold(f32::MAX, f32::min), poses[29].slots[1].y]
+        })
+    }
     pub fn beast(&self) -> bool {
         self.state.beast
     }

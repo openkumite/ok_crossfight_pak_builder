@@ -174,6 +174,30 @@ impl Party {
         self.wins = [0; MAX];
         self.reset(game)
     }
+    pub fn start_intros(&mut self, game: &mut Match) {
+        self.restart(game);
+        self.start_intro(game, 0);
+    }
+    fn start_intro(&mut self, game: &mut Match, i: usize) {
+        self.together(game, [i, self.targets[i]], |g| g.start_intro(0, i));
+        self.show(game);
+    }
+    fn step_intro(&mut self, game: &mut Match, skip: bool) {
+        let i = game.state.intro_seat;
+        let over = skip || self.together(game, [i, self.targets[i]], |g| g.step_intro(0));
+        self.show(game);
+        // (who is through with theirs says no more of it)
+        if over {
+            if let Fighter::Tekken4(t) = self.fighter_mut(game, i) {
+                t.sounds.clear();
+            }
+            if i + 1 < self.count() {
+                self.start_intro(game, i + 1)
+            } else {
+                self.reset(game)
+            }
+        }
+    }
     fn reset(&mut self, game: &mut Match) {
         self.hits.clear();
         self.links.clear();
@@ -320,6 +344,7 @@ impl Party {
             }
             game.step_ring(i, to);
             let loose = game.phase != Phase::Fight && self.winner.is_some_and(|w| w != self.rules.side(i));
+            game.smash_into(&self.seen(game, i), before[i], to);
             let (p, _) = game.bound_position(before[i], to, loose);
             let floor = game.ground_height(p, i);
             let terrain = game.floors.is_some() || game.ring.is_some();
@@ -502,7 +527,10 @@ impl Party {
         game.frame += 1;
         game.phase_frame += 1;
         self.hits.clear();
-        game.state.landings.clear();
+        game.settle();
+        if game.phase == Phase::Intro {
+            return self.step_intro(game, pads.iter().any(|p| p.start));
+        }
         if game.phase == Phase::Ko && game.phase_frame >= 120 && self.links.is_empty() && !game.falling() {
             if self.winner.is_some() {
                 self.celebrate(game)

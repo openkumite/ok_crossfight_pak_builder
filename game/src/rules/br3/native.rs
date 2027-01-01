@@ -203,6 +203,31 @@ impl Runtime {
             self.vm.ram.w32(self.brain + 0x10, seed);
         }
     }
+    /// Move `mv` from its start to its end, `frames` at most: of each frame how every bone is set to the head.
+    pub(super) fn perform(&mut self, mv: u32, beast: bool, bones: &[Bone], frames: usize) -> Vec<(usize, Vec<Mat4>)> {
+        self.reset(beast, false, READY, false);
+        let me = self.slots[0];
+        let Some(head) = bones.iter().position(|b| b.slot == Some(6)) else { return vec![] };
+        // (the move that is taken up as soon as the one before lets it)
+        let flags = self.vm.ram.r32(me);
+        self.vm.ram.w32(me, flags | 0x800);
+        self.vm.ram.w32(me + 0x22c, mv);
+        let mut out = vec![];
+        for _ in 0..frames {
+            self.tick(0, false);
+            let r = &self.vm.ram;
+            if r.r32(me + 0x220) != mv {
+                break;
+            }
+            // (only the human form has a face to move)
+            if r.r16(me + 0x12) & 0xf == 0 {
+                let skin = palette(r, me, bones, Mat4::IDENTITY).skin;
+                let back = skin[head].inverse();
+                out.push(((r.r32(me + 0x26c).saturating_sub(0x100) >> 8) as usize, skin.iter().map(|m| back * *m).collect()));
+            }
+        }
+        out
+    }
     pub fn restore_health(&mut self, health: i32) {
         // Resume after a paired animation without healing all past damage.
         let lost = (10000 - health) / HP_SCALE;

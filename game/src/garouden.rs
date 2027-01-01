@@ -2,6 +2,7 @@
 //! whose walls and things open where the camera looks from behind them.
 use crate::{
     beast_arena::Sheet,
+    lips::{joint, Jaw},
     native::{self, Drawn, Native},
     norm,
 };
@@ -60,7 +61,9 @@ impl native::Pack for Pack {
         let index = index(dir)?;
         let fighter = index.fighters.iter().find(|f| norm(f.name()) == norm(name)).context("unknown Garouden fighter")?;
         let costume = outfit.parse::<usize>()?.checked_sub(1).context("costumes begin at 1")?;
-        let (guest, look) = Guest::load(&read(dir, &fighter.file)?, fighter, costume)?;
+        let file = read(dir, &fighter.file)?;
+        let (guest, look) = Guest::load(&file, fighter, costume)?;
+        let jaw = Jaw { joints: ["BF_AGO", "BF_LIP_DL"].iter().filter_map(|n| joint(&file, n)).collect(), open: 0. };
         let pictures: Vec<_> = look.pictures.iter().map(|p| r.texture_filtered(p.width(), p.height(), p)).collect();
         let skins = skins(r, &look.parts, &pictures)?;
         let tables: effects::Tables = serde_json::from_slice(&read(dir, "vfx/effects.json")?)?;
@@ -72,7 +75,7 @@ impl native::Pack for Pack {
                 pictures.insert(e.texture.clone(), r.texture_smooth(p.width(), p.height(), &p));
             }
         }
-        Ok((Box::new(guest), Box::new(Body { skins, blows, pictures }), fighter.name().into()))
+        Ok((Box::new(guest), Box::new(Body { skins, jaw, blows, pictures }), fighter.name().into()))
     }
     fn arena(&self, r: &Renderer, dir: &Path, id: &str) -> Result<(Scene, Box<dyn native::Stage>, String)> {
         let index = index(dir)?;
@@ -108,6 +111,7 @@ impl native::Pack for Pack {
 }
 
 struct Body {
+    jaw: Jaw,
     /// The first casts the shadow of all.
     skins: Vec<SkinnedModel>,
     /// Of each of [`BLOWS`].
@@ -170,9 +174,13 @@ fn skins(r: &Renderer, parts: &[Part], pictures: &[Arc<Texture>]) -> Result<Vec<
 }
 
 impl Drawn for Body {
+    fn speak(&mut self, open: f32) {
+        self.jaw.open = open;
+    }
     fn draw<'a>(&'a self, r: &Renderer, guest: &dyn Native, foreign: Option<&[Mat4]>, grow: Mat4, out: &mut Vec<&'a SkinnedModel>) {
         let Some(guest) = native::own::<Guest>(guest) else { return };
-        let pose = foreign.map_or_else(|| guest.matrices(), <[_]>::to_vec);
+        let mut pose = foreign.map_or_else(|| guest.matrices(), <[_]>::to_vec);
+        self.jaw.turn(&mut pose);
         let bones: Vec<_> = pose.iter().zip(guest.inverse_bind()).map(|(m, rest)| grow * *m * *rest).collect();
         for skin in &self.skins {
             r.update_bones(skin, &bones);

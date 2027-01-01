@@ -132,6 +132,7 @@ impl Match {
                 add(r.below(i).to_bits().into());
             }
         }
+        add(self.broken);
         if let Some(f) = &self.fall {
             for i in 0..4 {
                 add(f.floor(i).map_or(0, |y| y.to_bits().into()));

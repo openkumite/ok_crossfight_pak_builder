@@ -1,7 +1,8 @@
 //! The games that hand over a whole fighter of theirs, who goes on by their own rules. Each has one file here, with what
 //! is asked of it below: a fighter, how they are drawn, an arena and the pictures of the picker.
-use crate::{beast_arena::Sheet, budokai3, bushidoblade2, doa3, ehrgeiz, garouden, kofmi2, rivalschools, rules::Title, sfex3, taofeng, tekken5, toshinden2, zerodivide, Camera};
+use crate::{beast_arena::Sheet, budokai3, bushidoblade2, doa3, ehrgeiz, garouden, kofmi2, lips::Lips, rivalschools, rules::Title, sfex3, taofeng, tekken5, toshinden2, zerodivide, Camera};
 use anyhow::Result;
+use doa3_pak::fight::{guest::Plunge, Puff};
 use glam::{Mat4, Vec3};
 use kumite_sdk::{
     gpu::{Renderer, SkinnedModel, StageLight, StaticMesh, StaticVertex},
@@ -55,6 +56,8 @@ pub fn of(title: Title) -> Option<&'static dyn Pack> {
 }
 
 pub trait Drawn {
+    /// How far the mouth is open from now on, 0 to 1, where no motion of theirs moves it.
+    fn speak(&mut self, _open: f32) {}
     /// `foreign`: a pose of another game. `grow`: from the size of the own game to the one shown.
     fn draw<'a>(&'a self, r: &Renderer, guest: &dyn Native, foreign: Option<&[Mat4]>, grow: Mat4, out: &mut Vec<&'a SkinnedModel>);
     /// Flashes and the like, towards the camera.
@@ -70,6 +73,16 @@ pub struct Look<'a> {
     /// Where everyone stands.
     pub fighters: &'a [Vec3],
     pub tick: u32,
+    /// Which of the arena's things are no more, and which were hit how many frames ago.
+    pub broken: u64,
+    pub blows: &'a [(usize, u32)],
+    pub puffs: &'a [Puff],
+}
+/// The floor below an arena's edge, what the fall takes, of 10000, and how one falls there, in that floor's metres.
+pub struct Below {
+    pub pen: Arc<dyn Pen>,
+    pub damage: i32,
+    pub fall: Arc<Plunge>,
 }
 
 /// A vertex's `cell` where the picture has holes (grass, leaves): the shadows on the floor would darken those too.
@@ -92,6 +105,12 @@ pub trait Stage {
     fn show(&mut self, r: &Renderer, scene: &mut Scene, look: &Look);
     /// Keeps the camera, which looks at `focus`, where it can see.
     fn camera(&self, _cam: &mut Camera, _focus: Vec3) {}
+    /// What flies about after a blow, as seen from `eye`.
+    fn sheets(&self, _look: &Look, _sheets: &mut Vec<Sheet>) {}
+    /// A colour over the whole picture, the fighters included.
+    fn haze(&self) -> Option<[u8; 4]> {
+        None
+    }
     /// The light on whoever fights there, where it is not what they bring.
     fn light(&self) -> Option<StageLight> {
         None
@@ -118,9 +137,22 @@ pub trait Pen: Send + Sync {
     fn edge(&self, _from: Vec3, _to: Vec3) -> Option<Vec3> {
         None
     }
-    /// The floor below, one of them if there are more, and what the fall takes, of 10000.
-    fn next(&self, _pick: usize) -> Option<(Arc<dyn Pen>, i32)> {
+    /// The floor below the edge `at` with the way `back` from there, for one who is struck from `behind` or not. `pick`:
+    /// one of them, where it is left to chance.
+    fn next(&self, _at: Vec3, _back: Vec3, _pick: usize, _behind: bool) -> Option<Below> {
         None
+    }
+    /// The thing in whose way `at` is, unless it is `broken`, and the place beside it.
+    fn post(&self, _at: Vec3, _broken: u64) -> Option<(usize, Vec3)> {
+        None
+    }
+    /// The part of the wall that bursts as somebody falls through it there, and the middle of his way.
+    fn panel(&self, _at: Vec3) -> Option<(usize, Vec3)> {
+        None
+    }
+    /// Is thing `k` no more once it is hit, or does it only shed something? And what is heard.
+    fn crash(&self, _k: usize) -> (bool, Vec<(String, f32)>) {
+        (false, vec![])
     }
     /// How high the floor is there, where it is not level.
     fn height(&self, _at: Vec3) -> Option<f32> {
@@ -154,6 +186,15 @@ pub trait Native: Any + Send + Sync {
     fn victim(&self) -> View;
     fn pose(&mut self, at: Vec3, forward: Vec3);
     fn win(&mut self, at: Vec3, forward: Vec3) -> u32;
+    /// The entrance before the first round, and how long it takes: 0 of one who has none, who stands there.
+    fn enter(&mut self, at: Vec3, forward: Vec3) -> u32 {
+        self.pose(at, forward);
+        0
+    }
+    /// The own game's camera of it: from where, to where, and how wide up and down.
+    fn shot(&self, _seat: usize) -> Option<(Vec3, Vec3, f32)> {
+        None
+    }
     fn matrices(&self) -> Vec<Mat4>;
     fn partner_pose(&self) -> Vec<Mat4>;
     fn rig(&self) -> Rig;
@@ -298,6 +339,9 @@ native!(
     "sfx/effects/{}.wav",
     fn four_limbs(&self) -> bool {
         true
+    },
+    fn enter(&mut self, at: Vec3, forward: Vec3) -> u32 {
+        self.enter(at, forward)
     }
 );
 
@@ -308,6 +352,12 @@ native!(
     "{}.flac",
     fn four_limbs(&self) -> bool {
         true
+    },
+    fn enter(&mut self, at: Vec3, forward: Vec3) -> u32 {
+        self.enter(at, forward)
+    },
+    fn shot(&self, _seat: usize) -> Option<(Vec3, Vec3, f32)> {
+        self.shot()
     }
 );
 
@@ -374,6 +424,9 @@ native!(
     },
     fn partner_rig(&self) -> Rig {
         self.partner_rig()
+    },
+    fn enter(&mut self, at: Vec3, forward: Vec3) -> u32 {
+        self.enter(at, forward)
     }
 );
 
@@ -389,6 +442,12 @@ native!(
     },
     fn steer(&mut self, pad: Pad, axis: Vec3) {
         self.steer(pad, axis)
+    },
+    fn enter(&mut self, at: Vec3, forward: Vec3) -> u32 {
+        self.enter(at, forward)
+    },
+    fn shot(&self, seat: usize) -> Option<(Vec3, Vec3, f32)> {
+        self.shot(seat)
     }
 );
 
@@ -399,6 +458,9 @@ native!(
     "cues/{}.flac",
     fn four_limbs(&self) -> bool {
         true
+    },
+    fn enter(&mut self, at: Vec3, forward: Vec3) -> u32 {
+        self.enter(at, forward)
     }
 );
 
@@ -409,9 +471,27 @@ pub fn own<T: 'static>(guest: &dyn Native) -> Option<&T> {
 
 /// How many of them there are to hear.
 pub fn play(guest: &dyn Native) -> u64 {
-    let calls = guest.calls();
-    for (file, volume) in &calls {
+    heard(guest.title(), &guest.calls())
+}
+/// Has the mouth say what is heard now, of the games that leave it to the voice.
+pub fn speech(guest: &dyn Native, lips: &mut Lips) {
+    let voice = match guest.title() {
+        Title::Budokai3 => "voice",
+        Title::Garouden => "sfx/effects/c",
+        _ => return,
+    };
+    let common = "sfx/effects/common";
+    for (file, _) in guest.calls().iter().filter(|c| c.0.starts_with(voice) && !c.0.starts_with(common)) {
         let path = format!("assets/packs/{}/{file}", guest.title().kind());
+        if let Err(e) = kumite_fs::read(Path::new(&path)).map_err(Into::into).and_then(|f| lips.read(&f)) {
+            log::warn!("{file}: {e:#}");
+        }
+    }
+}
+/// Files of a game's pack, and how loud.
+pub fn heard(title: Title, calls: &[(String, f32)]) -> u64 {
+    for (file, volume) in calls {
+        let path = format!("assets/packs/{}/{file}", title.kind());
         // (some that Maximum Impact 2's motions name are not on its disc)
         if kumite_sdk::file_size(&path).is_some() {
             kumite_sdk::sound_file(SoundFile { path: &path, volume: *volume, speed: 1., voice: None, loop_at: None });
