@@ -202,7 +202,7 @@ fn every_blow_sounds_as_its_own_game() {
     let foes = [first(Title::T4), first(Title::Ttt)];
     let play = |(title, key): &(Title, String)| {
         let args = ["--player", key, "--opponent", &foes[usize::from(*title == Title::T4)], "--stage", "t3:0", "--ai", "1,2", "--no-intros"].map(String::from);
-        let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] }, &Default::default()).unwrap();
+        let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] }).unwrap();
         run.audio = Some(Audio::capture());
         // (blows, those without a sound, those without the game's own)
         let mut told = [0; 3];

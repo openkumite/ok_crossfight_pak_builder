@@ -274,7 +274,7 @@ fn blows_touch_what_is_drawn() {
     let fight = |key: &str| -> Result<String> {
         let foe = if key.starts_with("t4:") { "t3:3:1" } else { "t4:Paul:1" };
         let args = ["--player", key, "--opponent", foe, "--stage", "t4:0", "--mute", "--no-intros", "--ai", "1,2", "--hitboxes", "--positions", "-0.8,0,0.8,0"].map(str::to_owned);
-        let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+        let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] })?;
         for _ in 0..900 {
             run.step_all(Default::default())?;
         }

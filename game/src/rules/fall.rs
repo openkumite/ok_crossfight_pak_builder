@@ -556,7 +556,7 @@ mod tests {
         ];
         for (stage, pair) in ["doa3:1", "doa3:2", "doa3:3", "doa3:12", "doa3:22", "doa3:23", "doa3:24"].into_iter().zip(pairs) {
             let args = ["--player", pair[0], "--opponent", pair[1], "--stage", stage, "--mute", "--no-intros"].map(String::from);
-            let mut run = crate::Runtime::load(&root, &args, kumite_sdk::gpu::Renderer { size: [320., 180.] }, &Default::default())?;
+            let mut run = crate::Runtime::load(&root, &args, kumite_sdk::gpu::Renderer { size: [320., 180.] })?;
             let g = &mut run.game;
             while g.phase != Phase::Fight {
                 g.step_pads(Default::default());
@@ -648,7 +648,7 @@ mod tests {
         // (the cave's ice, the forest, the snow, the raid's statues and the falls)
         for (stage, breaks) in [("doa3:4", true), ("doa3:7", false), ("doa3:15", false), ("doa3:19", true), ("doa3:28", true)] {
             let args = ["--player", "t4:Jin:1", "--opponent", "br3:GAD:1", "--stage", stage, "--mute", "--no-intros"].map(String::from);
-            let mut run = crate::Runtime::load(&root, &args, kumite_sdk::gpu::Renderer { size: [320., 180.] }, &Default::default())?;
+            let mut run = crate::Runtime::load(&root, &args, kumite_sdk::gpu::Renderer { size: [320., 180.] })?;
             let g = &mut run.game;
             while g.phase != Phase::Fight {
                 g.step_pads(Default::default());
@@ -699,7 +699,7 @@ mod tests {
         let root = std::path::PathBuf::from(std::env::var("OPENKUMITE_ASSETS")?);
         for other in ["doa3:helena:1", "t5:deviljin:1", "t4:Jin:1", "br3:GAD:1"] {
             let args = ["--player", "vf4:JAK:1", "--opponent", other, "--stage", "doa3:2", "--mute", "--no-intros"].map(String::from);
-            let mut run = crate::Runtime::load(&root, &args, kumite_sdk::gpu::Renderer { size: [320., 180.] }, &Default::default())?;
+            let mut run = crate::Runtime::load(&root, &args, kumite_sdk::gpu::Renderer { size: [320., 180.] })?;
             let g = &mut run.game;
             while g.phase != Phase::Fight {
                 g.step_pads(Default::default());

@@ -13,7 +13,7 @@ mod cup;
 mod feedback;
 mod grid;
 mod home;
-mod paint;
+pub(crate) mod paint;
 mod pause;
 mod picks;
 mod rows;

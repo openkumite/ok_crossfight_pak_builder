@@ -3,6 +3,7 @@
 #![cfg_attr(not(target_os = "wasi"), allow(dead_code))]
 use doa2_pak::rules as doa2;
 use tekken_pak::rules as tekken;
+mod announcer;
 mod beast_arena;
 mod beast_fx;
 mod beast_show;
@@ -11,6 +12,7 @@ mod br3;
 mod budokai3;
 mod bushidoblade2;
 mod cage;
+mod calls;
 mod doa3;
 mod ehrgeiz;
 mod embu_show;
@@ -29,7 +31,6 @@ mod mkd_catalog;
 mod mkd_sway;
 mod native;
 mod network;
-mod overlay;
 mod party;
 mod picker;
 mod preview;
@@ -64,7 +65,7 @@ use std::{
     sync::Arc,
 };
 use tekken_pak::audio::Audio;
-use tekken_pak::{art, effect_atlas, effect_quads, launch, menu::Roster, ribbon_quads, scene_lighting, scene_lights, skinned_character, stage_lights, stage_view, ttt, Scene, SceneSource};
+use tekken_pak::{effect_atlas, effect_quads, launch, menu::Roster, ribbon_quads, scene_lighting, scene_lights, skinned_character, stage_lights, stage_view, ttt, Scene, SceneSource};
 use tekken_sim::input::Pad;
 use vf4_pak::front as vf4front;
 use vf4_pak::rules::fight::Buttons;
@@ -246,11 +247,14 @@ struct Runtime {
     hitboxes: hitboxes::Hitboxes,
     skip: bool,
     sound_state: tekken::sound::SoundState,
+    /// Tekken 3's table of sounds, if its screen art is there.
     announcer: Option<tekken::sound::SoundData>,
+    /// Who calls the rounds; none without Tekken 4: then the one of Tekken 3 or Tag does.
+    caller: Option<announcer::Announcer>,
     vf_root: PathBuf,
     se: serde_json::Value,
     sound_ids: serde_json::Value,
-    overlay: overlay::Overlay,
+    bars: hud::Bars,
     vfx: tekken::vfx::Vfx,
     effect_texture: Arc<gpu::Texture>,
     eye: Vec3,
@@ -400,7 +404,7 @@ impl Runtime {
             }
         }
         let landed = vf_was.is_some_and(|(i, air, down)| (air && !self.game.views[i].air) || (!down && self.game.views[i].down));
-        self.overlay.step(&board(&self.game, self.party.as_deref(), &self.names, &self.guests));
+        self.bars.step(&board(&self.game, self.party.as_deref(), &self.names, &self.guests));
         self.effects(landed);
         self.sounds(phase, before, gauge);
         let g = &self.game;
@@ -656,7 +660,11 @@ impl Runtime {
         }
         // Tag has its own announcer table at the root of its pack.
         // Reuse it for calls only, never for a Tekken 3 music override.
-        let calls = self.announcer.as_ref().or(self.tag_sound.as_ref());
+        let calls = self.announcer.as_ref().or(self.tag_sound.as_ref()).filter(|_| self.caller.is_none());
+        if let Some(sound) = self.caller.as_ref().and_then(|c| c.says(&board(g, self.party.as_deref(), &self.names, &self.guests), phase)) {
+            audio.sound(&sound);
+            self.sound_count += 1;
+        }
         if phase != CrossPhase::Result
             && g.phase == CrossPhase::Result
             && self.party.is_none()
@@ -1201,7 +1209,7 @@ impl Runtime {
             if let Some([r, g, b, a]) = haze {
                 ctx.layer_painter(egui::LayerId::background()).rect_filled(ctx.viewport_rect(), 0., egui::Color32::from_rgba_unmultiplied(r, g, b, a));
             }
-            self.overlay.draw(ctx, &board(game, self.party.as_deref(), &self.names, &self.guests), self.menu.is_some());
+            self.bars.draw(ctx, &board(game, self.party.as_deref(), &self.names, &self.guests), self.menu.is_some());
             if self.party.is_none() {
                 training::draw(ctx, game);
             }
@@ -1320,7 +1328,7 @@ impl Runtime {
             "walls":g.wall_contacts,"sounds":self.sound_count,"voice_events":&self.voice_count[..2+self.guests.len()],
             "ring_outs":g.ring_outs,"throws":g.throws,"effect_frames":self.effect_frames,
             "grapple_camera_frames":self.grapple_camera_frames,"preparation_frames":self.preparation_frames,
-            "hud":self.overlay.name(),"camera_eye":self.eye.to_array(),
+            "camera_eye":self.eye.to_array(),
             "positions":g.views.each_ref().map(|v|v.position.to_array()),
             "motions":g.fighters.each_ref().map(Fighter::motion)
         });

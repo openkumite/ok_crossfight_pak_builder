@@ -432,7 +432,7 @@ mod tests {
         let root: std::path::PathBuf = std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?.into();
         for foe in ["t4:Paul:1", "t4:Jin:1", "ttt:jin"] {
             let args = ["--player", if foe.starts_with("t4") { "ttt:jin" } else { "t4:Jin:1" }, "--opponent", foe, "--stage", "t4:0", "--mute", "--no-intros"].map(String::from);
-            let mut run = crate::Runtime::load(&root, &args, crate::Renderer { size: [320., 180.] }, &Default::default())?;
+            let mut run = crate::Runtime::load(&root, &args, crate::Renderer { size: [320., 180.] })?;
             let g = &mut run.game;
             while g.phase != super::super::Phase::Fight {
                 g.step_pads(Default::default());
@@ -462,7 +462,7 @@ mod tests {
         let root: std::path::PathBuf = std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?.into();
         for pair in [["vf4:JAK:1", "t5:deviljin:1"], ["vf4:AKI:1", "t5:ninawilliams:1"], ["vf4:PAI:1", "t5:king:1"]] {
             let args = ["--player", pair[0], "--opponent", pair[1], "--stage", "t5:6", "--mute", "--no-intros"].map(String::from);
-            let mut run = crate::Runtime::load(&root, &args, crate::Renderer { size: [320., 180.] }, &Default::default())?;
+            let mut run = crate::Runtime::load(&root, &args, crate::Renderer { size: [320., 180.] })?;
             let g = &mut run.game;
             g.training = Some(super::super::training::Training { dummy: super::super::training::Dummy::Player, ..Default::default() });
             let (mut moves, mut blocked, mut landed) = (<[std::collections::BTreeSet<String>; 2]>::default(), [0; 2], [0; 2]);

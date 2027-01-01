@@ -82,7 +82,7 @@ const GLASS: Color32 = Color32::from_black_alpha(150);
 const EDGE: Color32 = Color32::from_rgb(54, 57, 70);
 const PANEL: Color32 = Color32::from_rgb(32, 34, 45);
 const DIM: Color32 = Color32::from_rgb(181, 183, 198);
-pub(super) const LIGHT: Color32 = Color32::from_rgb(251, 250, 248);
+pub(crate) const LIGHT: Color32 = Color32::from_rgb(251, 250, 248);
 fn rect(r: Rect, x: f32, y: f32, w: f32, h: f32) -> Rect {
     Rect::from_min_size(r.min + vec2(x * r.width(), y * r.height()), vec2(w * r.width(), h * r.height()))
 }

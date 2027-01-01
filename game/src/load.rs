@@ -254,8 +254,8 @@ async fn next_picture() {
 
 impl Runtime {
     /// At once, without a page to show meanwhile.
-    pub(super) fn load(root: &Path, args: &[String], renderer: Renderer, ctx: &egui::Context) -> Result<Self> {
-        let mut task = std::pin::pin!(Self::load_by_steps(root, args, renderer, ctx));
+    pub(super) fn load(root: &Path, args: &[String], renderer: Renderer) -> Result<Self> {
+        let mut task = std::pin::pin!(Self::load_by_steps(root, args, renderer));
         loop {
             if let std::task::Poll::Ready(run) = task.as_mut().poll(&mut std::task::Context::from_waker(std::task::Waker::noop())) {
                 return run;
@@ -263,7 +263,7 @@ impl Runtime {
         }
     }
     /// Waits for the next picture after every slow part: `STEPS` times, and once more for each player.
-    pub(super) async fn load_by_steps(root: &Path, args: &[String], renderer: Renderer, ctx: &egui::Context) -> Result<Self> {
+    pub(super) async fn load_by_steps(root: &Path, args: &[String], renderer: Renderer) -> Result<Self> {
         ensure!(arg(args, "--rules").is_none_or(|s| s == "crossover-v1"), "only --rules crossover-v1 is supported");
         ensure!(!args.iter().any(|s| ["--host", "--join"].contains(&s.as_str())), "use --online CODE or --net-local PORT --net-peer ADDRESS:PORT --net-player 0|1");
         let player = arg(args, "--player").unwrap_or_else(|| "ttt:paul".into());
@@ -573,10 +573,8 @@ impl Runtime {
         };
 
         next_picture().await;
-        let (overlay, announcer) = {
-            let everyone: Vec<String> = names.iter().chain(guests.iter().map(|g| &g.1)).cloned().collect();
-            overlay::Overlay::load(ctx, root, args, &everyone, br3)?
-        };
+        // Tekken 3's sounds: of a complete pack of its own, or of the part of it that Tag brings.
+        let announcer = ["packs/ttt/assets/t3", "packs/t3/assets", "t3", ""].into_iter().find_map(|dir| tekken::sound::SoundData::load(&ok_pak_assets::Assets { root: root.join(dir) }).ok());
         if let Some(music) = arg(args, "--music") {
             ensure!(music == "t3:jin", "currently supported music override: t3:jin");
             track = announcer.as_ref().and_then(|a| a.music(16)).cloned();
@@ -720,10 +718,11 @@ impl Runtime {
             skip: false,
             sound_state: Default::default(),
             announcer,
+            caller: announcer::Announcer::load(&assets(root, Title::T4)).inspect_err(|e| log::warn!("Tekken 4's announcer unavailable: {e:#}")).ok(),
             vf_root: vf4_root,
             se,
             sound_ids,
-            overlay,
+            bars: Default::default(),
             vfx,
             effect_texture,
             eye: Vec3::new(0.0, 1.5, 4.5),
@@ -768,7 +767,7 @@ fn yoshimitsu_night(root: &Path, seed: u32, drives: &mut std::collections::BTree
     // (another start is another fight)
     let x = 0.6 + seed as f32 * 0.1;
     let args = ["--player", "br3:bakuryu", "--opponent", "ttt:yoshimitsu", "--stage", "ttt:1", "--ai", "1,2", "--rounds", "2", "--positions", &format!("-{x},0,{x},0")].map(String::from);
-    let mut run = Runtime::load(root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+    let mut run = Runtime::load(root, &args, Renderer { size: [320., 180.] })?;
     for frame in 0..8000 {
         run.step_all([Pad::default(); MAX])?;
         let game = &run.game;
@@ -1043,7 +1042,7 @@ fn a_launch_at_any_moment_of_a_fall_leaves_nobody_in_the_floor() -> Result<()> {
 fn group_knockouts_survive_native_recovery_until_rematch() -> Result<()> {
     let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
     let args = ["--player", "t3:0:1", "--opponent", "br1:MIT:1", "--player3", "br2:YUG:1", "--player4", "doa2:kasumi:00", "--stage", "ttt:1", "--ai", "1,2,3,4", "--rounds", "1"].map(String::from);
-    let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+    let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] })?;
     let mut defeated = [false; MAX];
     let mut poses = std::collections::HashSet::new();
     for _ in 0..4800 {
@@ -1079,7 +1078,7 @@ fn group_knockouts_survive_native_recovery_until_rematch() -> Result<()> {
 fn tekken_4s_hair_hangs_in_a_pose_of_another_game() -> Result<()> {
     let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
     let args = ["--player", "t4:Xiaoyu:1", "--opponent", "vf4:JAK:1", "--stage", "t4:0", "--mute", "--no-intros"].map(String::from);
-    let run = Runtime::load(&root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+    let run = Runtime::load(&root, &args, Renderer { size: [320., 180.] })?;
     let Fighter::Tekken4(t) = &run.game.fighters[0] else { anyhow::bail!("not of Tekken 4") };
     let (mut hair, lean) = (None, glam::Mat4::from_rotation_x(1.2));
     let stiff: Vec<_> = run.game.fighters[0].pose(0).iter().map(|m| lean * *m).collect();
@@ -1117,7 +1116,7 @@ fn uranus_vs_dural_on_castle_has_music_and_audible_contacts() -> Result<()> {
         }
         None
     });
-    let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+    let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] })?;
     assert_eq!(run.names[0], "URANUS");
     let mut contacts = 0;
     let mut sounded = 0;
@@ -1141,7 +1140,7 @@ fn uranus_vs_dural_on_castle_has_music_and_audible_contacts() -> Result<()> {
 fn skip_one_scene_without_resetting_a_live_match() -> Result<()> {
     let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
     let args = ["--player", "br3:URA:1", "--opponent", "vf4:DUR:1", "--stage", "vf4:CAS", "--rounds", "2", "--ai", "1,2", "--mute"].map(String::from);
-    let mut r = Runtime::load(&root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+    let mut r = Runtime::load(&root, &args, Renderer { size: [320., 180.] })?;
     let pads = [Pad::default(); MAX];
     for i in 0..2 {
         assert_eq!(r.game.intro_focus(), Some(i));
@@ -1187,7 +1186,7 @@ fn skip_one_scene_without_resetting_a_live_match() -> Result<()> {
 fn uranus_chain_and_devil_tail_on_castle() -> Result<()> {
     let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
     let args = ["--player", "br3:URA:1", "--opponent", "ttt:DevilAngel:1", "--stage", "vf4:CAS", "--no-intros"].map(String::from);
-    let mut run = Runtime::load(&root, &args, Renderer { size: [640., 360.] }, &Default::default())?;
+    let mut run = Runtime::load(&root, &args, Renderer { size: [640., 360.] })?;
     let mut screen = Default::default();
     let (mut motion, mut fx) = (0.0f32, 0);
     let mut actions = std::collections::BTreeSet::new();
@@ -1436,7 +1435,7 @@ fn every_game_lends_its_reactions() -> Result<()> {
 #[cfg(test)]
 fn struck_by(root: &Path, by: &str, victim: &str) -> Result<String> {
     let args = ["--player", by, "--opponent", victim, "--stage", "t4:0", "--mute", "--no-intros", "--ai", "1", "--rounds", "9", "--positions", "-0.8,0,0.8,0"].map(str::to_owned);
-    let mut run = Runtime::load(root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+    let mut run = Runtime::load(root, &args, Renderer { size: [320., 180.] })?;
     let (mut seen, mut last) = (std::collections::BTreeMap::<String, Vec<String>>::new(), None::<String>);
     let (mut blows, mut own, mut longest, mut deepest) = (0, 0, 0, f32::INFINITY);
     let title = run.game.fighters[0].title();
@@ -1506,8 +1505,7 @@ fn the_struck_react_as_in_the_strikers_game() -> Result<()> {
 fn the_bar_is_full_when_the_match_is_loaded() -> Result<()> {
     let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
     let args = "--player t3:Paul:1 --opponent br2:yugo --stage t4:0 --mute --no-intros".split(' ').map(str::to_owned).collect::<Vec<_>>();
-    let ctx = Default::default();
-    let mut task = std::pin::pin!(Runtime::load_by_steps(&root, &args, Renderer { size: [320., 180.] }, &ctx));
+    let mut task = std::pin::pin!(Runtime::load_by_steps(&root, &args, Renderer { size: [320., 180.] }));
     let mut waits = 0;
     let run = loop {
         match task.as_mut().poll(&mut std::task::Context::from_waker(std::task::Waker::noop())) {
@@ -1606,7 +1604,7 @@ fn a_lent_pose_has_all_the_bones() -> Result<()> {
         "--mute",
     ]
     .map(String::from);
-    let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+    let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] })?;
     for n in 0..6000 {
         run.step_all(Default::default())?;
         let party = run.party.as_ref().context("no party")?;
@@ -1630,7 +1628,7 @@ fn a_spent_beast_gets_up_as_a_human() -> Result<()> {
     for code in ["ALI", "BAK", "BUS", "GAD", "JEN", "LON", "MAR", "RON", "SHU", "STU", "ULI", "YUG"] {
         for (by, throw) in [("doa3:hitomi:1", 8), ("vf4:JDK:1", 3)] {
             let args = ["--player", by, "--opponent", &format!("br3:{code}:1"), "--stage", "t4:arena", "--mute"].map(String::from);
-            let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+            let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] })?;
             let m = &mut run.game;
             m.spawn = [Vec3::new(-0.39, 0., 0.), Vec3::new(0.39, 0., 0.)];
             m.reset_round();

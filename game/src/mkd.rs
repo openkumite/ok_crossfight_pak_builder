@@ -579,7 +579,7 @@ mod tests {
         for seat in 0..2 {
             let (p1, p2, stage) = if seat == 0 { ("mkd:scorpion:1", "t4:Paul:1", "mkd:beetlelair") } else { ("t4:Jin:1", "mkd:subzero:2", "t4:0") };
             let args = ["--player", p1, "--opponent", p2, "--stage", stage, "--mute", "--positions", "-0.42,0,0.42,0", "--no-intros"].map(String::from);
-            let mut run = Runtime::load(&root()?, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+            let mut run = Runtime::load(&root()?, &args, Renderer { size: [320., 180.] })?;
             let g = &mut run.game;
             for _ in 0..300 {
                 if g.phase == Phase::Fight {
@@ -637,7 +637,7 @@ mod tests {
         for (p1, buttons, gap) in [("scorpion", 5, 0.8), ("sindel", 5, 0.8), ("scorpion", special, 2.6), ("subzero", special, 2.6)] {
             let (player, sides) = (format!("mkd:{p1}:1"), format!("{},0,{},0", -gap / 2., gap / 2.));
             let args = ["--player", &player, "--opponent", "t4:Paul:1", "--stage", "t4:0", "--mute", "--positions", &sides, "--no-intros"].map(String::from);
-            let mut run = Runtime::load(&root()?, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+            let mut run = Runtime::load(&root()?, &args, Renderer { size: [320., 180.] })?;
             let g = &mut run.game;
             while g.phase != Phase::Fight {
                 g.step_pads(Default::default());
