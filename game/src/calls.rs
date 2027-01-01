@@ -284,9 +284,9 @@ pub fn draw(ctx: &egui::Context, board: &Board) {
     match board.phase() {
         Phase::Ready => {
             let text = board.round().map_or_else(|| "FINAL ROUND".into(), |n| format!("ROUND {n}"));
-            big(&text, 46., t.checked_sub(6).and_then(|t| met(t, Some(82))));
+            big(&text, 23., t.checked_sub(6).and_then(|t| met(t, Some(82))));
         }
-        Phase::Fight => big("FIGHT!", 62., met(t, Some(44))),
+        Phase::Fight => big("FIGHT!", 31., met(t, Some(44))),
         Phase::Ko => {
             let text = match board.announcement() {
                 _ if game.ring_out.is_some() => "RING OUT",
@@ -296,7 +296,7 @@ pub fn draw(ctx: &egui::Context, board: &Board) {
                 Announcement::Great => "GREAT",
                 _ => "K.O.",
             };
-            big(text, if text == "K.O." { 84. } else { 58. }, met(t, None));
+            big(text, if text == "K.O." { 42. } else { 29. }, met(t, None));
         }
         Phase::Replay => {
             let corner = Rect::from_min_size(area.right_top() + vec2(-96., 18.) * unit, vec2(80., 16.) * unit);
@@ -311,12 +311,12 @@ pub fn draw(ctx: &egui::Context, board: &Board) {
             };
             let Some(met) = met(since, None) else { return };
             let Some(name) = board.winner() else {
-                return word(&p, row(0.8), 44. * unit, area.width() * 0.8, "DRAW", met, GOLD);
+                return word(&p, row(0.84), 22. * unit, area.width() * 0.8, "DRAW", met, GOLD);
             };
             // (a name's nickname in brackets is left out)
             let name = name.split(" (").next().unwrap_or(&name).to_owned();
-            word(&p, row(0.77), 34. * unit, area.width() * 0.8, &name, met, [GOLD[0]; 2]);
-            word(&p, row(0.9), 20. * unit, area.width() * 0.8, "WINS", met, [LIGHT; 2]);
+            word(&p, row(0.84), 17. * unit, area.width() * 0.8, &name, met, [GOLD[0]; 2]);
+            word(&p, row(0.91), 10. * unit, area.width() * 0.8, "WINS", met, [LIGHT; 2]);
         }
         Phase::Intro => {}
     }
