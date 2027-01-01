@@ -946,7 +946,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crossfight_pak"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
@@ -2354,7 +2354,7 @@ dependencies = [
 [[package]]
 name = "kumite_assets"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#048080ca8c9dc299ec6cd2b59787228ae1d11221"
+source = "git+https://github.com/openkumite/openkumite?branch=main#1b725d1f1a88232817683220416680e7b49bd1fd"
 dependencies = [
  "bytemuck",
  "glam",
@@ -2385,7 +2385,7 @@ dependencies = [
 [[package]]
 name = "kumite_fs"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#048080ca8c9dc299ec6cd2b59787228ae1d11221"
+source = "git+https://github.com/openkumite/openkumite?branch=main#1b725d1f1a88232817683220416680e7b49bd1fd"
 dependencies = [
  "wasm-bindgen",
  "web-sys",
@@ -2394,7 +2394,7 @@ dependencies = [
 [[package]]
 name = "kumite_net"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#048080ca8c9dc299ec6cd2b59787228ae1d11221"
+source = "git+https://github.com/openkumite/openkumite?branch=main#1b725d1f1a88232817683220416680e7b49bd1fd"
 dependencies = [
  "anyhow",
  "async-compat",
@@ -2416,7 +2416,7 @@ dependencies = [
 [[package]]
 name = "kumite_pak"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#048080ca8c9dc299ec6cd2b59787228ae1d11221"
+source = "git+https://github.com/openkumite/openkumite?branch=main#1b725d1f1a88232817683220416680e7b49bd1fd"
 dependencies = [
  "anyhow",
  "serde",
@@ -2427,7 +2427,7 @@ dependencies = [
 [[package]]
 name = "kumite_sdk"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#048080ca8c9dc299ec6cd2b59787228ae1d11221"
+source = "git+https://github.com/openkumite/openkumite?branch=main#1b725d1f1a88232817683220416680e7b49bd1fd"
 dependencies = [
  "bytemuck",
  "ecolor",
@@ -2443,7 +2443,7 @@ dependencies = [
 [[package]]
 name = "kumite_settings"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#048080ca8c9dc299ec6cd2b59787228ae1d11221"
+source = "git+https://github.com/openkumite/openkumite?branch=main#1b725d1f1a88232817683220416680e7b49bd1fd"
 dependencies = [
  "anyhow",
  "log",
@@ -2455,7 +2455,7 @@ dependencies = [
 [[package]]
 name = "kumite_view"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#048080ca8c9dc299ec6cd2b59787228ae1d11221"
+source = "git+https://github.com/openkumite/openkumite?branch=main#1b725d1f1a88232817683220416680e7b49bd1fd"
 dependencies = [
  "bytemuck",
  "glam",
@@ -3115,7 +3115,7 @@ dependencies = [
 
 [[package]]
 name = "ok_crossfight_pak_builder"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "doa2_pak",
@@ -3576,7 +3576,7 @@ dependencies = [
 [[package]]
 name = "ok_tekken5_pak_builder"
 version = "0.11.7"
-source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#8208f9e867d62163be831be772904b29796574ae"
+source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#7d086327d04f8457660394bffb27d9cc812f3bda"
 dependencies = [
  "anyhow",
  "glam",
@@ -3594,8 +3594,8 @@ dependencies = [
 
 [[package]]
 name = "ok_tekken_pak_builder"
-version = "0.1.20"
-source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#f928d73141bde05bbde3fbd291a309d53404f4dc"
+version = "0.1.21"
+source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#b45dbd9f99b671015b6d553bf677cf7c73f10a2a"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3637,8 +3637,8 @@ dependencies = [
 
 [[package]]
 name = "ok_tobal2_pak_builder"
-version = "0.4.0"
-source = "git+https://github.com/openkumite/ok_tobal2_pak_builder?branch=main#7376570f26b6eeb78d31c4c960f04e6919f9a1af"
+version = "0.4.1"
+source = "git+https://github.com/openkumite/ok_tobal2_pak_builder?branch=main#3c398783128a584881de1f3e579bf8e4f4a79f65"
 dependencies = [
  "anyhow",
  "ok_pak_common",
@@ -5100,7 +5100,7 @@ dependencies = [
 [[package]]
 name = "tekken5_pak"
 version = "0.11.7"
-source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#8208f9e867d62163be831be772904b29796574ae"
+source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#7d086327d04f8457660394bffb27d9cc812f3bda"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -5119,8 +5119,8 @@ dependencies = [
 
 [[package]]
 name = "tekken_pak"
-version = "0.1.20"
-source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#f928d73141bde05bbde3fbd291a309d53404f4dc"
+version = "0.1.21"
+source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#b45dbd9f99b671015b6d553bf677cf7c73f10a2a"
 dependencies = [
  "anyhow",
  "claxon",
@@ -5145,8 +5145,8 @@ dependencies = [
 
 [[package]]
 name = "tekken_sim"
-version = "0.1.20"
-source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#f928d73141bde05bbde3fbd291a309d53404f4dc"
+version = "0.1.21"
+source = "git+https://github.com/openkumite/ok_tekken_pak_builder?branch=main#b45dbd9f99b671015b6d553bf677cf7c73f10a2a"
 dependencies = [
  "anyhow",
  "glam",
@@ -5252,8 +5252,8 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "tobal2_pak"
-version = "0.4.0"
-source = "git+https://github.com/openkumite/ok_tobal2_pak_builder?branch=main#7376570f26b6eeb78d31c4c960f04e6919f9a1af"
+version = "0.4.1"
+source = "git+https://github.com/openkumite/ok_tobal2_pak_builder?branch=main#3c398783128a584881de1f3e579bf8e4f4a79f65"
 dependencies = [
  "anyhow",
  "glam",
