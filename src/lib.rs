@@ -249,7 +249,7 @@ impl PakBuilder for Crossfight {
             let wanted = |name: &str| name.split_once("/pictures/").is_none_or(|(_, p)| ["chr", "stg", "effects"].iter().any(|w| p.starts_with(w)));
             let name = |name: &str| wanted(name).then(|| name.to_string());
             let to = job.folder("others/packs/doa3");
-            ok_doa3_pak_builder::convert(disc, job, &Renamed { to: &to, name: &name }, &[]).context("Dead or Alive 3")?;
+            ok_doa3_pak_builder::convert(disc, job, &Renamed { to: &to, name: &name }, &["movies"]).context("Dead or Alive 3")?;
         }
         if let Some(disc) = &taofeng {
             // (what a match shows and plays: neither its own game's sounds nor its title's)
