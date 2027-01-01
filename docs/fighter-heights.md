@@ -249,7 +249,7 @@ there alone.
 | `doa3` | Leifang | 163 | — | 108.9 | 36.2 | [Tecmo’s profiles, 2001][doa3w] |
 | `doa3` | Helena | 170 | — | 115.8 | 35.3 | [Tecmo’s profiles, 2001][doa3w] |
 | `doa3` | Ayane | 157 | — | 105.1 | 35.4 | [Tecmo’s profiles, 2001][doa3w] |
-| `doa3` | Genra | — | 220 | 165.6 | 43.7 | [List][h4], None on the disc or in the [profiles][doa3m] |
+| `doa3` | Genra | — | 220 | 123.3 | 43.7 | [List][h4], None on the disc or in the [profiles][doa3m] |
 
 ## Bushido Blade 2
 

@@ -22,7 +22,7 @@ use kumite_sdk::{
 use std::{
     cell::{Cell, RefCell},
     path::Path,
-    sync::Arc,
+    sync::{Arc, Weak},
 };
 use tekken_pak::Scene;
 
@@ -30,6 +30,11 @@ use tekken_pak::Scene;
 const AMBIENT: [f32; 3] = [0.62, 0.61, 0.64];
 const LIGHTS: [Light; 3] =
     [Light { toward: [0.36, 0.84, 0.4], color: [0.56, 0.52, 0.47] }, Light { toward: [-0.4, 0.44, -0.8], color: [0.22, 0.27, 0.36] }, Light { toward: [0., 1., 0.], color: [0.; 3] }];
+/// How much of it a surface gets, as in their own game.
+fn lit(normal: Vec3) -> Vec3 {
+    let sum = LIGHTS.iter().fold(Vec3::from(AMBIENT), |sum, l| sum + Vec3::from(l.color) * normal.dot(Vec3::from(l.toward).normalize_or_zero()).max(0.));
+    sum.min(Vec3::splat(1.15))
+}
 /// Behind an arena, where it has no fog.
 const FAR: [u8; 3] = [14, 16, 26];
 
@@ -220,7 +225,7 @@ impl Drawn for Body {
                 let (mut pos, mut color) = (Vec3::from(v.pos), Vec4::from(v.color));
                 // (a part by itself has neither its light nor its place before what is below yet)
                 if part.over.is_empty() {
-                    color = (color.truncate() * sight.lit(Vec3::from_slice(&v.normal))).extend(1.);
+                    color = (color.truncate() * lit(Vec3::from_slice(&v.normal))).extend(1.);
                     pos += (eye - pos).normalize_or_zero() * 0.003;
                 }
                 StaticVertex { pos: pos.into(), uv: v.uv, color: linear(color.into()), cell: [0.; 4], normal: [0.; 4] }
@@ -280,8 +285,8 @@ struct Pen {
     /// From the match's place to the arena's: there a round starts at `start`, along `line`, so high.
     high: f32,
     level: usize,
-    /// The floors one falls to from here, and what that takes.
-    below: std::sync::OnceLock<(Vec<Arc<Pen>>, i32)>,
+    /// The floors one falls to from here, and what that takes. (`Tower` has them: two may lead to each other)
+    below: std::sync::OnceLock<(Vec<Weak<Pen>>, i32)>,
 }
 impl Pen {
     fn new(ground: Ground) -> Self {
@@ -304,7 +309,7 @@ impl Pen {
             for to in [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] {
                 let Some(n) = Self::square(to).filter(|&n| !pen.inside[n]) else { continue };
                 let goal = pen.middle(to);
-                if pen.ground.keep(pen.middle(at), goal).0.distance(goal) < 1e-3 {
+                if pen.ground.keep(pen.middle(at), goal, 0).0.distance(goal) < 1e-3 {
                     pen.inside[n] = true;
                     next.push(to);
                 }
@@ -349,7 +354,7 @@ impl native::Pen for Pen {
         // (one wall of a corner may push into the other: there the middle of a square is as good)
         for last in [false, false, false, false, true] {
             let Some(from) = self.nearest(p) else { break };
-            let q = self.ground.keep(from, p).0;
+            let q = self.ground.keep(from, p, 0).0;
             if q.distance_squared(p) < 1e-7 {
                 break;
             }
@@ -363,13 +368,13 @@ impl native::Pen for Pen {
     }
     fn edge(&self, from: Vec3, to: Vec3) -> Option<Vec3> {
         self.below.get()?;
-        let stop = self.ground.keep(self.there(from), self.there(to)).1.filter(|s| s.edge())?;
+        let stop = self.ground.keep(self.there(from), self.there(to), 0).1.filter(|s| s.edge())?;
         let out = self.home(stop.out);
         Some(Vec3::new(out.x, 0., out.y))
     }
     fn next(&self, pick: usize) -> Option<(Arc<dyn native::Pen>, i32)> {
         let (to, damage) = self.below.get()?;
-        Some((to.get(pick % to.len().max(1))?.clone(), *damage))
+        Some((to.get(pick % to.len().max(1))?.upgrade()?, *damage))
     }
     fn height(&self, at: Vec3) -> Option<f32> {
         Some(self.ground.height(self.there(at)) - self.high)
@@ -394,9 +399,13 @@ impl native::Stage for Tower {
             if let Some(falls) = falls {
                 let mut below = vec![];
                 for id in &falls.to {
+                    if let Some((loaded, _)) = self.floors.iter().find(|f| f.0.id == *id) {
+                        below.push(Arc::downgrade(&loaded.pen));
+                        continue;
+                    }
                     let arena = c.arenas.iter().find(|a| a.id == *id).with_context(|| format!("no arena {id}"))?;
                     let (scene, stage) = Stage::load(r, dir, arena, self.floors.len())?;
-                    below.push(stage.pen.clone());
+                    below.push(Arc::downgrade(&stage.pen));
                     self.floors.push((stage, Some(scene)));
                 }
                 _ = self.floors[n].0.pen.below.set((below, i32::from(falls.damage) * 10000 / i32::from(doa3_pak::fight::LIFE)));
