@@ -1,4 +1,4 @@
-//! The tournament: eight or sixteen fighters of as many games, and a bracket down to the champion.
+//! The tournament: eight or sixteen fighters, and a bracket down to the champion.
 use super::*;
 use picks::Mode;
 
@@ -87,12 +87,7 @@ impl Cup {
 }
 
 impl Menu {
-    /// A tournament needs a game for each fighter: two of one game cannot meet.
     pub(super) fn enter_cup(&mut self) {
-        if self.games.len() < SIZES[0] {
-            self.picker.notify("A tournament needs fighters of eight games.");
-            return;
-        }
         let old = std::mem::take(&mut self.picker.cup);
         self.picker.cup = Cup { size: old.size, form: old.form, ..Default::default() };
         (self.picker.mode, self.picker.count, self.picker.phase) = (Mode::Cup, 1, Phase::Fighters);
@@ -100,10 +95,6 @@ impl Menu {
         self.seats[0].cpu = false;
     }
     pub(super) fn cup_size(&mut self, size: usize) {
-        if SIZES[size] > self.games.len() {
-            self.picker.notify("Sixteen fighters need sixteen games.");
-            return;
-        }
         self.picker.cup.size = size;
         self.picker.cup.fighters.truncate(SIZES[size]);
         self.draw_if_full();
@@ -111,25 +102,17 @@ impl Menu {
     /// The fighter under the cursor joins.
     pub(super) fn enlist(&mut self) {
         let seat = self.seats[0];
-        if self.taken(0, seat.game) {
-            self.picker.notify("Every fighter comes from another game. Use LB / RB to switch.");
-            return;
-        }
         self.picker.cup.fighters.push(seat);
         self.picker.open.fill(false);
         // (whoever plays more than one says so)
         self.seats[0].cpu = true;
-        let free = (1..self.games.len()).map(|k| (seat.game + k) % self.games.len()).find(|&g| !self.taken(0, g));
-        if let Some(g) = free {
-            self.change_game(0, g);
-        }
         self.draw_if_full();
     }
-    /// The free places go to anybody.
+    /// The free places go to anybody, of games not there yet as long as there are any.
     pub(super) fn fill(&mut self) {
         while self.picker.cup.fighters.len() < self.picker.cup.places() {
-            let free: Vec<_> = (0..self.games.len()).filter(|&g| !self.taken(0, g)).collect();
-            let game = free[self.picker.random(free.len())];
+            let free: Vec<_> = (0..self.games.len()).filter(|&g| self.picker.cup.fighters.iter().all(|s| s.game != g)).collect();
+            let game = if free.is_empty() { self.picker.random(self.games.len()) } else { free[self.picker.random(free.len())] };
             let fighter = self.picker.random(self.games[game].main);
             self.picker.cup.fighters.push(Seat { game, fighter, cpu: true, ..Default::default() });
         }
@@ -251,15 +234,14 @@ mod tests {
         }
     }
     #[test]
-    fn a_game_sends_one_fighter_and_back_takes_the_last_away() {
+    fn a_fighter_can_enter_twice_and_back_takes_the_last_away() {
         let mut m = menu();
         enter(&mut m);
         press(&mut m, Op::Confirm);
-        let first = m.picker.cup.fighters[0];
-        assert_ne!(m.seats[0].game, first.game);
-        m.seats[0].game = first.game;
         press(&mut m, Op::Confirm);
-        assert_eq!(m.picker.cup.fighters.len(), 1);
+        let all = &m.picker.cup.fighters;
+        assert_eq!((all.len(), all[0].game, all[0].fighter), (2, all[1].game, all[1].fighter));
+        press(&mut m, Op::Back);
         press(&mut m, Op::Back);
         assert_eq!((m.picker.cup.fighters.len(), m.picker.phase), (0, Phase::Fighters));
         press(&mut m, Op::Back);

@@ -323,7 +323,10 @@ impl Runtime {
         let frame = self.input_frame;
         let active = self.game.phase == CrossPhase::Fight;
 
-        let auto: [bool; MAX] = std::array::from_fn(|i| self.ai[i] && self.scripts[i].get(frame).is_none());
+        let title = |i: usize| self.party.as_ref().map_or_else(|| self.game.fighters[i].title(), |p| p.fighter(&self.game, i).title());
+        // two computers of one game draw the same lots: the later seat starts a little later, or they mirror each other for ever
+        let late = |i: usize| active && self.game.phase_frame < 13 * i as u32 && (0..i).any(|j| self.ai[j] && title(j) == title(i));
+        let auto: [bool; MAX] = std::array::from_fn(|i| self.ai[i] && self.scripts[i].get(frame).is_none() && !late(i));
         if self.party.is_none() {
             let assisted = std::array::from_fn(|i| self.game.fighters[i].set_cpu(auto[i], active));
             for (r, &cpu) in self.game.reactions.iter_mut().zip(&auto) {
@@ -355,8 +358,7 @@ impl Runtime {
         });
         let phase = self.game.phase;
 
-        let vf = self.game.seat(Title::Vf4);
-        let vf_was = vf.map(|i| (i, self.game.views[i].air, self.game.views[i].down));
+        let vf_was: [_; 2] = std::array::from_fn(|i| (self.game.fighters[i].title() == Title::Vf4).then(|| (self.game.views[i].air, self.game.views[i].down)));
         let gauge = std::array::from_fn(|i| {
             if i >= 2 + self.guests.len() {
                 return None;
@@ -403,7 +405,7 @@ impl Runtime {
                 _ => {}
             }
         }
-        let landed = vf_was.is_some_and(|(i, air, down)| (air && !self.game.views[i].air) || (!down && self.game.views[i].down));
+        let landed = std::array::from_fn(|i| vf_was[i].is_some_and(|(air, down)| (air && !self.game.views[i].air) || (!down && self.game.views[i].down)));
         self.bars.step(&board(&self.game, self.party.as_deref(), &self.names, &self.guests));
         self.effects(landed);
         self.sounds(phase, before, gauge);
@@ -797,7 +799,7 @@ impl Runtime {
             g.displayed_hits().iter().map(|h| build(h.attacker, 1 - h.attacker, h)).collect()
         }
     }
-    fn effects(&mut self, vf_landed: bool) {
+    fn effects(&mut self, vf_landed: [bool; 2]) {
         let g = &self.game;
         self.hitboxes.step(g, self.party.as_deref(), &self.feet);
         let reset = (g.phase == CrossPhase::Ready && g.phase_frame <= 1) || (matches!(g.phase, CrossPhase::Intro | CrossPhase::Replay | CrossPhase::Result) && g.phase_frame == 0);
@@ -876,7 +878,7 @@ impl Runtime {
             self.vfx.burst_at(3, at, None, false, 0.0);
         }
         // (its own dust, when the pack has it, is the game's: `sparks::Own::follow`)
-        if vf_landed && let Some(i) = g.seat(Title::Vf4).filter(|&i| self.sparks[i].is_none()) {
+        for i in (0..2).filter(|&i| vf_landed[i] && self.sparks[i].is_none()) {
             self.vfx.burst_at(3, g.views[i].position, None, false, 0.0);
         }
         if mkd_active || !self.vfx.sprites().is_empty() || g.beast().is_some_and(|(_, b)| b.change_frame().is_some() || !b.attack_effects().is_empty()) {
@@ -1260,14 +1262,16 @@ impl Runtime {
                 }
             }
         }
-        if self.party.is_none()
-            && let Some((i, f)) = game.beast()
-            && let Body::Beast(body) = &self.bodies[i]
-            && game.pose_override[i].is_none()
-            && (matches!(game.phase, CrossPhase::Fight | CrossPhase::Ko | CrossPhase::Replay) || game.result_focus() == Some(i))
-        {
-            body.attacks.draw(r, f, game.views[i].position, &mut sheets);
-            body.change.draw(f, game.views[i].position, &mut cam, &mut sheets);
+        if self.party.is_none() {
+            for (i, pair) in self.bodies.iter().zip(&game.fighters).enumerate() {
+                if let (Body::Beast(body), Fighter::BloodyRoar(f)) = pair
+                    && game.pose_override[i].is_none()
+                    && (matches!(game.phase, CrossPhase::Fight | CrossPhase::Ko | CrossPhase::Replay) || game.result_focus() == Some(i))
+                {
+                    body.attacks.draw(r, f, game.views[i].position, &mut sheets);
+                    body.change.draw(f, game.views[i].position, &mut cam, &mut sheets);
+                }
+            }
         }
         if let Some(p) = &self.party {
             for (i, body) in self.bodies.iter().chain(self.guests.iter().map(|g| &g.0)).enumerate() {

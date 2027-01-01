@@ -32,7 +32,6 @@ pub struct Lineup {
 impl Lineup {
     pub fn new(first: &str, second: &str, stage: &str) -> Result<Self> {
         let players = vec![Choice::parse(first)?, Choice::parse(second)?];
-        ensure!(players[0].title != players[1].title, "select two different games for crossover");
         let stage = Self::arena(stage)?;
         Ok(Self { players, stage })
     }
@@ -41,11 +40,7 @@ impl Lineup {
     }
     pub fn party(players: &[Choice], stage: &str) -> Result<Self> {
         ensure!((3..=super::party::MAX).contains(&players.len()), "expected three or four fighters");
-        ensure!(players.iter().any(|p| p.title != players[0].title), "select at least two different games");
-        for (i, p) in players.iter().enumerate() {
-            ensure!(titles().any(|game| game == p.title), "standalone game in Cross-fight lineup");
-            ensure!(!players[..i].contains(p), "this fighter and outfit are already selected");
-        }
+        ensure!(players.iter().all(|p| titles().any(|game| game == p.title)), "standalone game in Cross-fight lineup");
         Ok(Self { players: players.to_vec(), stage: Self::arena(stage)? })
     }
     pub fn packs(&self) -> Vec<Title> {
@@ -71,7 +66,7 @@ mod tests {
         assert_eq!(a.packs(), [Title::Mkd, Title::T4]);
         assert_eq!(b.packs(), [Title::T4, Title::Mkd]);
         assert_eq!(Lineup::new("t4:Jin:1", "t3:Paul:1", "mkd:thepit")?.packs(), [Title::T4, Title::T3, Title::Mkd]);
-        assert!(Lineup::new("mkd:subzero", "mkd:scorpion", "mkd:thepit").is_err());
+        assert_eq!(Lineup::new("mkd:scorpion:1", "mkd:scorpion:1", "mkd:thepit")?.packs(), [Title::Mkd]);
         assert!(Choice::parse("mkd:../scorpion").is_err());
         Ok(())
     }
@@ -90,24 +85,20 @@ mod tests {
         assert_eq!(group.players, players);
         assert_eq!(group.packs(), [Title::T4, Title::Br2, Title::Br1, Title::Ttt, Title::Vf4]);
         players[3] = players[0].clone();
-        assert!(Lineup::party(&players, "vf4:NOH").is_err());
-        players[2] = Choice::parse("t4:Jin:1")?;
-        assert!(Lineup::party(&players[..3], "vf4:NOH").is_err());
+        assert!(Lineup::party(&players, "vf4:NOH").is_ok());
+        let first = players[0].clone();
+        players.fill(first);
+        assert_eq!(Lineup::party(&players, "t4:0")?.packs(), [Title::T4]);
         Ok(())
     }
     #[test]
-    fn every_mixed_pair_resolves_both_ways() -> Result<()> {
+    fn every_pair_resolves_both_ways() -> Result<()> {
         assert!(Lineup::new("tobal2:Chuji", "t4:Jin", "tobal2:632").is_ok());
         for a in titles() {
             for b in titles() {
                 let first = format!("{}:one", a.kind());
                 let second = format!("{}:two:1", b.kind());
-                let result = Lineup::new(&first, &second, "doa2:stage36");
-                if a == b {
-                    assert!(result.is_err());
-                    continue;
-                }
-                let lineup = result?;
+                let lineup = Lineup::new(&first, &second, "doa2:stage36")?;
                 assert_eq!(lineup.players.iter().map(|v| v.title).collect::<Vec<_>>(), [a, b]);
                 let packs = lineup.packs();
                 for p in Title::ALL {

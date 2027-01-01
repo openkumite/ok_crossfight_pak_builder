@@ -1,6 +1,6 @@
 # Experimental crossover
 
-Play a mixed match on desktop, Android or the web. Pick fighters from at least two games.
+Play a mixed match on desktop, Android or the web. Pick any fighters, from one game or several.
 All player slots accept Tekken 3, Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution,
 Dead or Alive 2 Hardcore, Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools, Battle Arena Toshinden 2, Zero Divide, Dragon Ball Z: Budokai 3, Bushido Blade 2, Dead or Alive 3 and Tao Feng: Fist of the Lotus. Use a keyboard, controllers or touch controls. Either side can also be CPU controlled.
 
@@ -423,7 +423,7 @@ with `openkumite --cross-fight-menu`. The game opens on its main menu:
 
 - **Arcade**: one fighter against eight, one after another, each from another game and at home
   in an arena of that game. After a loss you can continue with the same fight.
-- **Tournament**: choose 8 or 16 fighters, each from another game, or let the CPU fill the free places. They meet
+- **Tournament**: choose 8 or 16 fighters, or let the CPU fill the free places. They meet
   1 vs 1, 2 vs 2 (partners stay together) or free for all (the winner of each four goes on; the last two of eight
   meet alone) until one champion is left. Each fighter is played or left to the CPU. A match nobody plays can be
   watched or skipped, and a drawn one is fought again
@@ -464,10 +464,8 @@ Use **Menu** or **Options** to switch **Music**, **SFX** and **VFX** on or off i
 way back and the start sound as in Tekken 3’s menus, or Tekken 4’s without it; without either they are silent. Each player has a highlight in their panel. The menu music stops as soon as you confirm the arena.
 Music and SFX hold for the fights too; VFX is the menus' alone.
 
-In a duel, the first ready player reserves their game. In larger groups, multiple players may
-pick the same fighter in different outfits. Each costume is available once per fighter,
-including CPU picks. Simultaneous requests for the same outfit leave both players free to
-choose again. After everyone is ready, browse the arenas with the D-pad or tap a tile.
+Everybody is free in the choice: several players can take the same game, the same fighter and the
+same outfit. After everyone is ready, browse the arenas with the D-pad or tap a tile.
 The camera orbits the highlighted arena. Turn **VFX** off for a stationary view.
 Press **A**, tap **Fight** or tap the highlighted tile again to start immediately.
 While the match loads, the fighters stand on their halves of the page over the arena’s name and a bar.

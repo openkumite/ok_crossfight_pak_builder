@@ -1072,6 +1072,51 @@ fn group_knockouts_survive_native_recovery_until_rematch() -> Result<()> {
     Ok(())
 }
 
+/// Of every game its first fighter against himself in the same outfit, on his own ground: both strike, somebody wins a round.
+#[cfg(test)]
+#[test]
+#[ignore = "needs converted packs in OPENKUMITE_ASSETS"]
+fn everybody_fights_himself() -> Result<()> {
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let menu = crate::selector::menu(&root);
+    let mut errors = vec![];
+    for roster in &menu.games {
+        let (id, kind) = (roster.fighters[0].choices[0].clone(), roster.game.kind());
+        let stage = menu.stages.iter().find(|s| s.1.split(':').next() == Some(kind)).or(menu.stages.first()).context("no arena")?.1.clone();
+        let args = ["--player", &id, "--opponent", &id, "--stage", &stage, "--ai", "1,2", "--rounds", "3", "--mute"].map(String::from);
+        let fight = || -> Result<()> {
+            let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] })?;
+            let (mut full, mut struck) = (None, [false; 2]);
+            for _ in 0..20000 {
+                run.step_all([Pad::default(); MAX])?;
+                if run.game.phase == CrossPhase::Fight {
+                    let full = *full.get_or_insert([0, 1].map(|i| run.game.views[i].health));
+                    for (i, v) in run.game.views.iter().enumerate() {
+                        ensure!(v.position.is_finite() && v.position.length() < 200., "seat {} at {}", i + 1, v.position);
+                        struck[i] |= v.health < full[i];
+                    }
+                }
+                if struck == [true; 2] && run.game.wins != [0; 2] || run.game.phase == CrossPhase::Over {
+                    break;
+                }
+            }
+            ensure!(
+                struck == [true; 2] && run.game.wins != [0; 2],
+                "struck {struck:?}, {:?}, wins {:?}, health {:?} of {full:?}",
+                run.game.phase,
+                run.game.wins,
+                [0, 1].map(|i| run.game.views[i].health)
+            );
+            Ok(())
+        };
+        if let Err(e) = fight() {
+            errors.push(format!("{id} on {stage}: {e:#}"));
+        }
+    }
+    ensure!(errors.is_empty(), "{}", errors.join("\n"));
+    Ok(())
+}
+
 #[cfg(test)]
 #[test]
 #[ignore = "needs the T4 and VF4 packs in OPENKUMITE_ASSETS"]

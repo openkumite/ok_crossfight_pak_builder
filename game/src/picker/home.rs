@@ -4,7 +4,7 @@ use picks::Mode;
 
 pub(super) const HOME: [(&str, &str); 8] = [
     ("ARCADE", "One fighter against eight from the other games"),
-    ("VERSUS", "Two fighters, two games, one arena"),
+    ("VERSUS", "Any two fighters, one arena"),
     ("4 PLAYERS", "Two against two, or everybody for themselves"),
     ("TOURNAMENT", "Eight or sixteen fighters, one champion"),
     ("PRACTICE", "Try every move on a fighter who stands still"),
@@ -132,9 +132,6 @@ impl Menu {
         // (nobody has to sit at the third and fourth place)
         for i in 2..count {
             self.seats[i].cpu = !self.picker.pads[i];
-        }
-        if self.seats[0].game == self.seats[1].game {
-            self.seats[1] = Seat { game: (self.seats[0].game + 1) % self.games.len(), ..Default::default() };
         }
         None
     }
