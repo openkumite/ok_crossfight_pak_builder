@@ -306,15 +306,6 @@ impl Menu {
         if n < old && self.picker.ready[..n].iter().all(|b| *b) {
             self.picker.ready.fill(false)
         }
-        if n == 2 && self.seats[0].game == self.seats[1].game {
-            self.picker.ready.fill(false)
-        }
-    }
-    pub(super) fn taken(&self, i: usize, g: usize) -> bool {
-        if self.picker.mode == Mode::Cup {
-            return self.picker.cup.fighters.iter().any(|s| s.game == g);
-        }
-        self.count() == 2 && self.picker.ready[1 - i] && self.seats[1 - i].game == g
     }
     /// Every game with its cast, and one cell more where others wait behind it.
     pub(super) fn groups(&self) -> Vec<(usize, std::ops::Range<usize>)> {
@@ -352,21 +343,14 @@ impl Menu {
             Pick(k) if k < grid.cells.len() => self.place(i, grid.cells[k].game, grid.cells[k].fighter),
             Game(d) => {
                 self.picker.open[i] = false;
-                let mut g = shift(s.game, d, self.games.len());
-                while self.taken(i, g) {
-                    g = shift(g, d, self.games.len())
-                }
-                self.change_game(i, g)
+                self.change_game(i, shift(s.game, d, self.games.len()))
             }
             Random => {
                 if self.picker.open[i] {
                     let extra = grid.cells[self.picker.random(grid.cells.len())].fighter;
                     return self.place(i, s.game, extra);
                 }
-                let mut g = self.picker.random(self.games.len());
-                while self.taken(i, g) {
-                    g = shift(g, 1, self.games.len())
-                }
+                let g = self.picker.random(self.games.len());
                 let fighter = self.picker.random(self.games[g].main);
                 self.place(i, g, fighter)
             }
@@ -386,23 +370,11 @@ impl Menu {
         let n = self.count();
         let mut next = self.picker.ready;
         for (i, &request) in requests.iter().enumerate().take(n) {
-            if !request {
-                continue;
-            }
-            let conflict = (0..n).any(|j| i != j && (self.picker.ready[j] || requests[j]) && if n == 2 { self.seats[i].game == self.seats[j].game } else { self.pick(i) == self.pick(j) });
-            if conflict {
-                self.picker.notify(if n == 2 { "Pick fighters from different games." } else { "Outfit taken. Use X to change outfit or pick another fighter." })
-            } else {
-                next[i] = true
-            }
+            next[i] |= request;
         }
         if next[..n].iter().all(|b| *b) {
             if self.picker.mode == Mode::Arcade {
                 return self.climb();
-            }
-            if self.seats[..n].iter().all(|s| s.game == self.seats[0].game) {
-                self.picker.notify("Cross-fight needs two different games. Use LB / RB to switch.");
-                return;
             }
             self.picker.phase = Phase::Arena;
         }
@@ -595,9 +567,6 @@ impl Menu {
                 List if self.count() == 2 => {
                     self.picker.list = true;
                     self.picker.ready.fill(false);
-                    if self.seats[0].game == self.seats[1].game {
-                        self.change_game(1, (self.seats[1].game + 1) % self.games.len())
-                    }
                     return None;
                 }
                 Swap if self.count() == 2 && !self.picker.ready.contains(&true) => {
@@ -746,22 +715,16 @@ mod tests {
         assert_eq!(m.args(None).join(" "), "--player t4:1:1 --opponent br3:6:1 --stage doa2:stage36 --player3 doa2:0:2 --player4 vf4:0:1");
     }
     #[test]
-    fn simultaneous_reservations_are_symmetric_and_cpu_outfits_count() {
+    fn the_same_fighter_in_the_same_outfit_can_be_chosen_again() {
         use Op::*;
-        for (a, b) in [(0, 2), (2, 0)] {
+        for n in 2..=MAX {
             let mut m = menu();
-            m.set_count(3);
-            m.change_game(2, 0);
-            m.seats[2].cpu = true;
-            frame(&mut m, &[(a, Confirm), (b, Confirm), (1, Confirm)]);
-            assert_eq!(m.picker.ready, [false, true, false, false]);
-            frame(&mut m, &[(a, Confirm)]);
-            frame(&mut m, &[(b, Confirm)]);
-            assert!(!m.picker.ready[b]);
-            assert_eq!(m.seats[b].costume, 0);
-            frame(&mut m, &[(b, Outfit(1)), (b, Confirm)]);
+            m.set_count(n);
+            (1..n).for_each(|i| m.change_game(i, 0));
+            frame(&mut m, &[(0, Confirm)]);
+            frame(&mut m, &(1..n).map(|i| (i, Confirm)).collect::<Vec<_>>());
             assert_eq!(m.picker.phase, Phase::Arena);
-            assert!(m.args(None).ends_with(&["--ai".into(), "3".into()]));
+            assert!((1..n).all(|i| m.pick(i) == m.pick(0)));
         }
     }
     #[test]
@@ -831,10 +794,7 @@ mod tests {
         assert!(m.args(None).contains(&"--teams".to_owned()));
         m.set_count(2);
         assert_eq!(m.picker.ready, [false; MAX]);
-        m.change_game(1, 0);
         frame(&mut m, &[(0, Confirm), (1, Confirm)]);
-        assert_eq!(m.picker.ready, [false; MAX]);
-        frame(&mut m, &[(1, Game(1)), (0, Confirm), (1, Confirm)]);
         assert_eq!(m.picker.phase, Phase::Arena);
         assert_eq!(frame(&mut m, &[(0, Online)]), Some(Action::Online));
         assert!(!m.args(Some(true)).iter().any(|s| matches!(s.as_str(), "--player3" | "--player4" | "--ai" | "--teams")));

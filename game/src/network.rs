@@ -109,7 +109,7 @@ fn doa2_fingerprint(root: &Path, lineup: &Lineup) -> Result<u64> {
         }
         Ok(bytes)
     };
-    if let Some(choice) = lineup.players.iter().find(|c| c.title == Title::Doa2) {
+    for choice in lineup.players.iter().filter(|c| c.title == Title::Doa2) {
         let who = choice.name.split(':').next().unwrap_or_default();
         let (fighter, ..) = doa2_pak::bout::ROSTER.iter().find(|r| norm(r.0) == norm(who) || norm(r.3) == norm(who)).context("unknown DOA2 fighter")?;
         let motions: serde_json::Value = serde_json::from_slice(&add("motion/index.json")?)?;

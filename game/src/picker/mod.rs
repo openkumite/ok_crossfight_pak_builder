@@ -140,9 +140,7 @@ impl Menu {
     fn choose(&mut self, field: Field, value: usize) {
         match field {
             Field::Game(i) => {
-                if self.seats[1 - i].game == value {
-                    self.swap();
-                } else if self.seats[i].game != value {
+                if self.seats[i].game != value {
                     self.seats[i] = Seat { game: value, cpu: self.seats[i].cpu, ..Seat::default() };
                 }
             }
@@ -240,7 +238,7 @@ impl Menu {
         } else if self.online {
             "Choose identical fighters, outfits and arena on both devices. Each player controls one fighter."
         } else if self.editing.is_some() {
-            "Choose an entry. Selecting the other player's game swaps the fighters."
+            "Choose an entry."
         } else {
             "Choose fighters and an arena. Play locally or join an online room."
         }
@@ -542,7 +540,7 @@ mod tests {
             other => panic!("{other:?}"),
         };
         let args = fight(&mut m, &[Edit(Field::Fighter(0)), Next(1), Pick(11), Edit(Field::Costume(0)), Pick(1), Edit(Field::Game(1)), Pick(0), Start]);
-        assert_eq!(args.join(" "), "--player br3:0:1 --opponent t4:11:2 --stage doa2:stage36 --ai 2");
+        assert_eq!(args.join(" "), "--player t4:11:2 --opponent t4:0:1 --stage doa2:stage36 --ai 2");
         select(&mut m, &[Online, EditRoom(false), Key('x'), Key('0'), Delete, Key('7'), Back]);
         for host in [true, false] {
             let online = fight(&mut m, &[Connect(host)]);
@@ -552,7 +550,7 @@ mod tests {
         }
         m.close();
         assert_eq!(fight(&mut m, &[Start]), args);
-        assert_eq!(fight(&mut m, &[Control(1), Swap, Start]).join(" "), "--player t4:11:2 --opponent br3:0:1 --stage doa2:stage36");
+        assert_eq!(fight(&mut m, &[Control(1), Swap, Start]).join(" "), "--player t4:0:1 --opponent t4:11:2 --stage doa2:stage36");
         assert_eq!(select(&mut m, &[Back]), Some(super::Next::Leave));
     }
 }

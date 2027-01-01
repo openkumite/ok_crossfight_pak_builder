@@ -461,11 +461,6 @@ impl Menu {
             }
             let r = r.shrink(0.8);
             face(c, k, r, false);
-            let gone = |key: &String| (0..n).any(|j| self.picker.ready[j] && self.pick(j) == key);
-            let game = &self.games[cell.game];
-            if hand.is_some_and(|i| self.taken(i, cell.game)) || (own.is_some() || cell.fighter < game.main) && game.fighters[cell.fighter].choices.iter().all(gone) {
-                c.fill(r, Color32::from_black_alpha(165));
-            }
         }
         // (the cells under the cursors stand out larger, over the others)
         let large = |k: usize| enlarged(grid.cells[k].rect.translate(to), area, if names { 1.12 } else { 1.7 });

@@ -1,6 +1,6 @@
 # Playing Cross-fight
 
-Choose any two different games in either order. The roster includes Tekken 3,
+Choose any fighters, also two of one game or the same one twice. The roster includes Tekken 3,
 Tekken Tag Tournament, Tekken 4, Virtua Fighter 4 Evolution, Dead or Alive 2 Hardcore,
 Bloody Roar, Bloody Roar 2, Bloody Roar 3, Tobal 2, Soulcalibur II, Mortal Kombat: Deception, Last Bronx, Ehrgeiz, Garouden Breakblow, Tekken 5, KOF: Maximum Impact 2, Street Fighter EX3, Rival Schools, Battle Arena Toshinden 2, Zero Divide, Dragon Ball Z: Budokai 3, Bushido Blade 2, Dead or Alive 3 and Tao Feng: Fist of the Lotus. The four imported Bloody Roar fighters need both PS1 packs.
 Cross-fight converts both PS1 games at 256 native units per metre for models,
@@ -30,7 +30,7 @@ With Tekken 3, [Tekken](crossover.md#arenas-that-join-tekken-3) adds its 11 aren
 [Tao Feng: Fist of the Lotus](crossover.md#tao-feng) adds 13 fighters with two costumes each and 13 arenas from the European Xbox disc.
 Choose **Cross-fight** on the Game data screen. Two to four local players can browse fighters
 and outfits at the same time. Press **Start** on an extra controller during fighter select to join.
-Choose fighters from at least two games, with a different outfit for each copy of the same fighter.
+Everybody is free in the choice: several players can take the same game, the same fighter and the same outfit.
 Press **A** to get ready. Once everyone is ready, browse the arenas in 3D.
 Press **A** on an arena to fight immediately. After the final result, the picker reopens with
 everyone’s last fighter selected and unlocked.
