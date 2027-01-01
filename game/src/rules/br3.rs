@@ -95,8 +95,38 @@ impl State {
 impl Fighter {
     pub fn load(vm: Box<bloody_roar_pak::rules::fight::br3::Machine>, code: &str, costume: u8, bones: [Vec<Bone>; 2], sample: impl FnMut(bool, u16) -> Result<Vec<Pose>>) -> Result<Self> {
         let mut fighter = Self::scenes(code, bones, sample)?;
-        fighter.runtime = Some(native::Runtime::load(vm, code, costume)?);
+        let mut runtime = native::Runtime::load(vm, code, costume)?;
+        fighter.lend_faces(&mut runtime);
+        fighter.runtime = Some(runtime);
+        fighter.reset(Vec3::ZERO, Vec3::NEG_X);
         Ok(fighter)
+    }
+    /// The clips of an entrance and of a victory leave the face as it is: it speaks in the moves they are of.
+    fn lend_faces(&mut self, runtime: &mut native::Runtime) {
+        let bones = &self.bones[0];
+        let Some(head) = bones.iter().position(|b| b.slot == Some(6)) else { return };
+        let mut face: Vec<bool> = vec![];
+        for b in bones {
+            let on = b.slot.is_some_and(|s| (90..=102).contains(&s)) || b.parent.is_some_and(|p| face.get(p) == Some(&true));
+            face.push(on);
+        }
+        let p = &self.presentation;
+        let turned = p.finish[1].revert.map(|_| (0x2c, true, p.finish[1].motion));
+        for (mv, beast, motion) in [(0x29, false, p.intro.motion), (0x2a, false, p.round[0].motion), (0x2c, false, p.finish[0].motion)].into_iter().chain(turned) {
+            let Some(clip) = self.forms[0].get_mut(&motion) else { continue };
+            let mut shown = runtime.perform(mv, beast, bones, clip.poses.len() * 2).into_iter().peekable();
+            let mut now = None;
+            for (t, pose) in clip.poses.iter_mut().enumerate() {
+                while let Some((_, at)) = shown.next_if(|s| s.0 <= t) {
+                    now = Some(at);
+                }
+                let Some(at) = &now else { continue };
+                let on = pose.skin[head];
+                for (j, _) in face.iter().enumerate().filter(|f| *f.1) {
+                    pose.skin[j] = on * at[j];
+                }
+            }
+        }
     }
     fn scenes(code: &str, bones: [Vec<Bone>; 2], mut sample: impl FnMut(bool, u16) -> Result<Vec<Pose>>) -> Result<Self> {
         let presentation = Presentation::new(code)?;

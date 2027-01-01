@@ -182,6 +182,7 @@ impl Drawn for Body {
     fn draw<'a>(&'a self, r: &Renderer, guest: &dyn Native, foreign: Option<&[Mat4]>, grow: Mat4, out: &mut Vec<&'a SkinnedModel>) {
         let Some(guest) = native::own::<Guest>(guest) else { return };
         let Pose { model, bones, ticks, nodes } = &mut *self.now.borrow_mut();
+        model.express(guest.mood());
         let pose = foreign.map_or_else(|| guest.matrices(), <[_]>::to_vec);
         // (clothes go on with the fight, however often it is drawn)
         if *bones != pose {
@@ -435,9 +436,11 @@ fn plunge(dir: &Path, above: &Pen, below: &Pen, behind: bool) -> Result<Plunge> 
     let back = below.back();
     let turn = Mat4::from_quat(back.to_scale_rotation_translation().1);
     for t in &mut fall.ticks {
-        t.bones.iter_mut().for_each(|m| *m = turn * *m);
+        let next = t.next.as_mut().map(|(bones, at)| (bones, at));
+        let (others, at): (Option<&mut Vec<Mat4>>, _) = next.unzip();
+        t.bones.iter_mut().chain(others.into_iter().flatten()).for_each(|m| *m = turn * *m);
         let puffs = t.puffs.iter_mut().map(|p| &mut p.at);
-        puffs.chain([&mut t.at, &mut t.shot.0, &mut t.shot.1]).for_each(|p| *p = back.transform_point3(*p));
+        puffs.chain(at).chain([&mut t.at, &mut t.shot.0, &mut t.shot.1]).for_each(|p| *p = back.transform_point3(*p));
         t.calls.iter_mut().for_each(|c| c.0 = format!("doa3/sounds/{}.flac", c.0));
     }
     Ok(fall)

@@ -2,6 +2,7 @@
 //! a far sky about a round place to fight.
 use crate::{
     beast_arena::Sheet,
+    lips::Jaw,
     native::{self, Drawn, Native},
     norm, Camera,
 };
@@ -130,6 +131,7 @@ struct Body {
     joints: Vec<(usize, Mat4)>,
     /// The nodes the middle of the body is between.
     middle: Vec<usize>,
+    jaw: Jaw,
 }
 
 impl Body {
@@ -176,14 +178,21 @@ impl Body {
         }
         r.set_shadow(&mut skins[0], &all, &list);
         let middle = ["HEAD", "WAIST", "LFOOT1", "RFOOT1"].iter().filter_map(|n| model.node(n)).collect();
-        Ok(Self { skins, joints, middle })
+        let above = model.parents();
+        let chin = model.node("M_JAW");
+        let jaw = Jaw { joints: chin.into_iter().chain((0..above.len()).filter(|n| chin.is_some() && above[*n] == chin)).collect(), open: 0. };
+        Ok(Self { skins, joints, middle, jaw })
     }
 }
 
 impl Drawn for Look {
+    fn speak(&mut self, open: f32) {
+        self.forms.iter_mut().for_each(|f| f.jaw.open = open);
+    }
     fn draw<'a>(&'a self, r: &Renderer, guest: &dyn Native, foreign: Option<&[Mat4]>, grow: Mat4, out: &mut Vec<&'a SkinnedModel>) {
         let Some(body) = self.forms.get(guest.form()) else { return };
-        let pose = foreign.map_or_else(|| guest.matrices(), <[_]>::to_vec);
+        let mut pose = foreign.map_or_else(|| guest.matrices(), <[_]>::to_vec);
+        body.jaw.turn(&mut pose);
         let size = Mat4::from_scale(Vec3::splat(SCALE));
         let bones: Vec<_> = body.joints.iter().map(|&(node, bind)| grow * pose[node] * size * bind).collect();
         for skin in &body.skins {

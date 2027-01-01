@@ -1,6 +1,6 @@
 //! The games that hand over a whole fighter of theirs, who goes on by their own rules. Each has one file here, with what
 //! is asked of it below: a fighter, how they are drawn, an arena and the pictures of the picker.
-use crate::{beast_arena::Sheet, budokai3, bushidoblade2, doa3, ehrgeiz, garouden, kofmi2, rivalschools, rules::Title, sfex3, taofeng, tekken5, toshinden2, zerodivide, Camera};
+use crate::{beast_arena::Sheet, budokai3, bushidoblade2, doa3, ehrgeiz, garouden, kofmi2, lips::Lips, rivalschools, rules::Title, sfex3, taofeng, tekken5, toshinden2, zerodivide, Camera};
 use anyhow::Result;
 use doa3_pak::fight::{guest::Plunge, Puff};
 use glam::{Mat4, Vec3};
@@ -56,6 +56,8 @@ pub fn of(title: Title) -> Option<&'static dyn Pack> {
 }
 
 pub trait Drawn {
+    /// How far the mouth is open from now on, 0 to 1, where no motion of theirs moves it.
+    fn speak(&mut self, _open: f32) {}
     /// `foreign`: a pose of another game. `grow`: from the size of the own game to the one shown.
     fn draw<'a>(&'a self, r: &Renderer, guest: &dyn Native, foreign: Option<&[Mat4]>, grow: Mat4, out: &mut Vec<&'a SkinnedModel>);
     /// Flashes and the like, towards the camera.
@@ -105,6 +107,10 @@ pub trait Stage {
     fn camera(&self, _cam: &mut Camera, _focus: Vec3) {}
     /// What flies about after a blow, as seen from `eye`.
     fn sheets(&self, _look: &Look, _sheets: &mut Vec<Sheet>) {}
+    /// A colour over the whole picture, the fighters included.
+    fn haze(&self) -> Option<[u8; 4]> {
+        None
+    }
     /// The light on whoever fights there, where it is not what they bring.
     fn light(&self) -> Option<StageLight> {
         None
@@ -466,6 +472,21 @@ pub fn own<T: 'static>(guest: &dyn Native) -> Option<&T> {
 /// How many of them there are to hear.
 pub fn play(guest: &dyn Native) -> u64 {
     heard(guest.title(), &guest.calls())
+}
+/// Has the mouth say what is heard now, of the games that leave it to the voice.
+pub fn speech(guest: &dyn Native, lips: &mut Lips) {
+    let voice = match guest.title() {
+        Title::Budokai3 => "voice",
+        Title::Garouden => "sfx/effects/c",
+        _ => return,
+    };
+    let common = "sfx/effects/common";
+    for (file, _) in guest.calls().iter().filter(|c| c.0.starts_with(voice) && !c.0.starts_with(common)) {
+        let path = format!("assets/packs/{}/{file}", guest.title().kind());
+        if let Err(e) = kumite_fs::read(Path::new(&path)).map_err(Into::into).and_then(|f| lips.read(&f)) {
+            log::warn!("{file}: {e:#}");
+        }
+    }
 }
 /// Files of a game's pack, and how loud.
 pub fn heard(title: Title, calls: &[(String, f32)]) -> u64 {

@@ -8,7 +8,7 @@ use crate::rules::br3::{Bone, Fighter, Pose};
 use anyhow::ensure;
 use bloody_roar_pak::rules::formats::palette_model::{Blend, PaletteModel};
 use glam::{Mat4, Vec3};
-use std::{collections::BTreeMap, sync::Arc};
+use std::{borrow::Cow, collections::BTreeMap, sync::Arc};
 
 mod director;
 
@@ -130,9 +130,17 @@ fn height(model: &PaletteModel, poses: &[Pose]) -> f32 {
     top
 }
 
+/// A solid part has no holes, whatever its picture's alpha says.
+fn texels(rgba: &[u8], solid: bool) -> Cow<'_, [u8]> {
+    if !solid {
+        return rgba.into();
+    }
+    rgba.as_chunks::<4>().0.iter().flat_map(|&[r, g, b, _]| [r, g, b, 255]).collect::<Vec<_>>().into()
+}
+
 fn upload(r: &Renderer, model: &PaletteModel, look: [f32; 4]) -> Result<Vec<SkinnedModel>> {
     let vertices: Vec<_> = model.vertices.iter().map(|v| SkinVertex { pos: v.pos, normal: v.normal, uv: v.uv, joints: v.joints.map(|j| j as u16), weights: v.weights, look }).collect();
-    let textures: Vec<_> = model.images.iter().map(|i| r.texture_smooth_clamped(i.width, i.height, &i.rgba)).collect();
+    let mut textures = BTreeMap::new();
     let white = r.texture(1, 1, &[255; 4]);
     let mut parts = vec![];
     let mut shadow = vec![];
@@ -140,7 +148,12 @@ fn upload(r: &Renderer, model: &PaletteModel, look: [f32; 4]) -> Result<Vec<Skin
         let indices = &model.indices[draw.first as usize..(draw.first + draw.count) as usize];
         let Some(&base) = indices.iter().min() else { continue };
         let last = indices.iter().max().copied().unwrap_or(base);
-        let texture = draw.image.and_then(|i| textures.get(i)).unwrap_or(&white);
+        // (one picture can be on a solid part and on one with holes)
+        let solid = draw.blend == Blend::Opaque;
+        let texture = match draw.image.and_then(|i| Some((i, model.images.get(i)?))) {
+            Some((i, image)) => &*textures.entry((i, solid)).or_insert_with(|| r.texture_smooth_clamped(image.width, image.height, &texels(&image.rgba, solid))),
+            None => &white,
+        };
         let opaque = if matches!(draw.blend, Blend::Opaque | Blend::Mask) {
             shadow.extend_from_slice(indices);
             indices.len()
@@ -218,5 +231,15 @@ impl Body {
     pub fn draw(&self, r: &Renderer, f: &Fighter, paired: Option<&[Mat4]>, grow: Mat4) -> Vec<&SkinnedModel> {
         let bones: Vec<_> = f.skin(paired).into_iter().map(|m| grow * m).collect();
         self.forms[usize::from(f.shown_beast())].iter().inspect(|m| r.update_bones(m, &bones)).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_solid_part_is_not_seen_through() {
+        let picture = [1, 2, 3, 0, 4, 5, 6, 128];
+        assert_eq!(*super::texels(&picture, true), [1, 2, 3, 255, 4, 5, 6, 255]);
+        assert_eq!(*super::texels(&picture, false), picture);
     }
 }

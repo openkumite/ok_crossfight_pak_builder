@@ -8,6 +8,9 @@ pub struct Virtua {
     pub fight: Fight,
     pub setup: Setup,
     pub enclosed: bool,
+    /// The game's own computer player, and whether it plays now.
+    mind: Option<vf4::cpu::Cpu>,
+    auto: bool,
 }
 
 impl Virtua {
@@ -24,7 +27,14 @@ impl Virtua {
             Arc::make_mut(&mut setup.stage).crossover_external_arena();
             false
         };
-        Ok(Self { fight: Fight::new(&setup), setup, enclosed })
+        let id = setup.fighters[0].char_id;
+        let table: serde_json::Value = serde_json::from_slice(&kumite_fs::read(&root.join("gameplay/cpu_ai.json"))?)?;
+        let mut mind = vf4::cpu::Cpu::new(&table, id, id as u32);
+        if let Some(mind) = &mut mind {
+            // (past the course's middle it knows all its attacks)
+            mind.set_rank(26, 6, 2)?;
+        }
+        Ok(Self { fight: Fight::new(&setup), setup, enclosed, mind, auto: false })
     }
 }
 
@@ -76,7 +86,7 @@ impl Fighter {
         match self {
             Self::Tekken(id, g) => Self::Tekken(*id, g.clone()),
             Self::Tekken4(t) => Self::Tekken4(t.clone()),
-            Self::Virtua(v) => Self::Virtua(Box::new(Virtua { fight: v.fight.clone(), setup: v.setup.clone(), enclosed: v.enclosed })),
+            Self::Virtua(v) => Self::Virtua(Box::new(Virtua { fight: v.fight.clone(), setup: v.setup.clone(), enclosed: v.enclosed, mind: v.mind.clone(), auto: v.auto })),
             Self::Doa(d, c) => Self::Doa(d.clone(), c.clone()),
             Self::BloodyRoar(b) => Self::BloodyRoar(Box::new(b.twin())),
             Self::Soul(b) => Self::Soul(b.clone()),
@@ -110,6 +120,7 @@ impl Fighter {
     pub fn set_cpu(&mut self, enabled: bool, fighting: bool) -> bool {
         match self {
             Self::Tekken4(t) => t.fight.cpu_control = enabled && fighting,
+            Self::Virtua(v) if v.mind.is_some() => v.auto = enabled && fighting,
             Self::Doa(d, _) => d.f.sides[0].b0 = u8::from(!enabled || !fighting),
             Self::BloodyRoar(b) => b.set_cpu(enabled),
             Self::Psx(b) => b.set_cpu(enabled),
@@ -196,7 +207,11 @@ impl Fighter {
                 g.crossover_step(pad, other);
             }
             Self::Tekken4(g) => g.crossover_step(pad, other, axis),
-            Self::Virtua(v) => v.fight.crossover_step(&v.setup, b, other, axis),
+            Self::Virtua(v) => {
+                let Virtua { fight, setup, mind, auto, .. } = &mut **v;
+                let pad = if let (true, Some(mind)) = (*auto, mind) { fight.crossover_think(setup, mind, other, axis) } else { b };
+                fight.crossover_step(setup, pad, other, axis)
+            }
             Self::Doa(g, _) => {
                 if other.down {
                     // the one who lies gets up at the other game's time, not at this one's
@@ -435,6 +450,41 @@ mod tests {
                     g.step_pads(Default::default());
                     ensure!(!g.views[1].down, "{foe} falls {t} frames after a guarded {level:?} of {damage}");
                 }
+            }
+        }
+        Ok(())
+    }
+
+    /// Their own games' computers play them: many moves each, and blows turned away on both sides.
+    #[test]
+    #[ignore = "needs converted Virtua Fighter 4 and Tekken 5 in OPENKUMITE_ASSETS"]
+    fn computers_of_their_own_games_fight_well() -> Result<()> {
+        let root: std::path::PathBuf = std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?.into();
+        for pair in [["vf4:JAK:1", "t5:deviljin:1"], ["vf4:AKI:1", "t5:ninawilliams:1"], ["vf4:PAI:1", "t5:king:1"]] {
+            let args = ["--player", pair[0], "--opponent", pair[1], "--stage", "t5:6", "--mute", "--no-intros"].map(String::from);
+            let mut run = crate::Runtime::load(&root, &args, crate::Renderer { size: [320., 180.] }, &Default::default())?;
+            let g = &mut run.game;
+            g.training = Some(super::super::training::Training { dummy: super::super::training::Dummy::Player, ..Default::default() });
+            let (mut moves, mut blocked, mut landed) = (<[std::collections::BTreeSet<String>; 2]>::default(), [0; 2], [0; 2]);
+            for _ in 0..7200 {
+                let fighting = g.phase == Phase::Fight;
+                for (i, f) in g.fighters.iter_mut().enumerate() {
+                    ensure!(!f.set_cpu(true, fighting), "{} has no computer of its own", pair[i]);
+                }
+                let free = [0, 1].map(|i| g.fighters[i].recovered() && g.reactions[i].holds(&g.fighters[i]) != Some(true) && !g.views[i].attacking && !g.views[i].down && !g.views[i].air);
+                g.step_pads(Default::default());
+                for i in 0..2 {
+                    if g.views[i].attacking {
+                        moves[i].insert(g.fighters[i].motion());
+                    }
+                }
+                for c in g.hits.iter().filter(|c| free[1 - c.attacker]) {
+                    [&mut landed, &mut blocked][usize::from(c.blocked)][1 - c.attacker] += 1;
+                }
+            }
+            println!("{pair:?}: {:?} blows, met {landed:?}, blocked {blocked:?}", moves.each_ref().map(|m| m.len()));
+            for i in 0..2 {
+                ensure!(moves[i].len() >= 20 && blocked[i] * 5 >= landed[i], "{} is dull: {} blows, {} blocked of {}", pair[i], moves[i].len(), blocked[i], landed[i] + blocked[i]);
             }
         }
         Ok(())

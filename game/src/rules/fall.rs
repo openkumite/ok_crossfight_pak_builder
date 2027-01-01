@@ -2,9 +2,10 @@
 //! himself there (it never finishes him), and the others jump down after him. The fight goes on where he landed.
 use super::*;
 use doa3_pak::fight::{
-    guest::{Instant, Plunge},
+    guest::{Chaser, Instant, Plunge},
     Puff,
 };
+use glam::{Mat4, Quat};
 use party::Party;
 use tekken_sim::crossover::{Attack, Level};
 
@@ -63,13 +64,25 @@ pub struct Fall {
     landed: Option<u32>,
     /// The others on their way down.
     after: Option<Sinking>,
+    /// The others while they run after him up there, by their seats: their place in the recorded run, and the turn of it.
+    runs: Vec<(usize, usize, Quat)>,
+    leap: Option<Arc<Plunge>>,
+    /// Where he went over.
+    edge: Vec3,
     /// What it costs, of 10000.
     damage: i32,
 }
 impl Fall {
     pub(super) fn floor(&self, seat: usize) -> Option<f32> {
         match self.after {
-            _ if !self.begun => (seat == self.seat).then_some(self.under.y),
+            _ if !self.begun => {
+                let up = |r: &(usize, usize, Quat)| self.leap.as_ref()?.run.get(r.1).map(|c| self.edge.y + c.1.y);
+                if seat == self.seat {
+                    Some(self.under.y)
+                } else {
+                    self.runs.iter().find(|r| r.0 == seat).and_then(up)
+                }
+            }
             Some(s) if seat != self.seat => Some(s.y),
             _ if self.landed.is_some() && seat == self.seat => None,
             _ => Some(self.under.y),
@@ -84,6 +97,14 @@ impl Fall {
     }
     pub(super) fn filmed(&self) -> bool {
         self.shown.is_some()
+    }
+    /// Where one is who goes after him.
+    fn chaser(&self, seat: usize) -> Option<Vec3> {
+        let &(_, n, turn) = self.runs.iter().find(|r| r.0 == seat)?;
+        if let Some((_, at)) = self.instant().and_then(|t| t.next.as_ref()) {
+            return Some(self.at + turn * (*at - self.at));
+        }
+        Some(self.edge + turn * self.leap.as_ref()?.run.get(n)?.1)
     }
     fn hides(&self, seat: usize) -> bool {
         self.begun && seat != self.seat && self.after.is_none()
@@ -113,6 +134,11 @@ pub(super) fn tossed(attacker: usize, point: Vec3, damage: i32) -> Contact {
         volumes: vec![],
     };
     Contact { attacker, blocked: false, counter: false, point, attack }
+}
+
+fn turned<'a>(run: impl Iterator<Item = &'a Chaser>, turn: Quat) -> Vec<(Vec<Mat4>, Vec3)> {
+    let by = Mat4::from_quat(turn);
+    run.map(|(bones, _)| (bones.iter().map(|b| by * *b).collect(), Vec3::ZERO)).collect()
 }
 
 /// A seat of the duel or of the party.
@@ -156,7 +182,23 @@ impl Match {
             return false;
         }
         let under = Sinking { y: self.ground_height(to, i), speed: 0. };
-        self.state.fall = Some(Fall { seat: i, drift: out * speed.clamp(OUT, 2. * OUT), at: to, under, begun: false, landed: None, after: None, damage: 0, back, out: 0, panel: None, shown: None });
+        self.state.fall = Some(Fall {
+            seat: i,
+            drift: out * speed.clamp(OUT, 2. * OUT),
+            at: to,
+            under,
+            begun: false,
+            landed: None,
+            after: None,
+            damage: 0,
+            back,
+            out: 0,
+            panel: None,
+            shown: None,
+            runs: vec![],
+            leap: None,
+            edge: to,
+        });
         true
     }
 
@@ -167,14 +209,19 @@ impl Match {
             if let Some((k, at)) = self.state.pen.as_ref().and_then(|p| p.panel(fall.at)) {
                 (fall.panel, fall.at) = (Some(k), at);
             }
+            fall.edge = fall.at.with_y(fall.under.y);
             let point = fall.at + Vec3::Y;
             let (f, r) = seat(self, &mut party, i);
             let seen = r.view(f);
             if !seen.air {
                 r.toss(f, &seen, &tossed(usize::from(i == 0), point, 0));
             }
+            self.chase(fall, party);
         }
         fall.at += fall.drift;
+        if let Some(leap) = &fall.leap {
+            fall.runs.iter_mut().for_each(|r| r.1 = (r.1 + 1).min(leap.run.len() - 1));
+        }
         fall.out += 1;
         fall.under.step(f32::MIN);
         let burst = fall.panel.and_then(|k| self.state.blows.iter().find(|b| b.0 == k)).map(|b| b.1);
@@ -183,6 +230,56 @@ impl Match {
         }
         burst.is_none_or(|n| n < BURST) && fall.under.y > self.state.spawn[0].y - GONE && fall.out < LATEST
     }
+    /// The others run to where he went over and leap after him, as the arena's own game has it.
+    fn chase(&mut self, fall: &mut Fall, mut party: Option<&mut Party>) {
+        let Some(below) = self.state.pen.as_ref().and_then(|p| p.next(fall.at, fall.back, 0, false)).filter(|b| !b.fall.run.is_empty()) else { return };
+        for k in (0..party.as_ref().map_or(2, |p| p.count())).filter(|k| *k != fall.seat) {
+            let (f, r) = seat(self, &mut party, k);
+            if r.view(f).health <= 0 {
+                continue;
+            }
+            let way = (fall.edge - r.position(f)).with_y(0.);
+            let run = &below.fall.run;
+            let n = run.iter().position(|c| -c.1.z <= way.length()).unwrap_or(0);
+            let turn = Quat::from_rotation_arc(Vec3::Z, way.normalize_or(-fall.back.normalize_or(Vec3::Z)));
+            let shown = r.seen_pose(f);
+            r.burn(f, shown, &below.fall.rig, turned(run[n..].iter(), turn));
+            fall.runs.push((k, n, turn));
+        }
+        fall.leap = Some(below.fall);
+    }
+    /// They go on as their own games have them.
+    fn released(&mut self, fall: &mut Fall, mut party: Option<&mut Party>) {
+        let phase = self.state.phase;
+        for (k, ..) in std::mem::take(&mut fall.runs) {
+            let (f, r) = seat(self, &mut party, k);
+            r.leave(f, phase);
+            r.fence(f);
+        }
+    }
+    /// The others come down where he lies, the first as recorded and the rest beside them.
+    fn arrive(&mut self, fall: &mut Fall, mut party: Option<&mut Party>) {
+        let Some((plunge, n)) = fall.shown.clone() else { return };
+        let Some((_, at)) = plunge.ticks.get(n).and_then(|t| t.next.as_ref()) else { return };
+        fall.runs.clear();
+        let others = (0..party.as_ref().map_or(2, |p| p.count())).filter(|k| *k != fall.seat);
+        for (k, angle) in others.collect::<Vec<_>>().into_iter().zip([0., 0.9, -0.9]) {
+            let (f, r) = seat(self, &mut party, k);
+            if r.view(f).health <= 0 {
+                continue;
+            }
+            let turn = Quat::from_rotation_y(angle);
+            let shown = r.seen_pose(f);
+            r.burn(f, shown, &plunge.rig, turned(plunge.ticks[n..].iter().filter_map(|t| t.next.as_ref()), turn));
+            fall.runs.push((k, n, turn));
+        }
+        fall.after = Some(Sinking { y: at.y, speed: 0. });
+        // (the fight's camera takes it up from the side this one is on)
+        if let Some((eye, target, _)) = fall.instant().map(|t| t.shot) {
+            let line = (*at - fall.at).with_y(0.).normalize_or(self.state.screen_right);
+            self.state.screen_right = line * (target - eye).cross(Vec3::Y).dot(line).signum();
+        }
+    }
     /// Takes the fight to the pen below, where he comes down as the arena's own game has it.
     fn next_pen(&mut self, fall: &mut Fall, mut party: Option<&mut Party>) -> bool {
         let (f, r) = seat(self, &mut party, fall.seat);
@@ -190,9 +287,10 @@ impl Match {
         let behind = seen.forward.dot(fall.back) < 0.;
         let Some(below) = self.state.pen.as_ref().and_then(|p| p.next(fall.at, fall.back, self.state.frame as usize, behind)) else { return false };
         let (f, r) = seat(self, &mut party, fall.seat);
-        r.burn(f, shown, &below.fall.rig, below.fall.ticks[..=below.fall.lands].iter().map(|t| (t.bones.clone(), Vec3::ZERO)).collect());
+        r.burn(f, shown, &below.fall.rig, below.fall.ticks.iter().map(|t| (t.bones.clone(), Vec3::ZERO)).collect());
         let top = self.state.pen.replace(below.pen);
         self.state.top = self.state.top.take().or(top);
+        self.released(fall, party);
         (fall.drift, fall.damage, fall.shown) = (Vec3::ZERO, below.damage, Some((below.fall, 0)));
         self.follow(fall);
         true
@@ -284,6 +382,7 @@ impl Match {
             if let Some((_, tick)) = &mut fall.shown {
                 *tick += 1;
             }
+            self.state.heard.extend(fall.instant().into_iter().flat_map(|t| t.calls.iter().cloned()));
         } else {
             fall.at += fall.drift;
             let ground = self.under(fall.at, i);
@@ -306,7 +405,18 @@ impl Match {
                 self.state.landings.push((i, fall.at));
             }
         }
-        if fall.after.is_none() && fall.landed.is_some_and(|n| n >= WAIT) {
+        if fall.after.is_none() && fall.shown.is_some() {
+            self.arrive(&mut fall, party.as_deref_mut());
+        } else if let (Some(s), Some((plunge, n))) = (&mut fall.after, &fall.shown) {
+            // (a tick before the lent motion ends: after its end one lies)
+            let Some((_, at)) = plunge.ticks.get(*n).filter(|_| *n + 1 < plunge.ticks.len()).and_then(|t| t.next.as_ref()) else {
+                self.released(&mut fall, party.as_deref_mut());
+                self.state.fall = None;
+                self.state.unseen = 0;
+                return;
+            };
+            s.y = at.y;
+        } else if fall.after.is_none() && fall.landed.is_some_and(|n| n >= WAIT) {
             fall.after = Some(Sinking { y: self.under(fall.at, i) + LEAP, speed: 0. });
             for (place, k) in (0..count).filter(|&k| k != i).enumerate() {
                 // side by side, on the inner side of him
@@ -345,6 +455,10 @@ impl Match {
                 let (f, r) = seat(self, &mut party, k);
                 let old = r.position(f);
                 r.shift(f, (fall.at + side - old).with_y(0.));
+            } else if let Some(at) = fall.chaser(k) {
+                let (f, r) = seat(self, &mut party, k);
+                let old = r.position(f);
+                r.shift(f, (at - old).with_y(0.));
             }
             let (f, r) = seat(self, &mut party, k);
             let at = r.position(f);
@@ -478,11 +592,18 @@ mod tests {
                 n += 1;
                 ensure!(n < 60, "{stage} {pair:?}: he is held at the edge, {:?}", g.views[1]);
             }
-            let (mut burst, mut lies, mut heard) = (0, false, 0);
+            let (mut burst, mut lies, mut heard, mut ran, mut high) = (0, false, 0, 0f32, 0f32);
+            let stood = g.root(0);
             while g.falling() {
                 g.step_pads(Default::default());
                 burst = burst.max(g.broken.count_ones());
                 heard += g.heard.len();
+                let fall = g.state.fall.as_ref();
+                if fall.is_some_and(|f| !f.begun) {
+                    ran = ran.max(g.root(0).distance(stood));
+                } else if fall.is_some_and(|f| f.after.is_some()) {
+                    high = high.max(g.root(0).y);
+                }
                 if !g.landings.is_empty() {
                     // (the pose his body is left in, not one of a man on his feet)
                     let high = g.reactions[1].seen_pose(&g.fighters[1]).iter().map(|m| m.w_axis.y).fold(f32::MIN, f32::max) - g.ground_height(g.root(1), 1);
@@ -499,6 +620,9 @@ mod tests {
                 _ => 0,
             };
             ensure!(lies && burst == things && heard > 0, "{stage}: lies {lies}, {burst} burst, {heard} heard");
+            ensure!(!g.views[0].down && g.reactions[0].view(&g.fighters[0]).health > 0, "{stage} {pair:?}: the other does not stand");
+            let high = high - g.ground_height(g.root(0), 0);
+            ensure!(ran > 0.5 && high > 4., "{stage} {pair:?}: the other ran {ran} m and came down from {high}");
             let level = g.state.pen.as_ref().map_or(0, |p| p.level());
             ensure!(level > 0 && g.phase == Phase::Fight && (1..full).contains(&g.views[1].health), "{stage} {pair:?}: level {level}, health {}", g.views[1].health);
             // (she gets up when she is told to, and the jumps are over)

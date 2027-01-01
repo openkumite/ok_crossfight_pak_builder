@@ -736,6 +736,7 @@ impl Runtime {
             preparation_frames: 0,
             sound_count: 0,
             voice_count: [0; MAX],
+            lips: Default::default(),
         })
     }
 }
@@ -1578,5 +1579,44 @@ fn doa2_throws_who_crouches_or_lies() -> Result<()> {
         }
     }
     ensure!(missed.is_empty(), "{}", missed.join("\n"));
+    Ok(())
+}
+
+/// Whoever moves as another has him is drawn with all his bones.
+#[test]
+#[ignore = "needs converted packs in OPENKUMITE_ASSETS"]
+fn a_lent_pose_has_all_the_bones() -> Result<()> {
+    let root = PathBuf::from(std::env::var("OPENKUMITE_ASSETS")?);
+    let args = [
+        "--teams",
+        "--player",
+        "t5:king:1",
+        "--opponent",
+        "doa3:ryuhayabusa:1",
+        "--player3",
+        "vf4:AKI:1",
+        "--player4",
+        "br3:YUG:1",
+        "--stage",
+        "vf4:HBR",
+        "--ai",
+        "1,2,3,4",
+        "--rounds",
+        "1",
+        "--mute",
+    ]
+    .map(String::from);
+    let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] }, &Default::default())?;
+    for n in 0..6000 {
+        run.step_all(Default::default())?;
+        let party = run.party.as_ref().context("no party")?;
+        for i in 0..4 {
+            let (f, own) = (party.fighter(&run.game, i), party.fighter(&run.game, i).pose(0).len());
+            if let Some(pose) = party.pose(&run.game, i) {
+                let all: Vec<_> = (0..4).map(|k| party.fighter(&run.game, k).motion()).collect();
+                ensure!(pose.len() == own, "{n}: seat {i}, {}, has {} bones of {own}: {all:?}, throwing {}", f.motion(), pose.len(), party.throwing(i));
+            }
+        }
+    }
     Ok(())
 }

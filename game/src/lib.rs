@@ -21,6 +21,7 @@ mod hitboxes;
 mod hud;
 mod kofmi2;
 mod lastbronx;
+mod lips;
 mod load;
 mod mkd;
 #[path = "../../mkd_catalog.rs"]
@@ -263,6 +264,7 @@ struct Runtime {
     preparation_frames: u64,
     sound_count: u64,
     voice_count: [u64; MAX],
+    lips: [lips::Lips; MAX],
 }
 
 /// What the bars show of the match.
@@ -381,6 +383,12 @@ impl Runtime {
             let pose = self.party.as_ref().and_then(|p| p.pose(&self.game, i)).or_else(|| self.feet.pose(&self.game, i));
             let own = native(self.game.growth(self.party.as_deref(), i), pose);
             let pose = own.as_deref().or(pose);
+            let said = self.lips[i].step();
+            match &mut *body {
+                Body::Native(b) => b.speak(said),
+                Body::Soul(b) => b.speak(said),
+                _ => {}
+            }
             match (body, f) {
                 (Body::Doa(b), Fighter::Doa(d, _)) => b.step(d, pose, phase != self.game.phase && matches!(self.game.phase, CrossPhase::Ready | CrossPhase::Replay | CrossPhase::Result)),
                 (Body::Virtua(b), Fighter::Virtua(v)) => b.step(&v.setup, &v.fight, pose),
@@ -697,7 +705,10 @@ impl Runtime {
             if self.party.as_ref().is_none_or(|p| !p.out[i]) {
                 self.sound_count += match actor(i) {
                     Fighter::Bronx(guest) => lastbronx::play(guest),
-                    Fighter::Native(guest) => native::play(&**guest),
+                    Fighter::Native(guest) => {
+                        native::speech(&**guest, &mut self.lips[i]);
+                        native::play(&**guest)
+                    }
                     _ => 0,
                 };
             }
@@ -705,6 +716,7 @@ impl Runtime {
                 && let Some(line) = skin.guest_voice(guest, g.phase)
             {
                 audio.pcm(&line);
+                self.lips[i].say(line.iter().copied(), 96000);
                 self.voice_count[i] += 1;
                 self.sound_count += 1;
             }
@@ -1184,7 +1196,11 @@ impl Runtime {
         if let Some(scene) = &scene {
             models.extend(scene.people.iter().filter(|p| p.walker.now().is_some() && !p.hidden.get()).filter_map(|p| p.body().map(|b| &b.2)));
         }
+        let haze = self.stage.as_ref().and_then(|s| s.haze());
         screen.run(size, |ctx| {
+            if let Some([r, g, b, a]) = haze {
+                ctx.layer_painter(egui::LayerId::background()).rect_filled(ctx.viewport_rect(), 0., egui::Color32::from_rgba_unmultiplied(r, g, b, a));
+            }
             self.overlay.draw(ctx, &board(game, self.party.as_deref(), &self.names, &self.guests), self.menu.is_some());
             if self.party.is_none() {
                 training::draw(ctx, game);
