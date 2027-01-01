@@ -946,7 +946,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crossfight_pak"
-version = "0.4.5"
+version = "0.4.6"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
@@ -1213,8 +1213,8 @@ dependencies = [
 
 [[package]]
 name = "doa3_pak"
-version = "0.5.3"
-source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#75dac87ee06f4ef62c9666f0402847ce6a3c877c"
+version = "0.5.4"
+source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#217dc067439575b33cd3793387219298611345b6"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -3114,7 +3114,7 @@ dependencies = [
 
 [[package]]
 name = "ok_crossfight_pak_builder"
-version = "0.4.5"
+version = "0.4.6"
 dependencies = [
  "anyhow",
  "doa2_pak",
@@ -3181,7 +3181,7 @@ dependencies = [
 [[package]]
 name = "ok_doa3_converter"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_doa3_converter?branch=main#0a7fcf8e93df7492851dccd9c184692da614e0ec"
+source = "git+https://github.com/openkumite/ok_doa3_converter?branch=main#e4e2398e1928b89719aaa8f4bbdb38245130a8d3"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3191,8 +3191,8 @@ dependencies = [
 
 [[package]]
 name = "ok_doa3_pak_builder"
-version = "0.5.3"
-source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#75dac87ee06f4ef62c9666f0402847ce6a3c877c"
+version = "0.5.4"
+source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#217dc067439575b33cd3793387219298611345b6"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3574,8 +3574,8 @@ dependencies = [
 
 [[package]]
 name = "ok_tekken5_pak_builder"
-version = "0.11.1"
-source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#31ecda6fb0cacc2bb3cb9ebab664e8d85d64afb8"
+version = "0.11.6"
+source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#10e4fbbe18be86d277528d2840bdd0ff399a0026"
 dependencies = [
  "anyhow",
  "glam",
@@ -5098,8 +5098,8 @@ dependencies = [
 
 [[package]]
 name = "tekken5_pak"
-version = "0.11.1"
-source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#31ecda6fb0cacc2bb3cb9ebab664e8d85d64afb8"
+version = "0.11.6"
+source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#10e4fbbe18be86d277528d2840bdd0ff399a0026"
 dependencies = [
  "anyhow",
  "bytemuck",
