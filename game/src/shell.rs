@@ -204,8 +204,8 @@ impl kumite_sdk::Game for Crossfight {
 impl Crossfight {
     fn begin(&self, args: Vec<String>) -> Loading {
         let players = 2 + ["--player3", "--player4"].iter().filter(|p| args.iter().any(|a| a == *p)).count();
-        let (root, ctx) = (self.root.clone(), self.screen.ctx.clone());
-        Loading { task: Box::pin(async move { Runtime::load_by_steps(&root, &args, Renderer { size: [1.; 2] }, &ctx).await }), run: None, done: 0, of: load::STEPS + players }
+        let root = self.root.clone();
+        Loading { task: Box::pin(async move { Runtime::load_by_steps(&root, &args, Renderer { size: [1.; 2] }).await }), run: None, done: 0, of: load::STEPS + players }
     }
 
     /// A picture of the loading page, then the next part of the match; the match begins when the page has gone.
@@ -235,7 +235,7 @@ impl Crossfight {
         self.message = None;
         self.keys.clear();
         crate::picker::install_fonts(&self.screen.ctx);
-        self.enter(Runtime::load(&self.root, args, Renderer { size: [1.; 2] }, &self.screen.ctx));
+        self.enter(Runtime::load(&self.root, args, Renderer { size: [1.; 2] }));
     }
     fn enter(&mut self, run: Result<Runtime>) {
         match run {

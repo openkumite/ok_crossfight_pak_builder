@@ -502,15 +502,14 @@ openkumite crossfight.pak \
   --player3 ttt:7:1 --player4 vf4:AKI:1 --teams --ai 3,4 --stage vf4:NOH
 ```
 
-With the BR3 pack installed, two-player Cross-fight uses BR3’s mirrored life bars, timer,
-name plates and round markers. A red strip holds the damage from a combo for 60 ticks
-after the last hit, then drains. Only BR3 fighters get the BR3 Beast gauge.
-These graphics come from your converted disc. Both players can use different HUD packs online.
+Cross-fight draws its own life bars, timer, round marks and calls; they need no pack. A bar is
+gold, and red and pulsing at a quarter of its health or less, the same for every player. A white
+strip holds the damage from a combo for 60 ticks after the last hit, then drains. The timer turns
+red for the last ten seconds. Among three or four players a name has its player's or team's
+colour beside it. Only Bloody Roar fighters have a Beast gauge.
 
-Tekken 3 supplies the announcer and round calls when installed. It also supplies
-the bars if BR3 is absent. If a match uses
-Tekken Tag fighters or an arena, its own audio can supply round calls when Tekken 3
-is unavailable. The built-in HUD works without either presentation pack.
+Tekken 4's announcer calls the rounds when that pack is installed, and names the winner if
+Tekken 4 has the fighter. Otherwise Tekken 3's or Tekken Tag's calls the fight and the knockout.
 
 If voices or camera data are missing, use **Convert again** to refresh the relevant pack.
 T4 voice fixes require converter pack format 13 (or the
@@ -639,18 +638,17 @@ Beast models alternate. The ring contracts, the burst spreads over the floor and
 follows the joints. Replay uses the recorded poses and effects without repeating the sound.
 The opening, KO replay and next round fade in over 30, 10 and 15 frames.
 
-The Beast gauge on the BR3 fighter’s side uses the BR3 pack’s `game/image00/ISSHIKI/GAGE.TI` artwork.
-The match starts at 7,680 energy, enough to transform. **BEAST CHANGE!!** and then
-the animated button show that you are ready. The yellow strip starts empty at that
-threshold and flashes at 15,359. In normal Beast form the strip shows both charges
-together. It flashes yellow and white every two simulation frames.
+The Beast gauge is in the lower corner on the BR3 fighter’s side.
+The match starts at 7,680 energy, enough to transform. The gauge shows both
+charges, with a mark between them. Past the mark it turns bright blue and **BEAST READY**
+shows. In Beast form it is violet.
 
 Human fighters gain energy over time, through contact and by guarding. Gains triple
 at 19% health or less. In Beast form, hits consume energy and part of the damage
 can heal. A light hit can empty the gauge without ending Beast form. A knockdown or
 throw can then break it. When a throw empties the gauge and knocks the fighter
 down, the return ring starts as the opponent releases them. It fades during
-recovery and reappears in the replay. The first charge refills in blue. Normal Beast form and
+recovery and reappears in the replay. The first charge refills in dark blue. Normal Beast form and
 remaining charge carry into the next round.
 
 At maximum energy, add Guard to the change input for Hyper Beast. The gauge disappears
@@ -1055,7 +1053,7 @@ map to VF4 P+G. The exhibition AI also attempts native throws. Ground and
 crouching grabs, reversals, tag partners and original CPU AI remain outside
 this experiment.
 
-The finish uses T3's result call policy and announcer, 90 live KO frames and a
+The finish has Cross-fight's own calls, 90 live KO frames and a
 half-speed replay, including the T4 costume attachment state captured on each
 frame. Round resets also reset those attachments. The winner then plays its own TTT/T4/VF4 victory motion and
 winner camera. Paired T4 victories retain the authored result-entry options and
@@ -1069,8 +1067,7 @@ hitboxes, damage, or the authored animation clocks. Completed
 VF4 KO collapses hold their final authored pose rather than blending into a
 recoverable ground idle with a different body heading. Replay camera framing remains shared, rather than reproducing
 every original replay camera variant. Hit, guard, heavy-hit and landing effects use the existing TTT particle
-paths, atlases, character sheets and hit lighting. The HUD uses Tekken 3's
-life bars, draining trails, timer digits, round gems, name plates and round text. Move audio uses the existing converted sound data. VF4 motion voice events resolve through
+paths, atlases, character sheets and hit lighting. The HUD is Cross-fight's own. Move audio uses the existing converted sound data. VF4 motion voice events resolve through
 the fighter’s own voice bank or streamed line; T4 voice lines use the corrected 0x28-byte
 converter rows and native random attack/damage voice choices. Captures include both fighters’ voices. Paused controllers clear their sound events during paired actions, preventing repeated samples during VF4 throws. Foreign non-launching hits cannot
 activate T4’s counter-window float. Complete cross-game impact mapping remains follow-up work. Browser and Android open the same picker.

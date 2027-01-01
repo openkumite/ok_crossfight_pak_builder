@@ -1,13 +1,13 @@
-//! The match's bars and texts: Tekken's, or Bloody Roar 3's where one of its fighters plays.
+//! The match's bars, in Cross-fight's own style, cut by the slant of its lettering (`calls`). A bar's colour tells how
+//! much is left, the same for everyone; who it is, its side and its name tell.
+use crate::calls::{line, slab, word, INK};
+use crate::picker::{color, paint::LIGHT};
+use crate::rules::br3::{FULL, READY};
 use crate::rules::party::{Party, Rules, MAX};
 use crate::rules::{Fighter, Match, Phase};
-use egui::Color32;
-use tekken_pak::art::{Art, Screen as View, Tex};
-use tekken_pak::hud::{bar_step, draw_bar, name_plate, timer};
-pub use tekken_pak::hud::{play_area, touch_controls, Hud, HudData, HudInfo};
+use egui::{pos2, Color32, Painter};
+pub use tekken_pak::hud::{play_area, touch_controls};
 use tekken_pak::rules::bout::Announcement;
-
-pub mod beast;
 
 /// Everyone the bars are for. A duel is one row of two; a third and a fourth fighter have the same bars a row below, on
 /// their sides.
@@ -40,7 +40,7 @@ impl Board<'_> {
     /// The phase as a duel shows it: after a group's knockout comes the winner's name.
     pub fn phase(&self) -> Phase {
         match self.game.phase {
-            Phase::Ko if self.party.is_some() && self.game.phase_frame >= 60 => Phase::Result,
+            Phase::Ko if self.party.is_some() && self.game.phase_frame >= GROUP_KO => Phase::Result,
             phase => phase,
         }
     }
@@ -51,7 +51,7 @@ impl Board<'_> {
             Some(p) => p.winner.map(|i| self.names[i].to_owned()),
         }
     }
-    fn announcement(&self) -> Announcement {
+    pub fn announcement(&self) -> Announcement {
         match self.party {
             None => self.game.announcement(),
             _ if self.game.clock == 0 => Announcement::TimeUp,
@@ -59,146 +59,225 @@ impl Board<'_> {
             Some(_) => Announcement::Ko,
         }
     }
+    /// The number of the round that begins; none: it is the last.
+    pub fn round(&self) -> Option<u32> {
+        let won = || (0..self.count()).filter_map(|i| self.wins(i));
+        won().any(|w| w + 1 < self.game.rounds).then(|| won().sum::<u32>() + 1)
+    }
     /// How many Beast gauges lie under seat `i`'s own in its corner.
     pub fn gauges_under(&self, i: usize) -> usize {
         (i + 2..self.count()).step_by(2).filter(|&k| matches!(self.fighter(k), Fighter::Psx(_) | Fighter::BloodyRoar(_))).count()
     }
 }
 
-/// The model a seat's name is under in the bars' data.
-pub fn plate(seat: usize) -> usize {
-    usize::MAX - seat
+/// How long a group's knockout is called before its winner is.
+pub const GROUP_KO: u32 = 60;
+
+#[derive(Clone, Copy, Default)]
+struct Life {
+    current: i32,
+    trail: f32,
+    hold: u8,
 }
 
-/// From a side's bar to its partner's, in the Tekken bars' units.
-const ROW: f32 = 48.;
+impl Life {
+    /// A combo holds the strip at the first hit's life for 60 ticks after the last hit; then it closes by 1/16 a tick.
+    fn step(&mut self, hp: i32, reset: bool) {
+        let hp = hp.clamp(0, 10000);
+        if reset || hp > self.current {
+            self.trail = hp as f32;
+            self.hold = 0;
+        } else if hp < self.current {
+            if self.hold == 0 {
+                self.trail = self.current as f32;
+            }
+            self.hold = 60;
+        }
+        self.current = hp;
+        if self.hold > 0 {
+            self.hold -= 1;
+        } else {
+            self.trail += (hp as f32 - self.trail) / 16.;
+        }
+    }
+}
 
+/// From a side's bar to its partner's, and from a Beast gauge to the one above it.
+const ROW: f32 = 32.;
+const GAUGE_ROW: f32 = 30.;
+/// The bars' top, their height, and how far they are from the middle of the screen and from its sides.
+const TOP: f32 = 17.;
+const HIGH: f32 = 12.;
+const MIDDLE: f32 = 36.;
+const SIDE: f32 = 18.;
+/// Under this much health a bar is red; the timer is in its last seconds.
+const LOW: i32 = 2500;
+const LAST: u32 = 10;
+const GOOD: [Color32; 2] = [Color32::from_rgb(255, 222, 110), Color32::from_rgb(244, 166, 42)];
+const DANGER: [Color32; 2] = [Color32::from_rgb(255, 112, 92), Color32::from_rgb(222, 38, 42)];
+/// What the last blows took.
+const LOST: [Color32; 2] = [Color32::WHITE, Color32::from_rgb(214, 216, 226)];
+const EMPTY: [Color32; 2] = [Color32::from_rgb(58, 61, 78), Color32::from_rgb(30, 32, 44)];
+
+#[derive(Default)]
 pub struct Bars {
-    pub wins_at_start: [u32; MAX],
-    pub hud: Hud,
-    pub beast: Option<beast::Gauge>,
+    life: [Life; MAX],
 }
 
 impl Bars {
-    /// Step the active health bars once per match tick.
+    /// Once per match tick.
     pub fn step(&mut self, board: &Board) {
-        let game = board.game;
-        self.hud.state.frame += 1;
-        if game.phase == Phase::Ready && game.phase_frame <= 1 {
-            self.hud.state.shown = [0; 4];
-            self.hud.state.trail = [0; 4];
-            self.wins_at_start = std::array::from_fn(|i| (i < board.count()).then(|| board.wins(i)).flatten().unwrap_or(0));
-        }
-        if let Some(gauge) = &mut self.beast {
-            gauge.step(board);
-            return;
-        }
-        for i in 0..board.count() {
-            let target = (board.health(i) * self.hud.data.bar_w + 9999) / 10000;
-            (self.hud.state.shown[i], self.hud.state.trail[i]) = bar_step(self.hud.state.shown[i], self.hud.state.trail[i], target);
+        for (i, life) in self.life.iter_mut().enumerate().take(board.count()) {
+            life.step(board.health(i), board.game.phase == Phase::Ready);
         }
     }
 
-    pub fn draw(&self, ctx: &egui::Context, art: &Art, board: &Board, paused: bool) {
-        let v = View::fit_wide(ctx.content_rect());
+    pub fn draw(&self, ctx: &egui::Context, board: &Board, paused: bool) {
         let (game, phase) = (board.game, board.phase());
-        let result = |painter: &egui::Painter| {
-            // (this font has a question mark for brackets and quotes)
-            let name = board.winner().map(|n| n.split(" (").next().unwrap_or(&n).replace('"', ""));
-            let info = HudInfo { names: [name.clone().unwrap_or_default(), String::new()], humans: [true; 2], ..HudInfo::default() };
-            self.hud.result(&self.hud.data, painter, &v, art, name.map(|_| 0), &info);
-        };
-        let overlay = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("crossover_round")));
-        if !paused && game.beast().is_some() {
-            // BR3 screen fade 0x12c6c8, kind 1. The opening, replay and
-            // next-round cuts use 30, 10 and 15 ticks respectively.
-            let length = match game.phase {
-                Phase::Intro if game.intro_focus() == Some(0) => 30,
-                Phase::Replay => 10,
-                Phase::Ready if game.wins != [0, 0] => 15,
-                _ => 0,
-            };
-            if game.phase_frame < length {
-                let alpha = 255 * (length - game.phase_frame) / length;
-                overlay.rect_filled(ctx.content_rect(), 0., Color32::from_black_alpha(alpha as u8));
-            }
+        if !paused {
+            fade(ctx, game);
+            crate::calls::draw(ctx, board);
         }
-        if game.phase == Phase::Intro {
+        // A replay shows earlier poses: not under the final health, timer and gauges. The winner is shown from so near that
+        // the head would be under the clock.
+        if !matches!(phase, Phase::Ready | Phase::Fight | Phase::Ko) {
             return;
         }
-        let d = &self.hud.data;
-        // A replay shows earlier poses. Do not cover them with the final
-        // health, timer and gauges or draw the replay call across the bars.
-        if game.phase == Phase::Replay {
-            if !paused {
-                d.replay.draw(&overlay, &v, art);
-            }
-            return;
+        let area = play_area(ctx);
+        let unit = (area.width() / 640.).min(area.height() / 360.);
+        let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Background, egui::Id::unique("crossfight_bars"))).with_clip_rect(ctx.content_rect());
+        let wide = area.width() / unit / 2. - MIDDLE - SIDE;
+        // A shade behind it all, for the bright arenas.
+        let rows = board.count().div_ceil(2) as f32;
+        let mut shade = egui::Mesh::default();
+        for (y, alpha) in [(area.top(), 150), (area.top() + (TOP + ROW * rows + 14.) * unit, 0)] {
+            [0., ctx.content_rect().right()].into_iter().for_each(|x| shade.colored_vertex(pos2(x, y), Color32::from_black_alpha(alpha)));
         }
-        // (the winner is shown from so near that the head would be under the clock)
-        if matches!(phase, Phase::Result | Phase::Over) {
-            if !paused {
-                result(&overlay);
+        shade.add_triangle(0, 1, 2);
+        shade.add_triangle(1, 2, 3);
+        p.add(shade);
+        // (they fill up as the round is called)
+        let filled = if phase == Phase::Ready { ((game.phase_frame + 1) as f32 / 30.).min(1.) } else { 1. };
+        let pulse = 0.35 * (0.5 + 0.5 * (game.phase_frame as f32 * 0.2).sin());
+        let danger = DANGER.map(|c| c.lerp_to_gamma(Color32::WHITE, pulse));
+        for (seat, name) in board.names.iter().enumerate() {
+            let sign = if seat % 2 == 0 { -1. } else { 1. };
+            let top = TOP + ROW * (seat / 2) as f32;
+            let at = |x: f32, y: f32| pos2(area.center().x + sign * x * unit, area.top() + (top + y) * unit);
+            let part = |from: f32, to: f32, y: [f32; 2], [light, dark]: [Color32; 2]| slab(&p, at(from, y[0]), at(to, y[1]), light, dark);
+            part(MIDDLE - 2., MIDDLE + wide + 2., [-2., HIGH + 2.], [INK; 2]);
+            part(MIDDLE, MIDDLE + wide, [0., HIGH], EMPTY);
+            let life = &self.life[seat];
+            let reach = |hp: f32| MIDDLE + wide * hp / 10000. * filled;
+            if life.trail > life.current as f32 {
+                part(MIDDLE, reach(life.trail), [0., HIGH], LOST);
             }
-            return;
+            if life.current > 0 {
+                part(MIDDLE, reach(life.current as f32), [0., HIGH], if life.current <= LOW { danger } else { GOOD });
+            }
+            // (who is whose and who is where is harder to see among four: there a name has its player's colour beside it)
+            let mut edge = MIDDLE + wide;
+            if let Some(party) = board.party {
+                let [light, dark] = [color(if party.rules == Rules::Free { seat } else { seat % 2 }); 2];
+                part(edge - 5., edge, [HIGH + 4.5, HIGH + 13.5], [light, dark]);
+                edge -= 9.;
+            }
+            line(&p, at(edge, HIGH + 9.), -sign, [9. * unit, 190. * unit], name, LIGHT);
+            let Some(wins) = board.wins(seat) else { continue };
+            for mark in 0..game.rounds {
+                let x = MIDDLE + 2. + 13. * mark as f32;
+                part(x - 1.3, x + 11.3, [HIGH + 4.2, HIGH + 13.8], [INK; 2]);
+                part(x, x + 10., [HIGH + 5.5, HIGH + 12.5], if mark < wins { GOOD } else { EMPTY });
+            }
         }
-        let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Background, egui::Id::unique("crossover_hud"))).with_clip_rect(v.clip());
-        if let Some(gauge) = &self.beast {
-            gauge.draw(&painter, board);
-        } else {
-            for seat in 0..board.count() {
-                let (i, down) = (seat % 2, ROW * (seat / 2) as f32);
-                let [x, y] = d.bar_xy[i];
-                draw_bar(d, &painter, &v, art, [x, y + down], i, self.hud.state.shown[seat], self.hud.state.trail[seat]);
-                name_plate(d, &painter, &v, art, plate(seat), 0, d.name_x[i], d.name_y + down, i == 1);
-                let Some(wins) = board.wins(seat) else { continue };
-                for k in 0..game.rounds {
-                    let newest = k + 1 == wins && self.wins_at_start[seat] != wins;
-                    let won = k < wins && (!newest || self.hud.state.frame & 0x10 != 0);
-                    let t = Tex { page: d.bar_page, bpp: 4, u: d.gem_uv[0], v: d.gem_uv[1], clut: Some(d.gem_cluts[usize::from(!won)]) };
-                    art.sprite(&painter, &v, &["exe"], &t, d.gem_size[0], d.gem_size[1], d.gem_x[i] + d.gem_step[i] * k as f32, d.gem_y + down, Color32::WHITE);
-                }
-            }
-            if game.training.is_none() {
-                timer(d, &painter, &v, art, game.clock);
-            }
+        (0..board.count()).for_each(|seat| Self::beast(&p, board, seat, unit));
+        if game.training.is_none() {
+            let seconds = game.clock.div_ceil(60).min(99);
+            let tint = if seconds <= LAST { danger[0] } else { LIGHT };
+            word(&p, pos2(area.center().x, area.top() + (TOP + 10.) * unit), 24. * unit, 60. * unit, &format!("{seconds:02}"), 1., [tint; 2]);
         }
         // VF4 stages can place foreground geometry in front of the camera.
         if !game.vf4_walls && game.floors.is_none() {
-            kumite_sdk::egui::behind(&painter);
+            kumite_sdk::egui::behind(&p);
         }
-        if paused {
-            return;
+    }
+
+    /// What a Bloody Roar fighter has gathered to change, in the lower corner on his side.
+    fn beast(p: &Painter, board: &Board, seat: usize, unit: f32) {
+        let (charge, ready, beast) = match board.fighter(seat) {
+            Fighter::Psx(b) => (f32::from(b.gauge()) / 15360., b.gauge() >= 7680, b.form() == 1),
+            // (after a Hyper burst nothing is left to gather)
+            Fighter::BloodyRoar(f) if f.spent() || (f.hyper() && f.gauge_beast()) => return,
+            Fighter::BloodyRoar(f) => (f.energy().max(0) as f32 / FULL as f32, f.energy() >= READY, f.gauge_beast()),
+            _ => return,
+        };
+        let area = play_area(p.ctx());
+        let sign = if seat.is_multiple_of(2) { 1. } else { -1. };
+        let y = if touch_controls() {
+            // (under all the rows of life bars)
+            area.top() + (62. + ROW * (board.count().div_ceil(2) - 1) as f32 + 22. * (seat / 2) as f32) * unit
+        } else {
+            area.bottom() - (32. + GAUGE_ROW * board.gauges_under(seat) as f32) * unit
+        };
+        let edge = if sign > 0. { area.left() } else { area.right() };
+        let at = |x: f32, y2: f32| pos2(edge + sign * (SIDE + x) * unit, y + y2 * unit);
+        let part = |from: f32, to: f32, y: [f32; 2], [light, dark]: [Color32; 2]| slab(p, at(from, y[0]), at(to, y[1]), light, dark);
+        // (none of health's colours)
+        let (text, tint) = match (beast, ready) {
+            (true, _) => ("BEAST", Color32::from_rgb(190, 120, 255)),
+            (_, true) => ("BEAST READY", Color32::from_rgb(64, 224, 255)),
+            _ => ("BEAST", Color32::from_rgb(64, 120, 190)),
+        };
+        part(-1.6, 131.6, [-1.6, 7.6], [INK; 2]);
+        part(0., 130., [0., 6.], EMPTY);
+        part(0., 130. * charge.clamp(0., 1.), [0., 6.], [tint.lerp_to_gamma(Color32::WHITE, 0.4), tint]);
+        part(64.4, 65.6, [0., 6.], [INK; 2]);
+        line(p, at(0., -7.), sign, [8. * unit, 130. * unit], text, if ready || beast { tint.lerp_to_gamma(Color32::WHITE, 0.4) } else { LIGHT });
+    }
+}
+
+/// Bloody Roar 3's fades from black: the opening's, the replay's and the next round's.
+fn fade(ctx: &egui::Context, game: &Match) {
+    let length = match game.phase {
+        _ if game.beast().is_none() => 0,
+        Phase::Intro if game.intro_focus() == Some(0) => 30,
+        Phase::Replay => 10,
+        Phase::Ready if game.wins != [0, 0] => 15,
+        _ => 0,
+    };
+    if game.phase_frame < length {
+        let alpha = 255 * (length - game.phase_frame) / length;
+        ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("crossover_round"))).rect_filled(ctx.content_rect(), 0., Color32::from_black_alpha(alpha as u8));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Life;
+
+    #[test]
+    fn combo_holds_the_first_life_then_drains() {
+        let mut bar = Life::default();
+        bar.step(10000, true);
+        bar.step(8000, false);
+        for _ in 0..60 {
+            bar.step(6000, false);
         }
-        let painter = overlay;
-        let won: Vec<u32> = (0..board.count()).filter_map(|i| board.wins(i)).collect();
-        match phase {
-            Phase::Ready if game.phase_frame < 30 => {
-                if won.iter().all(|&w| w + 1 >= game.rounds) {
-                    d.final_round.draw(&painter, &v, art);
-                } else {
-                    let mut t = d.round.clone();
-                    t.text = t.text.replace("%1x", &format!("{:x}", won.iter().sum::<u32>() + 1));
-                    t.draw(&painter, &v, art);
-                }
-            }
-            Phase::Ready => d.ready.draw(&painter, &v, art),
-            Phase::Ko if game.ring_out.is_some() => {
-                let mut text = d.ko.clone();
-                text.text = "RING OUT".into();
-                text.x = (tekken_pak::art::SCREEN_W - art.text_w(text.font, &text.text)) * 0.5;
-                text.draw(&painter, &v, art);
-            }
-            Phase::Ko => {
-                let t = match board.announcement() {
-                    Announcement::TimeUp => &d.time_up,
-                    Announcement::Perfect => &d.perfect,
-                    Announcement::DoubleKo => &d.double_ko,
-                    _ => &d.ko,
-                };
-                t.draw(&painter, &v, art);
-            }
-            Phase::Intro | Phase::Fight | Phase::Replay | Phase::Result | Phase::Over => {}
-        }
+        assert_eq!((bar.current, bar.trail), (6000, 10000.));
+        bar.step(6000, false);
+        assert_eq!(bar.trail, 9750.);
+        bar.step(5500, false);
+        assert_eq!(bar.trail, 6000.);
+    }
+
+    #[test]
+    fn recovery_and_new_round_clear_the_previous_trail() {
+        let mut bar = Life::default();
+        bar.step(10000, false);
+        bar.step(0, false);
+        bar.step(2000, false);
+        assert_eq!((bar.trail, bar.hold), (2000., 0));
+        bar.step(1000, true);
+        assert_eq!((bar.trail, bar.hold), (1000., 0));
     }
 }

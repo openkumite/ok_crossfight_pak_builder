@@ -544,7 +544,7 @@ mod tests {
     }
     fn match_of(p1: &str, p2: &str, stage: &str, more: &[&str]) -> Result<Runtime> {
         let args: Vec<_> = ["--player", p1, "--opponent", p2, "--stage", stage, "--mute", "--no-intros"].iter().chain(more).map(|s| s.to_string()).collect();
-        Runtime::load(&root()?, &args, Renderer { size: [320., 180.] }, &Default::default())
+        Runtime::load(&root()?, &args, Renderer { size: [320., 180.] })
     }
 
     #[test]

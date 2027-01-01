@@ -49,10 +49,8 @@ the attacker's game directs the action and camera. Between throws, VF4 Evolution
 camera follows both fighters. On uneven ground, foot IK bends each supporting
 leg and tilts the foot to match the surface. [See how it works](crossover.md#throws-cameras-and-foot-placement).
 
-Kasumi versus Jenny on a DOA2 arena needs only DOA2 and BR3. With BR3 installed,
-two-player Cross-fight uses its life bars, timer and round markers. The optional
-Tekken 3 pack supplies the announcer and round calls. Without BR3, Cross-fight uses
-the Tekken 3 bars when available or the built-in HUD.
+Kasumi versus Jenny on a DOA2 arena needs only DOA2 and BR3. The life bars,
+timer and round calls are Cross-fight's own. The optional Tekken 4 pack supplies the announcer.
 The commands below play `crossfight.pak`, a pak made with the games they name.
 
 **Watch Jenny fight Ayane on Dural’s Stage**
@@ -115,12 +113,11 @@ All 14 BR3 fighters use entrance and victory animations from the converted disc.
 Round wins and match wins use different poses. When Yugo wins the match in Beast form,
 he returns to human form during his spin. Use `--no-intros` to skip the entrances.
 
-Bakuryu starts ready to transform. The lower-right gauge shows the **second** charge in
-yellow, so an empty strip with **BEAST CHANGE!!** is ready. Watch for the animated Beast
-button after the message fades. At full charge the strip flashes white.
+Bakuryu starts ready to transform. The lower-right gauge shows both charges with a mark
+between them. Past the mark it is bright blue and says **BEAST READY**.
 
 Normal Beast form lasts until a knockdown or throw breaks a depleted gauge. Taking hits
-costs energy. After reverting, build the blue charge by fighting and guarding. Hyper Beast
+costs energy. After reverting, build the charge by fighting and guarding. Hyper Beast
 hides the gauge and runs on a timer. Once spent, it locks transformation for the rest of the match.
 
 In crossover, **H** requests Beast change. Both players can move while the change
