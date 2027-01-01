@@ -13,8 +13,9 @@ use kumite_sdk::{
 };
 use std::{cell::RefCell, collections::BTreeMap, path::Path, sync::Arc};
 use tekken5_pak::{
+    book,
     fight::guest::{Guest, Hair, Look, Ring},
-    view::{burst, Model, Part, Picture, Wear},
+    view::{burst, flight_picture, Model, Part, Picture, Wear},
     Catalog,
 };
 use tekken_pak::Scene;
@@ -60,7 +61,8 @@ impl native::Pack for Pack {
         let costume = number(outfit).context("costumes begin at 1")?;
         let (guest, look) = Guest::load(&c, &|name| read(dir, name), who, costume)?;
         let sparks = |n| png(dir, &format!("t5/textures/0017_{n:02}.png")).map(|p| r.texture_smooth(p.width(), p.height(), &p));
-        let body = Body { skins: skins(r, &look), sparks: (0..33).map(sparks).collect::<Result<_>>()?, hair: RefCell::default() };
+        let flights = [book::LASER, book::FIREBALL].map(|kind| flight_picture(&|name| read(dir, name), kind).map(|p| (kind, r.texture_smooth(p.width(), p.height(), &p))));
+        let body = Body { flights: flights.into_iter().collect::<Result<_>>()?, skins: skins(r, &look), sparks: (0..33).map(sparks).collect::<Result<_>>()?, hair: RefCell::default() };
         Ok((Box::new(guest), Box::new(body), shown.0.into()))
     }
     fn arena(&self, r: &Renderer, dir: &Path, id: &str) -> Result<(Scene, Box<dyn native::Stage>, String)> {
@@ -129,6 +131,8 @@ struct Body {
     /// The first casts the shadow of all.
     skins: Vec<SkinnedModel>,
     sparks: Vec<Arc<Texture>>,
+    /// A laser and fire, by the kind of flight.
+    flights: BTreeMap<u8, Arc<Texture>>,
     /// What hangs from a pose of another game.
     hair: RefCell<Option<Hair>>,
 }
@@ -177,9 +181,14 @@ impl Drawn for Body {
             out.push(skin);
         }
     }
-    /// The spray of the last blow.
+    /// What flies out of them, and the spray of the last blow.
     fn sheets(&self, guest: &dyn Native, eye: Vec3, target: Vec3, sheets: &mut Vec<Sheet>) {
         let Some(guest) = native::own::<Guest>(guest) else { return };
+        if let Some((kind, vertices)) = guest.flight(eye, target)
+            && let Some(picture) = self.flights.get(&kind)
+        {
+            sheets.push((picture.clone(), vec![], vertices.iter().map(still).collect(), vec![]));
+        }
         let Some(hit) = guest.impact() else { return };
         let (picture, vertices) = burst(eye, target, hit, false);
         let up = Vec3::Y * guest.floor();
