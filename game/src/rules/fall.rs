@@ -138,12 +138,12 @@ impl Match {
     /// Takes the fight to the pen below, where he comes down in the middle.
     fn next_pen(&mut self, fall: &mut Fall) -> bool {
         let Some((below, damage)) = self.state.pen.as_ref().and_then(|p| p.next(self.state.frame as usize)) else { return false };
+        // (from no farther than its walls)
+        fall.at = below.hold(-fall.drift.normalize_or(Vec3::X) * ASIDE);
         let top = self.state.pen.replace(below);
         self.state.top = self.state.top.take().or(top);
-        let out = fall.drift.normalize_or(Vec3::X);
-        fall.at = -out * ASIDE;
         fall.under.y = self.under(Vec3::ZERO, 0) + DEEP;
-        fall.drift = out * (ASIDE / frames(DEEP));
+        fall.drift = -fall.at / frames(DEEP);
         fall.damage = damage;
         true
     }
