@@ -558,6 +558,9 @@ impl Runtime {
                 p.grow(&mut game, i, *k, flesh.clone());
             }
             p.set_world(&mut game, body.as_ref(), walls);
+            if !args.iter().any(|a| a == "--no-intros") {
+                p.start_intros(&mut game);
+            }
             Some(Box::new(p))
         } else {
             game.set_world(body.as_ref(), walls);

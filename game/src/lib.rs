@@ -274,7 +274,7 @@ impl Runtime {
     fn restart(&mut self) {
         self.sway = Default::default();
         if let Some(p) = self.party.as_mut() {
-            p.restart(&mut self.game)
+            p.start_intros(&mut self.game)
         } else {
             self.game.rematch();
             self.game.start_intros()
@@ -512,6 +512,7 @@ impl Runtime {
                 }
             }
         }
+        self.sound_count += native::heard(Title::Doa3, &g.heard);
         for &(seat, _) in &g.landings {
             if actor(seat).title() == Title::Mkd {
                 self.sound_count += mkd::play(mk_deception_pak::sound::Cue::Slam.calls());
@@ -920,35 +921,40 @@ impl Runtime {
         }
         let intro = game.intro_focus();
         let celebrating = intro.or_else(|| game.result_focus());
+        let party = self.party.as_deref();
+        let seat = celebrating.unwrap_or(0);
+        let (star, seen) = party.map_or_else(|| (&game.fighters[seat], &game.views[seat]), |p| (p.fighter(game, seat), p.view(game, seat)));
+        let at = seen.position.with_y(seen.position.y.max(lowest));
         if let Some(view) = &game.result_camera {
             let (eye, forward, fov) = tekken::view_camera(view);
             cam.eye = eye;
             cam.target = eye + forward;
             cam.fov_y = fov;
         } else if let Some(winner) = celebrating {
-            if let (Fighter::Doa(x, _), Body::Doa(body)) = (&game.fighters[winner], &self.bodies[winner]) {
+            if let (Fighter::Doa(x, _), Body::Doa(body)) = (star, self.bodies.get(winner).unwrap_or_else(|| &self.guests[winner - 2].0)) {
                 if intro.is_some() {
-                    let at = pair[winner] + Vec3::Y * 0.9;
-                    let front = body.facing(x).unwrap_or(game.views[winner].forward);
+                    let at = at + Vec3::Y * 0.9;
+                    let front = body.facing(x).unwrap_or(seen.forward);
                     cam.eye = at + front * 3.3 + Vec3::Y * 0.2 + front.cross(Vec3::Y) * 0.5;
                     cam.target = at;
                 } else {
                     (cam.eye, cam.target, cam.fov_y) = x.camera();
                 }
-            } else if let Fighter::Mkd(g) = &game.fighters[winner] {
-                let shot = mkd::camera(g, pair[winner], game.views[winner].forward);
+            } else if let Fighter::Mkd(g) = star {
+                let shot = mkd::camera(g, at, seen.forward);
                 (cam.eye, cam.target, cam.fov_y) = (shot.eye, shot.target, shot.fov_y);
-            } else if let Fighter::Bronx(_) | Fighter::Native(_) = &game.fighters[winner] {
-                let shot = lastbronx::camera(pair[winner], game.views[winner].forward);
-                (cam.eye, cam.target, cam.fov_y) = (shot.eye, shot.target, shot.fov_y);
-            } else if let Fighter::Tekken4(t4) = &game.fighters[winner] {
+            } else if let Fighter::Bronx(_) | Fighter::Native(_) = star {
+                let own = if let (Fighter::Native(n), Some(seat)) = (star, intro) { n.shot(seat) } else { None };
+                let shot = lastbronx::camera(at, seen.forward);
+                (cam.eye, cam.target, cam.fov_y) = own.unwrap_or((shot.eye, shot.target, shot.fov_y));
+            } else if let Fighter::Tekken4(t4) = star {
                 let (eye, target, fov) = t4.crossover_shot_view().map_or_else(|| t4.crossover_camera(), |(e, t, f)| (e, t, Some(f)));
                 cam.eye = eye;
                 cam.target = target;
                 if let Some(f) = fov {
                     cam.fov_y = f;
                 }
-            } else if matches!(game.fighters[winner], Fighter::Tekken(..)) && intro.is_some() && game.floors.is_some() {
+            } else if matches!(star, Fighter::Tekken(..)) && intro.is_some() && game.floors.is_some() {
                 // The Tag team shot looks back at the fighter. In the cage
                 // orbit on the facing side and leave room for the landing.
                 let u = (game.phase_frame as f32 / 90.).clamp(0., 1.);
@@ -957,14 +963,14 @@ impl Runtime {
                 let base = game.solo_origin();
                 cam.target = base + Vec3::Y * (0.96 + 0.56 * (1. - u * 3.).max(0.));
                 cam.eye = cam.target + Vec3::new(x, 0., z) * (5.5 - 2.15 * t) + Vec3::Y * 0.18;
-            } else if let Fighter::Tekken(_, t) = &game.fighters[winner] {
+            } else if let Fighter::Tekken(_, t) = star {
                 let (eye, forward, fov) = tekken::view_camera(&t.camera.view);
                 cam.eye = eye;
                 cam.target = eye + forward;
                 cam.fov_y = fov;
-            } else if let (Fighter::BloodyRoar(f), Body::Beast(body)) = (&game.fighters[winner], &self.bodies[winner]) {
-                body.shots.frame(&mut cam, f, pair[winner], game.views[winner].forward, r.aspect());
-            } else if let Fighter::Virtua(v) = &game.fighters[winner] {
+            } else if let (Fighter::BloodyRoar(f), Body::Beast(body)) = (star, self.bodies.get(winner).unwrap_or_else(|| &self.guests[winner - 2].0)) {
+                body.shots.frame(&mut cam, f, at, seen.forward, r.aspect());
+            } else if let Fighter::Virtua(v) = star {
                 let f = &v.fight.f[0];
                 if let Some((eye, target, roll, fov)) = v.setup.info(0, &f.mot.name).and_then(|m| {
                     let cameras = &v.setup.cameras;
@@ -985,16 +991,18 @@ impl Runtime {
         if let Some(winner) = celebrating {
             // The source director assumes its own floor. Raised foreign arenas
             // must not put a Tekken winner shot below the platform.
-            let floor = game.floors.as_ref().map_or(game.spawn[winner].y, |f| f.ground().height(pair[winner].x, pair[winner].z));
+            let floor = game.floors.as_ref().map_or(game.spawn[winner % 2].y, |f| f.ground().height(at.x, at.z));
             if cam.eye.y < floor + 0.25 {
                 cam.eye.y = floor + 0.6;
-                cam.target = pair[winner] + Vec3::Y;
+                cam.target = at + Vec3::Y;
             }
         }
         let pitch = self.vfx.shake_pitch() as f32 * std::f32::consts::TAU / 4096.0;
         cam.target = cam.eye + glam::Quat::from_axis_angle(game.screen_right, pitch) * (cam.target - cam.eye);
         cam.hit_light = self.vfx.hit_light().map(|(c, k, p)| (c.map(|v| v * k), p));
-        if let Some(p) = &self.party {
+        if game.filmed() {
+            // (the shot is the arena's own game's)
+        } else if let (Some(p), None) = (&self.party, intro) {
             party::camera(&mut cam, p, game, r.aspect());
         } else if celebrating.is_none() && game.result_camera.is_none() {
             let points = std::array::from_fn(|i| {
@@ -1112,17 +1120,21 @@ impl Runtime {
             }
         }
         if let Some(arena) = &mut self.doa_stage {
-            arena.camera(&mut cam, pair, celebrating.map_or(mid, |i| pair[i]) + Vec3::Y, game.floors.as_ref());
+            arena.camera(&mut cam, pair, celebrating.map_or(mid, |_| at) + Vec3::Y, game.floors.as_ref());
         } else if self.soul_arena.is_some() {
             // (some of its rings are cages)
-            let focus = celebrating.map_or(mid, |i| pair[i]) + Vec3::Y;
+            let focus = celebrating.map_or(mid, |_| at) + Vec3::Y;
             cage::within_walls(&mut cam, focus, |p| game.behind_ring_wall(focus, p).then_some(false));
             // (with a fighter at the wall there is no room before it: look through it, be it a rim to the knee)
             cam.cutaway = game.behind_ring_wall(focus, cam.eye).then(|| (pair.map(|p| p + Vec3::Y * 0.05), 0.35));
             cam.cutaway_all = false;
         } else if let Some(stage) = &self.stage {
-            let focus = if self.party.is_some() { cam.target } else { celebrating.map_or(mid, |i| pair[i]) + Vec3::Y };
+            let focus = if self.party.is_some() { cam.target } else { celebrating.map_or(mid, |_| at) + Vec3::Y };
+            let shot = (cam.eye, cam.target);
             stage.camera(&mut cam, focus);
+            if game.filmed() {
+                (cam.eye, cam.target) = shot;
+            }
         }
         // (all this has moved the camera since the backdrop was placed around it)
         if let Some(scene) = scene.as_deref().filter(|s| s.camera_drum || s.strip.is_some() || s.wall_z.is_some()) {
@@ -1151,9 +1163,11 @@ impl Runtime {
             rails.show(r, scene, cam.eye);
         }
         if let (Some(stage), Some(scene)) = (&mut self.stage, scene.as_deref_mut()) {
-            let about = if self.party.is_some() { cam.target } else { celebrating.map_or(mid, |i| pair[i]) };
+            let about = if self.party.is_some() { cam.target } else { celebrating.map_or(mid, |_| at) };
             let fighters: Vec<_> = self.party.as_ref().map_or_else(|| pair.to_vec(), |p| (0..p.count()).filter(|&i| !p.out[i]).map(|i| p.view(game, i).position).collect());
-            stage.show(r, scene, &native::Look { eye: cam.eye, target: cam.target, about, fighters: &fighters, tick: game.frame as u32 });
+            let look = native::Look { eye: cam.eye, target: cam.target, about, fighters: &fighters, tick: game.frame as u32, broken: game.broken, blows: &game.blows, puffs: game.puffs() };
+            stage.show(r, scene, &look);
+            stage.sheets(&look, &mut sheets);
             // (some of their skies are kilometres away)
             cam.clip = Some((0.1, 20000.));
             // (`native::HOLES` count only where there is grass: a lawn that never moves)
@@ -1192,7 +1206,9 @@ impl Runtime {
                 sparks.draw(party.map_or_else(|| &game.fighters[i.min(1)], |p| p.fighter(game, i)), body, &cam, &mut sheets)?;
             }
             let shown = party.map_or(i > 1 || game.pose_override[i].is_none(), |p| !p.out[i] && p.pose(game, i).is_none()) && celebrating.is_none_or(|seat| seat == i);
+            let there = celebrating.is_none_or(|seat| seat == i) && party.is_none_or(|p| !p.out[i]);
             match (body, self.party.as_ref().map_or_else(|| &game.fighters[i], |p| p.fighter(game, i))) {
+                _ if !there => {}
                 (Body::Bronx(b), Fighter::Bronx(guest)) => b.sheets(guest, cam.eye, cam.target, &mut sheets),
                 (Body::Native(b), Fighter::Native(guest)) => b.sheets(&**guest, cam.eye, cam.target, &mut sheets),
                 (Body::Psx(b), Fighter::Psx(guest)) if shown => b.effects.borrow_mut().draw(r, guest, &cam, &mut sheets),

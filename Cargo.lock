@@ -502,7 +502,7 @@ dependencies = [
 [[package]]
 name = "budokai3_pak"
 version = "0.2.1"
-source = "git+https://github.com/openkumite/ok_budokai3_pak_builder?branch=main#062cfcc08281983416a963c5f034c95fa6a0e123"
+source = "git+https://github.com/openkumite/ok_budokai3_pak_builder?branch=main#ec7f6d7fb0f096565e2ed10bffae94928465640c"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -946,7 +946,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crossfight_pak"
-version = "0.4.6"
+version = "0.4.7"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
@@ -1213,8 +1213,8 @@ dependencies = [
 
 [[package]]
 name = "doa3_pak"
-version = "0.5.4"
-source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#217dc067439575b33cd3793387219298611345b6"
+version = "0.5.5"
+source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#1ef145927247e88eb87ad6a78b86e82176fd5db6"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -1721,7 +1721,7 @@ dependencies = [
 [[package]]
 name = "garouden_pak"
 version = "0.2.1"
-source = "git+https://github.com/openkumite/ok_garouden_pak_builder?branch=main#d87dbec8da63f669a6cfa8b8ae4f3e4a8f4535d4"
+source = "git+https://github.com/openkumite/ok_garouden_pak_builder?branch=main#de15651b605c66ed3eb42fbaa3ec0d6e3559f52b"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -3060,7 +3060,7 @@ dependencies = [
 [[package]]
 name = "ok_budokai3_pak_builder"
 version = "0.2.1"
-source = "git+https://github.com/openkumite/ok_budokai3_pak_builder?branch=main#062cfcc08281983416a963c5f034c95fa6a0e123"
+source = "git+https://github.com/openkumite/ok_budokai3_pak_builder?branch=main#ec7f6d7fb0f096565e2ed10bffae94928465640c"
 dependencies = [
  "anyhow",
  "ok_budokai3_converter",
@@ -3114,7 +3114,7 @@ dependencies = [
 
 [[package]]
 name = "ok_crossfight_pak_builder"
-version = "0.4.6"
+version = "0.4.7"
 dependencies = [
  "anyhow",
  "doa2_pak",
@@ -3181,7 +3181,7 @@ dependencies = [
 [[package]]
 name = "ok_doa3_converter"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_doa3_converter?branch=main#e4e2398e1928b89719aaa8f4bbdb38245130a8d3"
+source = "git+https://github.com/openkumite/ok_doa3_converter?branch=main#36bd07a5c603042e7182b03043ba8fc15130f1d0"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3191,8 +3191,8 @@ dependencies = [
 
 [[package]]
 name = "ok_doa3_pak_builder"
-version = "0.5.4"
-source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#217dc067439575b33cd3793387219298611345b6"
+version = "0.5.5"
+source = "git+https://github.com/openkumite/ok_doa3_pak_builder?branch=main#1ef145927247e88eb87ad6a78b86e82176fd5db6"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3243,7 +3243,7 @@ dependencies = [
 [[package]]
 name = "ok_garouden_pak_builder"
 version = "0.2.1"
-source = "git+https://github.com/openkumite/ok_garouden_pak_builder?branch=main#d87dbec8da63f669a6cfa8b8ae4f3e4a8f4535d4"
+source = "git+https://github.com/openkumite/ok_garouden_pak_builder?branch=main#de15651b605c66ed3eb42fbaa3ec0d6e3559f52b"
 dependencies = [
  "anyhow",
  "glam",
@@ -3483,7 +3483,7 @@ dependencies = [
 [[package]]
 name = "ok_tao_feng_pak_builder"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_tao_feng_pak_builder?branch=main#28b2318c59f3a1f97f3fa5fd1649844745133c4a"
+source = "git+https://github.com/openkumite/ok_tao_feng_pak_builder?branch=main#52f9d10c72c47e7a4b68197578061bc3340af540"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -3575,7 +3575,7 @@ dependencies = [
 [[package]]
 name = "ok_tekken5_pak_builder"
 version = "0.11.6"
-source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#10e4fbbe18be86d277528d2840bdd0ff399a0026"
+source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#494f04fb3680d79f09f43fccac9112828411d2ba"
 dependencies = [
  "anyhow",
  "glam",
@@ -5073,7 +5073,7 @@ dependencies = [
 [[package]]
 name = "tao_feng_pak"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_tao_feng_pak_builder?branch=main#28b2318c59f3a1f97f3fa5fd1649844745133c4a"
+source = "git+https://github.com/openkumite/ok_tao_feng_pak_builder?branch=main#52f9d10c72c47e7a4b68197578061bc3340af540"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -5099,7 +5099,7 @@ dependencies = [
 [[package]]
 name = "tekken5_pak"
 version = "0.11.6"
-source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#10e4fbbe18be86d277528d2840bdd0ff399a0026"
+source = "git+https://github.com/openkumite/ok_tekken5_pak_builder?branch=main#494f04fb3680d79f09f43fccac9112828411d2ba"
 dependencies = [
  "anyhow",
  "bytemuck",

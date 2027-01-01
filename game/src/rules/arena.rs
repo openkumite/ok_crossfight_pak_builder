@@ -68,6 +68,7 @@ impl Match {
         }
         if let Some(pen) = &self.state.pen {
             let goal = to;
+            to = pen.post(to, self.state.broken).map_or(to, |p| p.1);
             to = pen.hold(to);
             contact = goal.distance_squared(to) > 1e-8;
         }
@@ -172,6 +173,7 @@ impl Match {
             }
             self.step_ring(k, now[k]);
             let loose = self.state.phase != Phase::Fight && self.state.winner == Some(1 - k);
+            self.smash_into(&seen, before[k], now[k]);
             let (p, hit) = self.bound_position(before[k], now[k], loose);
             self.state.wall_contacts[k] += u32::from(hit);
             now[k] = p;

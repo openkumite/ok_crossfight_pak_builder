@@ -552,6 +552,10 @@ impl Reaction {
         health > 0 && (self.frames > 2 && free || self.frames > ENOUGH)
     }
 
+    /// The pose the picture has him in.
+    pub(super) fn seen_pose(&self, f: &Fighter) -> Vec<Mat4> {
+        self.still(f).or_else(|| self.bones()).unwrap_or_else(|| self.own_pose(f, 0))
+    }
     /// He goes on by himself, from the pose the body left him in.
     pub(super) fn leave(&mut self, f: &mut Fighter, phase: Phase) {
         let shown = self.still(f).or_else(|| self.bones());
@@ -574,7 +578,7 @@ impl Reaction {
         self.stuck.as_ref().is_some_and(|s| !s.motion.is_empty())
     }
     /// Set on fire: he moves as the foe's game has him, then lies. `poses`: a man's of that game, on `source`.
-    fn burn(&mut self, f: &Fighter, shown: Vec<Mat4>, source: &Rig, poses: Vec<(Vec<Mat4>, Vec3)>) {
+    pub(super) fn burn(&mut self, f: &Fighter, shown: Vec<Mat4>, source: &Rig, poses: Vec<(Vec<Mat4>, Vec3)>) {
         let Some(own) = f.rig(0) else { return };
         let Some(size) = leg(&own).zip(leg(source)).map(|(a, b)| a * self.grown.unwrap_or(1.) / b).filter(|k| k.is_finite()) else { return };
         let fit = |(pose, root): (Vec<Mat4>, Vec3)| Some((fitted(&own, source, &pose, size, self.grown, 0.)?, root));
@@ -609,7 +613,10 @@ impl Reaction {
         let to = between.normalize_or_zero() * step.min((between.length() - 0.95).max(0.));
         let back = if frozen { (at - self.position(f)).with_y(0.) } else { Vec3::ZERO };
         self.shift(f, back + to + walked);
-        if over && falls {
+        if over && falls && self.view(f).health <= 0 {
+            // (he lies as he fell, and does not get up)
+            self.stuck.iter_mut().for_each(|s| s.ticks = 1);
+        } else if over && falls {
             let shown = self.still(f).unwrap_or_default();
             let seen = View { down: true, ..self.view(f) };
             self.stuck = None;

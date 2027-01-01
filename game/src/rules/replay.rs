@@ -100,6 +100,10 @@ pub(super) struct ReplayFrame {
     pose_override: [Option<Vec<glam::Mat4>>; 2],
     camera: Option<ActionCamera>,
     fight_camera: Option<ActionCamera>,
+    filmed: bool,
+    broken: u64,
+    blows: Vec<(usize, u32)>,
+    puffs: Vec<doa3_pak::fight::Puff>,
 }
 impl Match {
     pub const REPLAY_CAPACITY: usize = 300;
@@ -129,6 +133,10 @@ impl Match {
             pose_override: self.state.pose_override.clone(),
             camera: self.state.action_camera,
             fight_camera: self.state.fight_camera,
+            filmed: self.filmed(),
+            broken: self.state.broken,
+            blows: self.state.blows.clone(),
+            puffs: self.puffs().to_vec(),
         }));
     }
     pub(super) fn display_frame(&mut self, index: usize) {
@@ -151,6 +159,8 @@ impl Match {
         self.state.pen.clone_from(&a.pen);
         self.state.ring.clone_from(&a.ring);
         self.state.unseen = a.unseen;
+        self.state.broken = a.broken;
+        self.state.blows.clone_from(&a.blows);
     }
     pub(super) fn finish_replay(&mut self) {
         let fences = self.state.after_fences.take();
@@ -159,6 +169,8 @@ impl Match {
         if let Some(last) = self.state.replay.back() {
             self.state.pen.clone_from(&last.pen);
             self.state.ring.clone_from(&last.ring);
+            self.state.broken = last.broken;
+            self.state.blows.clone_from(&last.blows);
         }
         if let Some(floors) = self.state.after_floors.take() {
             self.state.floors = Some(floors);
@@ -202,9 +214,20 @@ impl Match {
     /// Presentation alone can replay contacts. Live damage, hit counts and
     /// audio use the simulation events exactly once.
     pub fn displayed_hits(&self) -> &[Contact] {
-        if self.state.phase == Phase::Replay && self.state.phase_frame > 0 {
-            return self.state.replay.get(self.replay_index()).map_or(&[], |f| f.hits.as_slice());
+        self.replayed().map_or(&self.state.hits, |f| &f.hits)
+    }
+    fn replayed(&self) -> Option<&ReplayFrame> {
+        self.state.replay.get(self.replay_index()).filter(|_| self.state.phase == Phase::Replay && self.state.phase_frame > 0).map(|f| &**f)
+    }
+    /// The smoke and the flashes of what bursts.
+    pub fn puffs(&self) -> &[doa3_pak::fight::Puff] {
+        match self.replayed() {
+            Some(f) => &f.puffs,
+            None => self.state.fall.as_ref().map_or(&[], |f| f.puffs()),
         }
-        &self.state.hits
+    }
+    /// Is the picture the arena's own game's?
+    pub fn filmed(&self) -> bool {
+        self.replayed().map_or_else(|| self.state.fall.as_ref().is_some_and(|f| f.filmed()), |f| f.filmed)
     }
 }

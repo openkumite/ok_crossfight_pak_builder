@@ -8,7 +8,7 @@ impl Match {
 
     pub fn start_intros(&mut self) {
         self.reset_round();
-        self.start_intro(0);
+        self.start_intro(0, 0);
     }
 
     // Anchor travelling solo motions at the centre of enclosed DOA2
@@ -22,13 +22,14 @@ impl Match {
         }
     }
 
-    fn start_intro(&mut self, seat: usize) {
+    /// Fighter `i` enters, who has this seat.
+    pub(super) fn start_intro(&mut self, i: usize, seat: usize) {
         self.state.phase = Phase::Intro;
         self.state.phase_frame = 0;
         self.state.intro_seat = seat;
         let position = self.solo_origin();
-        let forward = if seat == 0 { self.state.screen_right } else { -self.state.screen_right };
-        self.state.intro_frames = match &mut self.fighters[seat] {
+        let forward = if seat.is_multiple_of(2) { self.state.screen_right } else { -self.state.screen_right };
+        self.state.intro_frames = match &mut self.fighters[i] {
             Fighter::Soul(b) => b.pose(position, forward, false),
             Fighter::Mkd(b) => {
                 b.pose(position, forward, false);
@@ -39,10 +40,7 @@ impl Match {
                 60
             }
             Fighter::Bronx(b) => b.enter(position, forward),
-            Fighter::Native(b) => {
-                b.pose(position, forward);
-                60
-            }
+            Fighter::Native(b) => b.enter(position, forward).max(60),
             Fighter::Psx(b) => b.pose(position, forward, false),
             Fighter::BloodyRoar(b) => b.entrance(position, self.state.screen_right.cross(Vec3::Y)),
             Fighter::Doa(d, _) => d.intro(position, -self.state.screen_right.cross(Vec3::Y)).clamp(1, 900),
@@ -111,17 +109,17 @@ impl Match {
         }
     }
 
-    pub(super) fn step_intro(&mut self) {
+    /// A frame of the entrance of fighter `i`; true when it is over.
+    pub(super) fn step_intro(&mut self, i: usize) -> bool {
         for f in &mut self.fighters {
             if let Fighter::Tekken4(t) = f {
                 t.sounds.clear();
             }
         }
-        let seat = self.state.intro_seat;
         let mut finished = self.state.phase_frame >= self.state.intro_frames;
-        let mut target = self.state.views[1 - seat].clone();
-        target.position = self.state.views[seat].position + Vec3::Z * 2.;
-        match &mut self.fighters[seat] {
+        let mut target = self.state.views[1 - i].clone();
+        target.position = self.state.views[i].position + Vec3::Z * 2.;
+        match &mut self.fighters[i] {
             Fighter::Soul(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
             Fighter::Mkd(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
             Fighter::Tobal(b) => b.step(Pad::default(), &target, self.state.screen_right, Phase::Intro),
@@ -131,20 +129,18 @@ impl Match {
             Fighter::BloodyRoar(b) => b.pose_step(),
             Fighter::Doa(d, _) => d.pose_step(&target),
             Fighter::Virtua(v) => v.fight.crossover_pose_step(&v.setup),
-            Fighter::Tekken4(t) => finished = t.crossover_intro_step(&self.state.views[1 - seat], self.state.screen_right),
+            Fighter::Tekken4(t) => finished = t.crossover_intro_step(&self.state.views[1 - i], self.state.screen_right),
             Fighter::Tekken(_, t) => {
                 t.crossover_step(Pad::default(), &target);
                 t.step_camera_only();
             }
         }
         self.refresh();
-        if finished {
-            self.finish_intro()
-        }
+        finished
     }
     pub(super) fn finish_intro(&mut self) {
         if self.state.intro_seat == 0 {
-            self.start_intro(1);
+            self.start_intro(1, 1);
         } else {
             self.reset_round();
         }
