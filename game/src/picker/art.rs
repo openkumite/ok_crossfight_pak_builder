@@ -157,7 +157,7 @@ impl Art {
             "lastbronx" => crate::lastbronx::portrait(&base, code),
             "tobal2" => crate::tobal2::portrait(&base, code.parse().ok()?, fields.next() == Some("2")).ok(),
             "t3" => {
-                let f = format!("pictures/portraits/{index:02}.png");
+                let f = format!("pictures/portraits/{:02}.png", code.parse::<usize>().ok()?);
                 png(&dir, &f).or_else(|| png(root, &f))
             }
             "ttt" => {

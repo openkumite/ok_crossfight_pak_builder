@@ -22,6 +22,8 @@ pub(crate) fn tekken_arenas(dir: &Path, title: Title) -> Vec<Value> {
     }
     all
 }
+/// After the names of Tekken 2's fighters.
+const T2: &str = " (T2)";
 /// Whom one meets only in a game's quest or story: they stand behind one icon.
 fn extra(game: Title, place: usize, label: &str) -> bool {
     match game {
@@ -29,6 +31,7 @@ fn extra(game: Title, place: usize, label: &str) -> bool {
         Title::Tobal2 => place > 13,
         Title::BushidoBlade2 => place > 19,
         Title::Garouden => label.contains("(ANOTHER") || ["ROGUE", "JIU-JITSU-KA", "YA-KU-ZA", "CHIN-PI-RA", "JUDO-KA", "BUNKERD", "KENPO-KA"].contains(&label),
+        Title::T3 => label.ends_with(T2),
         _ => false,
     }
 }
@@ -107,8 +110,10 @@ pub(crate) fn menu(root: &Path) -> Menu {
                 }
                 let roster = Roster::load(&dir.join("gamedata"));
                 for c in &roster.characters {
-                    if c.prefix.is_empty() {
-                        add(&c.name, (1..=c.costumes.len()).map(|n| format!("{id}:{}:{n}", c.id)).collect());
+                    // (Tekken 2's, who join Tekken 3: many are in both)
+                    let label = if c.prefix == "t2" { format!("{}{T2}", c.name) } else { c.name.clone() };
+                    if c.prefix.is_empty() || c.prefix == "t2" {
+                        add(&label, (1..=c.costumes.len()).map(|n| format!("{id}:{}:{n}", c.id)).collect());
                     }
                 }
                 for s in tekken_arenas(&dir, title) {
@@ -210,6 +215,11 @@ pub(crate) fn menu(root: &Path) -> Menu {
         r.fighters = known.into_iter().chain(extra).map(|(_, f)| f).collect();
     }
     Menu::new(games, stages).with_art(root).at_home()
+}
+
+#[test]
+fn tekken_2s_fighters_wait_behind_one_icon() {
+    assert!(extra(Title::T3, 31, &format!("Devil{T2}")) && !extra(Title::T3, 3, "King"));
 }
 
 #[test]

@@ -13,8 +13,8 @@ use kumite_sdk::{
 };
 use std::{cell::RefCell, collections::BTreeMap, path::Path, sync::Arc};
 use tekken5_pak::{
-    fight::guest::{Guest, Hair, Look, Ring},
-    view::{burst, Model, Part, Picture, Wear},
+    fight::guest::{Air, Guest, Hair, Look, Ring},
+    view::{burst, fire, Model, Part, Picture, Wear},
     Catalog,
 };
 use tekken_pak::Scene;
@@ -60,7 +60,10 @@ impl native::Pack for Pack {
         let costume = number(outfit).context("costumes begin at 1")?;
         let (guest, look) = Guest::load(&c, &|name| read(dir, name), who, costume)?;
         let sparks = |n| png(dir, &format!("t5/textures/0017_{n:02}.png")).map(|p| r.texture_smooth(p.width(), p.height(), &p));
-        let body = Body { skins: skins(r, &look), sparks: (0..33).map(sparks).collect::<Result<_>>()?, hair: RefCell::default() };
+        let smooth = |p: image::RgbaImage| r.texture_smooth(p.width(), p.height(), &p);
+        let fire = guest.breathes_fire().then(|| fire(&|name| read(dir, name)).map(smooth)).transpose()?;
+        let effects = guest.effect_sheets().into_iter().map(|(n, file, times)| Ok((n, smooth(lit(png(dir, file)?, times))))).collect::<Result<_>>()?;
+        let body = Body { fire, effects, air: RefCell::default(), skins: skins(r, &look), sparks: (0..33).map(sparks).collect::<Result<_>>()?, hair: RefCell::default() };
         Ok((Box::new(guest), Box::new(body), shown.0.into()))
     }
     fn arena(&self, r: &Renderer, dir: &Path, id: &str) -> Result<(Scene, Box<dyn native::Stage>, String)> {
@@ -114,6 +117,14 @@ fn upload(r: &Renderer, p: &Picture) -> Arc<Texture> {
         Filter::Smooth => r.texture_smooth_tiled(w, h, &p.rgba),
     }
 }
+/// A picture whose light is added knows no alpha: it is dimmed by it beforehand.
+fn lit(mut p: image::RgbaImage, times: u8) -> image::RgbaImage {
+    for c in p.pixels_mut().filter(|_| times > 0) {
+        let [r, g, b, a] = c.0.map(u32::from);
+        c.0 = [r, g, b, 255].map(|v| (v * a * u32::from(times) / 255).min(255) as u8);
+    }
+    p
+}
 fn cut_out(p: &Picture) -> bool {
     p.rgba.as_chunks::<4>().0.iter().any(|c| c[3] < 100)
 }
@@ -129,6 +140,10 @@ struct Body {
     /// The first casts the shadow of all.
     skins: Vec<SkinnedModel>,
     sparks: Vec<Arc<Texture>>,
+    /// Jinpachi's fire, and the pictures of what moves and blows show.
+    fire: Option<Arc<Texture>>,
+    effects: BTreeMap<u32, Arc<Texture>>,
+    air: RefCell<Air>,
     /// What hangs from a pose of another game.
     hair: RefCell<Option<Hair>>,
 }
@@ -177,9 +192,21 @@ impl Drawn for Body {
             out.push(skin);
         }
     }
-    /// The spray of the last blow.
+    /// What flies out of them, and the spray of the last blow.
     fn sheets(&self, guest: &dyn Native, eye: Vec3, target: Vec3, sheets: &mut Vec<Sheet>) {
         let Some(guest) = native::own::<Guest>(guest) else { return };
+        if let Some((_, vertices)) = guest.flight(eye, target)
+            && let Some(picture) = &self.fire
+        {
+            sheets.push((picture.clone(), vec![], vertices.iter().map(still).collect(), vec![]));
+        }
+        for (n, added, vertices) in guest.effects(&mut self.air.borrow_mut(), eye, target) {
+            let Some(picture) = self.effects.get(&n) else { continue };
+            let linear = |v: &Vertex| StaticVertex { color: [0, 1, 2, 3].map(|k| if k < 3 { v.color[k].powf(2.2) } else { v.color[k] }), ..still(v) };
+            let list = vertices.iter().map(linear).collect();
+            let (blended, lit) = if added { (vec![], list) } else { (list, vec![]) };
+            sheets.push((picture.clone(), blended, lit, vec![]));
+        }
         let Some(hit) = guest.impact() else { return };
         let (picture, vertices) = burst(eye, target, hit, false);
         let up = Vec3::Y * guest.floor();

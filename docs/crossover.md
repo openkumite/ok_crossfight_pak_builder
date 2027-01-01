@@ -75,7 +75,7 @@ The **MKD** tab offers 22 arenas. The roster has 24 fighters, each with two outf
 | Throw | U + O | J + L |
 | Change style | O + P | L + H |
 
-Hold down for crouching attacks or low guard. Tap up or down-forward to sidestep. On a controller, buttons 1 + 2 guard, 2 + 4 do a special move, 1 + 3 throw and 3 + 4 change style. Tag also changes style.
+Hold down for crouching attacks or low guard. Tap up or down-forward to sidestep. Buttons 1 + 2 guard, 2 + 4 do a special move, 1 + 3 throw and 3 + 4 change style. Tag also changes style.
 
 Cross-fight uses its own camera, round rules, damage and stun. The guest fights by the rules of the [standalone builder](https://github.com/openkumite/ok_mk_deception_pak_builder): two unarmed styles and a weapon, strings, special moves with their effects and sounds, and throws. Fatalities, combo breakers and interactive stage hazards are left out. Arenas use static scenery and a shared boundary.
 
@@ -437,6 +437,23 @@ In **Versus**, select **2P**, **3P** or **4P**, or press
 All fighters stand on one screen, by game, and each player has a cursor of their own. The last
 cell of a large cast (**+N**) opens a window with its extra fighters. The panels show the fighter
 under each cursor in the chosen outfit. The line under the grid counts the fighters, games and outfits.
+
+In a fight a gamepad has each fighter's buttons where the fighter's own game has them. The games not in
+this table have light and heavy, or left and right, on □ △ (punch, weapon) and × ○ (kick), as Tekken does.
+
+| Game | □ / X | △ / Y | × / A | ○ / B | Shoulders |
+| --- | --- | --- | --- | --- | --- |
+| Virtua Fighter 4 | Guard | Punch | Punch | Kick | L1 P+G, L2 P+K+G, R1 P+K, R2 K+G |
+| Dead or Alive 2 | Free | Punch | F+P | Kick | L1, L2 Free; R1, R2 F+P+K |
+| Dead or Alive 3 | Free | Punch | Throw | Kick | Free |
+| Bloody Roar, Bloody Roar 2 | Punch | none | Kick | Beast | L1, R1 Guard |
+| Bloody Roar 3 | Punch | Throw | Kick | Beast | L1, R1 Guard |
+| Mortal Kombat: Deception | Attack 1 | Attack 2 | Attack 3 | Attack 4 | L1 style, L2 special, R1 throw, R2 guard |
+| Soulcalibur II | A | B | Guard | K | |
+| Tobal 2 | Middle | High | Low | Guard | |
+| Ehrgeiz | High | Low | Special | Guard | L1, R1 jump |
+| Zero Divide | Guard | Throw | Kick | Punch | R2 Guard |
+| Street Fighter EX3 | Light punch | Strong punch | Light kick | Strong kick | R1 strong punch, R2 strong kick |
 
 The arenas stand on one screen in the same way, and the chosen one is shown behind them. The
 first tap or click on an arena shows it, the second one starts the match.
