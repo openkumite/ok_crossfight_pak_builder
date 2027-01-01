@@ -318,8 +318,16 @@ mod tests {
     fn an_edge_of_doa3_leads_to_the_floor_below() -> anyhow::Result<()> {
         use anyhow::{ensure, Context};
         let root = std::path::PathBuf::from(std::env::var("OPENKUMITE_ASSETS")?);
-        let pairs = [["br3:GAD:1", "sc2:1:1"], ["sc2:1:1", "br3:GAD:1"], ["t4:Jin:1", "doa3:hitomi:1"], ["vf4:JAK:1", "t3:1:1"], ["mkd:scorpion:1", "br3:ALI:1"]];
-        for (stage, pair) in ["doa3:1", "doa3:2", "doa3:3", "doa3:12", "doa3:22"].into_iter().zip(pairs) {
+        let pairs = [
+            ["br3:GAD:1", "sc2:1:1"],
+            ["sc2:1:1", "br3:GAD:1"],
+            ["t4:Jin:1", "doa3:hitomi:1"],
+            ["vf4:JAK:1", "t3:1:1"],
+            ["mkd:scorpion:1", "br3:ALI:1"],
+            ["t5:marshalllaw:1", "doa3:jannlee:1"],
+            ["vf4:JAK:1", "br3:GAD:1"],
+        ];
+        for (stage, pair) in ["doa3:1", "doa3:2", "doa3:3", "doa3:12", "doa3:22", "doa3:23", "doa3:24"].into_iter().zip(pairs) {
             let args = ["--player", pair[0], "--opponent", pair[1], "--stage", stage, "--mute", "--no-intros"].map(String::from);
             let mut run = crate::Runtime::load(&root, &args, kumite_sdk::gpu::Renderer { size: [320., 180.] }, &Default::default())?;
             let g = &mut run.game;
