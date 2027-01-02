@@ -87,6 +87,12 @@ impl Match {
         }
         let shot = ActionCamera { eye, target: camera.target, fov: camera.fov.to_radians(), roll: 0., weight: 1. };
         self.state.fight_camera = shot.valid().then_some(shot);
+        // This camera chooses its side by itself and is some frames late: where two pass each other aslant it may turn
+        // when the sides do not, or the other way round. What the stick calls right is what the picture shows as right.
+        let right = (shot.target - shot.eye).cross(Vec3::Y).with_y(0.);
+        if shot.valid() && right.dot(self.state.screen_right) < 0. {
+            self.state.screen_right = right.normalize_or(self.state.screen_right);
+        }
     }
 
     pub(super) fn new_grapple_camera(&self, i: usize) -> Option<vf4_pak::rules::camera::Camera> {

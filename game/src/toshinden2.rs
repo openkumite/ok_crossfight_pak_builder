@@ -60,7 +60,9 @@ impl native::Pack for Pack {
         let skins = skins(r, &data, &png(&read(dir, cloth)?)?)?;
         let puffs = person.sprites.iter().map(|s| s.as_ref().map(|s| Ok((picture(&png(&read(dir, &s.file)?)?), s.add))).transpose()).collect::<Result<_>>()?;
         let sparks = picture(&png(&read(dir, "textures/sheets/effect0.png")?)?);
-        Ok((Box::new(Guest::load(Arc::new(data))), Box::new(Body { skins, puffs, sparks }), person.name.clone()))
+        let guest = Guest::load(Arc::new(data));
+        let hidden = hidden(&guest);
+        Ok((Box::new(guest), Box::new(Body { hidden, skins, puffs, sparks }), person.name.clone()))
     }
     fn arena(&self, r: &Renderer, dir: &Path, id: &str) -> Result<(Scene, Box<dyn native::Stage>, String)> {
         let c = catalog(dir)?;
@@ -137,6 +139,8 @@ fn lids(points: &mut Vec<StaticVertex>, faces: &mut Vec<u32>) {
 }
 
 struct Body {
+    /// Joints of what shows in some of their own motions only, as the Master's blades of light.
+    hidden: Vec<usize>,
     /// The first casts the shadow of all.
     skins: Vec<SkinnedModel>,
     /// What they throw, eight pictures beside each other, and whether it shines.
@@ -192,9 +196,21 @@ fn skins(r: &Renderer, data: &Fighter, cloth: &image::RgbaImage) -> Result<Vec<S
     Ok(skins)
 }
 
+/// The joints of what does not show as they stand.
+fn hidden(guest: &Guest) -> Vec<usize> {
+    guest.matrices().iter().enumerate().filter(|(_, m)| m.x_axis.length() < 0.01).map(|(j, _)| j).collect()
+}
+
 impl Drawn for Body {
     fn draw<'a>(&'a self, r: &Renderer, guest: &dyn Native, foreign: Option<&[Mat4]>, grow: Mat4, out: &mut Vec<&'a SkinnedModel>) {
-        let pose = foreign.map_or_else(|| guest.matrices(), <[_]>::to_vec);
+        let mut pose = foreign.map_or_else(|| guest.matrices(), <[_]>::to_vec);
+        if foreign.is_some() {
+            for &j in &self.hidden {
+                if let Some(m) = pose.get_mut(j) {
+                    *m *= Mat4::from_scale(Vec3::splat(1e-4));
+                }
+            }
+        }
         let bones: Vec<_> = pose.iter().map(|m| grow * *m).collect();
         for skin in &self.skins {
             r.update_bones(skin, &bones);
@@ -280,4 +296,22 @@ fn the_ground_under_a_ring_stops_a_fall() {
     use native::Pen as _;
     let pen = Pen(vec![[Vec3::new(0., -2., 0.), Vec3::new(4., -2., 0.), Vec3::new(0., -2., 4.)]]);
     assert_eq!([Vec3::ONE, Vec3::new(3., 0., 3.), Vec3::new(1., -3., 1.)].map(|at| pen.below(at)), [Some(-2.), None, None]);
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "needs converted Battle Arena Toshinden 2 in OPENKUMITE_ASSETS"]
+fn blades_of_light_are_hidden_in_other_games_motions() -> Result<()> {
+    let root = std::path::PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let (dir, c) = (root.join("packs/toshinden2"), catalog(&root.join("packs/toshinden2"))?);
+    for (id, person) in c.fighters.iter().enumerate() {
+        let guest = Guest::load(Arc::new(Fighter::read(&c, id, &read(&dir, &person.file)?)?));
+        let count = match &*person.name {
+            "Master" => 2,
+            "Chaos" => 1,
+            _ => 0,
+        };
+        anyhow::ensure!(hidden(&guest).len() == count, "{}: {:?}", person.name, hidden(&guest));
+    }
+    Ok(())
 }

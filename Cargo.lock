@@ -946,7 +946,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crossfight_pak"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
@@ -1435,7 +1435,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2416,7 +2416,7 @@ dependencies = [
 [[package]]
 name = "kumite_pak"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#1b725d1f1a88232817683220416680e7b49bd1fd"
+source = "git+https://github.com/openkumite/openkumite?branch=main#6b10bf2d57bc932eec74e3a16ed567331082d923"
 dependencies = [
  "anyhow",
  "serde",
@@ -3115,7 +3115,7 @@ dependencies = [
 
 [[package]]
 name = "ok_crossfight_pak_builder"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "anyhow",
  "doa2_pak",
@@ -3649,7 +3649,7 @@ dependencies = [
 [[package]]
 name = "ok_toshinden2_converter"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_toshinden2_converter?branch=main#e2088b8f3c547e37fb1e1c494d40b9b77b9f4576"
+source = "git+https://github.com/openkumite/ok_toshinden2_converter?branch=main#370d5e20507fd84a8e2e502cae38c3ae2c8eb134"
 dependencies = [
  "anyhow",
  "libm",
@@ -3660,8 +3660,8 @@ dependencies = [
 
 [[package]]
 name = "ok_toshinden2_fight"
-version = "0.3.1"
-source = "git+https://github.com/openkumite/ok_toshinden2_pak_builder?branch=main#43dbf2a62a6a7f6cf8b95f04526d4aa92bf92257"
+version = "0.5.6"
+source = "git+https://github.com/openkumite/ok_toshinden2_pak_builder?branch=main#6da5f0a296c8ef6c64af7bafd165afb0c83caa00"
 dependencies = [
  "anyhow",
  "glam",
@@ -4430,7 +4430,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5940,7 +5940,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
