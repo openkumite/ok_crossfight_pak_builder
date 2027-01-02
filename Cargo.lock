@@ -477,8 +477,8 @@ dependencies = [
 
 [[package]]
 name = "bloody_roar_pak"
-version = "0.1.8"
-source = "git+https://github.com/openkumite/ok_bloody_roar_pak_builder?branch=main#2fae4f5d4ce9b4fdc4b48d22cb5aff9d2ba2b824"
+version = "0.1.9"
+source = "git+https://github.com/openkumite/ok_bloody_roar_pak_builder?branch=main#905dc582e69fa430d0e7759fe788f0b6cc9a3c5d"
 dependencies = [
  "bytemuck",
  "ciborium",
@@ -2354,7 +2354,7 @@ dependencies = [
 [[package]]
 name = "kumite_assets"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#1b725d1f1a88232817683220416680e7b49bd1fd"
+source = "git+https://github.com/openkumite/openkumite?branch=main#6b10bf2d57bc932eec74e3a16ed567331082d923"
 dependencies = [
  "bytemuck",
  "glam",
@@ -2369,7 +2369,7 @@ dependencies = [
 [[package]]
 name = "kumite_audio"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#ef3fcab5860be993828b4fcf6abbd1775e74b4f7"
+source = "git+https://github.com/openkumite/openkumite?branch=main#6b10bf2d57bc932eec74e3a16ed567331082d923"
 dependencies = [
  "anyhow",
  "cpal",
@@ -2385,7 +2385,7 @@ dependencies = [
 [[package]]
 name = "kumite_fs"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#1b725d1f1a88232817683220416680e7b49bd1fd"
+source = "git+https://github.com/openkumite/openkumite?branch=main#6b10bf2d57bc932eec74e3a16ed567331082d923"
 dependencies = [
  "wasm-bindgen",
  "web-sys",
@@ -2394,7 +2394,7 @@ dependencies = [
 [[package]]
 name = "kumite_net"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#1b725d1f1a88232817683220416680e7b49bd1fd"
+source = "git+https://github.com/openkumite/openkumite?branch=main#6b10bf2d57bc932eec74e3a16ed567331082d923"
 dependencies = [
  "anyhow",
  "async-compat",
@@ -2427,7 +2427,7 @@ dependencies = [
 [[package]]
 name = "kumite_sdk"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#1b725d1f1a88232817683220416680e7b49bd1fd"
+source = "git+https://github.com/openkumite/openkumite?branch=main#6b10bf2d57bc932eec74e3a16ed567331082d923"
 dependencies = [
  "bytemuck",
  "ecolor",
@@ -2443,7 +2443,7 @@ dependencies = [
 [[package]]
 name = "kumite_settings"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#1b725d1f1a88232817683220416680e7b49bd1fd"
+source = "git+https://github.com/openkumite/openkumite?branch=main#6b10bf2d57bc932eec74e3a16ed567331082d923"
 dependencies = [
  "anyhow",
  "log",
@@ -2455,7 +2455,7 @@ dependencies = [
 [[package]]
 name = "kumite_view"
 version = "0.13.0"
-source = "git+https://github.com/openkumite/openkumite?branch=main#1b725d1f1a88232817683220416680e7b49bd1fd"
+source = "git+https://github.com/openkumite/openkumite?branch=main#6b10bf2d57bc932eec74e3a16ed567331082d923"
 dependencies = [
  "bytemuck",
  "glam",
@@ -3002,8 +3002,8 @@ dependencies = [
 
 [[package]]
 name = "ok_bloody_roar_pak_builder"
-version = "0.1.8"
-source = "git+https://github.com/openkumite/ok_bloody_roar_pak_builder?branch=main#2fae4f5d4ce9b4fdc4b48d22cb5aff9d2ba2b824"
+version = "0.1.9"
+source = "git+https://github.com/openkumite/ok_bloody_roar_pak_builder?branch=main#905dc582e69fa430d0e7759fe788f0b6cc9a3c5d"
 dependencies = [
  "anyhow",
  "ok_br1_converter",
