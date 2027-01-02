@@ -25,6 +25,9 @@ pub(super) struct Fade {
     pub pose: Vec<glam::Mat4>,
 }
 
+/// Where a wall of Bloody Roar 3 stops a blown one at the latest, in an arena without any: metres from the attacker.
+const BR3_ARENA: f32 = 8.;
+
 fn tekken_pad(p: Buttons) -> Pad {
     Pad { left: p.left, right: p.right, up: p.up, down: p.down, buttons: u8::from(p.p) | (u8::from(p.k) << 1), ..Default::default() }
 }
@@ -217,6 +220,7 @@ impl Match {
         let attacker = self.grappling()?;
         for seat in 0..2 {
             let view = &self.state.views[seat];
+            let view_gap = (view.position - self.state.views[attacker].position).with_y(0.).length();
             let mut push = self.floor_position(view.position, 0.35) - view.position;
             if seat == attacker
                 && self.state.floors.is_some()
@@ -263,6 +267,12 @@ impl Match {
                     safe = at;
                 }
                 push += (safe - to).with_y(0.0);
+            }
+            if seat != attacker
+                && let Fighter::BloodyRoar(b) = &mut self.fighters[attacker]
+                && (push.length_squared() > 1e-8 || view_gap > BR3_ARENA)
+            {
+                b.meet_wall();
             }
             if push.length_squared() > 1e-8 {
                 self.state.wall_contacts[seat] += 1;
@@ -702,4 +712,16 @@ impl Fighter {
 pub(super) fn doa2_pose(d: &doa2_pak::rules::action::crossover::Cross, side: usize, c: Option<&ok_pak_assets::Character>) -> Vec<glam::Mat4> {
     let bones = &d.f.sides[side].sk.bones;
     (0..c.map_or(bones.len(), |c| c.nodes.len())).map(|b| bones.get(b).map_or(glam::Mat4::IDENTITY, |m| glam::Mat4::from_cols_slice(&m.0.concat()))).collect()
+}
+
+#[cfg(test)]
+impl Match {
+    /// The hips of whoever Bloody Roar 3 holds: metres over the floor and off the attacker.
+    pub(crate) fn held_by_br3(&self) -> Option<(f32, f32)> {
+        let p = self.state.pair.as_ref().filter(|p| matches!(self.fighters[p.attacker], Fighter::BloodyRoar(_)))?;
+        let v = 1 - p.attacker;
+        let slot = p.rigs.as_ref()?.1.slot(ok_pak_common::rig::Joint::Hips)?;
+        let hips = self.state.pose_override[v].as_ref()?.get(slot)?.w_axis.truncate();
+        Some((hips.y - self.ground_height(hips, v), (hips - self.state.views[p.attacker].position).with_y(0.).length()))
+    }
 }

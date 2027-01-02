@@ -1732,3 +1732,37 @@ fn a_spent_beast_gets_up_as_a_human() -> Result<()> {
     ensure!(errors.is_empty(), "{}", errors.join("\n"));
     Ok(())
 }
+
+#[cfg(test)]
+#[test]
+#[ignore = "needs Bloody Roar 3's, Tekken 3's and Tekken Tag's packs in OPENKUMITE_ASSETS"]
+fn whoever_br3_holds_stays_over_the_floor_and_gets_free() -> Result<()> {
+    let root = PathBuf::from(std::env::var_os("OPENKUMITE_ASSETS").context("OPENKUMITE_ASSETS")?);
+    let match_of = |by: &str, victim: &str, apart: f32| -> Result<u32> {
+        let places = format!("-{apart},0,{apart},0");
+        let args = ["--player", by, "--opponent", victim, "--stage", "t4:0", "--mute", "--no-intros", "--ai", "1,2", "--rounds", "9", "--positions", &places].map(str::to_owned);
+        let mut run = Runtime::load(&root, &args, Renderer { size: [320., 180.] })?;
+        let (mut holds, mut frames) = (0, 0);
+        for t in 0..8000 {
+            run.step_all(Default::default())?;
+            let Some((up, gap)) = run.game.held_by_br3() else {
+                frames = 0;
+                continue;
+            };
+            holds += u32::from(frames == 0);
+            frames += 1;
+            ensure!(up > -0.5 && gap < 20. && frames < 600, "{by} on {victim} at {t}: {up} m up, {gap} m off, held {frames} frames");
+        }
+        Ok(holds)
+    };
+    let all: Vec<_> = std::thread::scope(|s| {
+        let runs: Vec<_> = [("br3:long", "t3:Paul:1"), ("br3:jenny", "t3:Paul:1"), ("br3:shenlong", "ttt:Hwoarang:1")]
+            .into_iter()
+            .flat_map(|(by, v)| [0.63, 0.76, 0.89].map(|apart| (by, v, apart)))
+            .map(|(by, v, apart)| s.spawn(move || match_of(by, v, apart)))
+            .collect();
+        runs.into_iter().map(|r| r.join().unwrap_or_else(|_| bail!("panicked"))).collect::<Result<_>>()
+    })?;
+    ensure!(all.iter().sum::<u32>() > 10, "hardly anybody was held: {all:?}");
+    Ok(())
+}

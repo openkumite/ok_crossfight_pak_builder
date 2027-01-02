@@ -39,6 +39,15 @@ impl Runtime {
         Some(Drive { partner_action, finished, view, pose })
     }
 
+    /// The hidden fight has no walls, and some moves blow the partner away until it meets one.
+    fn meet_wall(&mut self) {
+        let other = self.slots[1];
+        let r = &mut self.vm.ram;
+        if r.r32(other + 0x128) & 0x10_0000 == 0 {
+            r.w32(other + 0x12c, r.r32(other + 0x12c) | 0x100_0000);
+        }
+    }
+
     fn partner_rig(&self) -> Rig {
         // Read the stand-in's own skeleton. The attacker's bones, especially
         // in Beast form, need not have the same indices or rest orientations.
@@ -76,6 +85,12 @@ impl Fighter {
 
     pub(in crate::rules) fn driving(&self) -> bool {
         self.state.live.as_ref().and_then(|s| s.drive.as_ref()).is_some_and(|d| !d.finished)
+    }
+
+    pub(in crate::rules) fn meet_wall(&mut self) {
+        if let Some(rt) = &mut self.runtime {
+            rt.meet_wall();
+        }
     }
 
     pub(in crate::rules) fn drive_rig(&self) -> Option<Rig> {
