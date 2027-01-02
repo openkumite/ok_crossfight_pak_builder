@@ -548,8 +548,8 @@ The guest adapter uses the same skeleton across a fighter’s costumes.
 | `sc2` | CASSANDRA | 165.1 | — | 123.6 | 34.9 | 5'5", [Fighter profiles][sc2chars] |
 | `sc2` | NECRID | 195.6 | — | 131.3 | 32.8 | 6'5", [Fighter profiles][sc2chars] |
 | `sc2` | YUNSUNG | 175.3 | — | 134.3 | 38.0 | 5'9", [Fighter profiles][sc2chars] |
-| `sc2` | CHARADE | — | — | 140.1 | 43.6 | Changes constantly, [Fighter profiles][sc2chars] |
-| `sc2` | INFERNO | — | — | 129.8 | 34.5 | No profile, [PS2 manual][sc2us] |
+| `sc2` | CHARADE | — | — | 124.0 | — | Changes constantly, [Fighter profiles][sc2chars] |
+| `sc2` | INFERNO | — | — | 146.7 | — | No profile, [PS2 manual][sc2us] |
 | `sc2` | LIZARDMAN | — | — | 119.2 | 35.0 | No profile, [PS2 manual][sc2us] |
 | `sc2` | ASSASSIN | — | — | 131.8 | 37.5 | No profile, [PS2 manual][sc2us] |
 | `sc2` | BERSERKER | — | — | 144.8 | 46.5 | No profile, [PS2 manual][sc2us] |

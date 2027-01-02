@@ -946,7 +946,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crossfight_pak"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "anyhow",
  "bloody_roar_pak",
@@ -1435,7 +1435,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3115,7 +3115,7 @@ dependencies = [
 
 [[package]]
 name = "ok_crossfight_pak_builder"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "anyhow",
  "doa2_pak",
@@ -3450,7 +3450,7 @@ dependencies = [
 [[package]]
 name = "ok_soulcalibur2_converter"
 version = "0.1.0"
-source = "git+https://github.com/openkumite/ok_soulcalibur2_converter?branch=main#153982dc65abd32574f34c51f6a13ffbcd203b51"
+source = "git+https://github.com/openkumite/ok_soulcalibur2_converter?branch=main#d1966b5ae45286018b88a1ac105162369b72a14e"
 dependencies = [
  "anyhow",
  "glam",
@@ -3460,8 +3460,8 @@ dependencies = [
 
 [[package]]
 name = "ok_soulcalibur2_pak_builder"
-version = "0.1.6"
-source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#f3d1781b550c4cc2c28e26101abed9b33841d764"
+version = "0.1.7"
+source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#3e5d7dc965d90eb6e6ee0124e9ecfc2e8f8db517"
 dependencies = [
  "anyhow",
  "ok_converter_common",
@@ -4430,7 +4430,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4813,8 +4813,8 @@ dependencies = [
 
 [[package]]
 name = "soulcalibur2_pak"
-version = "0.1.6"
-source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#f3d1781b550c4cc2c28e26101abed9b33841d764"
+version = "0.1.7"
+source = "git+https://github.com/openkumite/ok_soulcalibur2_pak_builder?branch=main#3e5d7dc965d90eb6e6ee0124e9ecfc2e8f8db517"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -5940,7 +5940,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
