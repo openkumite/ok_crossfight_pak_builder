@@ -628,6 +628,61 @@ mod tests {
         Ok(())
     }
 
+    /// What the stick calls right is what the picture shows as right, whoever goes past whom, at whatever angle and pace.
+    #[test]
+    #[ignore = "needs converted Battle Arena Toshinden 2 in OPENKUMITE_ASSETS"]
+    fn the_sides_are_those_of_the_picture() -> Result<()> {
+        let apart = |g: &crate::Match| {
+            let shot = g.fight_camera?;
+            Some((shot.target - shot.eye).cross(Vec3::Y).normalize_or_zero().dot(g.screen_right))
+        };
+        let mut lost = vec![];
+        let mut run = match_of("toshinden2:eijishinjo", "toshinden2:kayinamoh", "toshinden2:1", &[])?;
+        let g = &mut run.game;
+        for pace in [0.02, 0.04, 0.07, 0.12, 0.2] {
+            for aside in [0., 0.1, 0.3, 0.6, 1., 1.5] {
+                g.reset_round();
+                g.phase = CrossPhase::Fight;
+                let (mut wrong, mut left) = (0, 1f32);
+                for t in 0..400 {
+                    g.step_pads(Default::default());
+                    let at = g.views[0].position - g.views[1].position;
+                    // (there and back again)
+                    let way = if t < 200 { 1. } else { -1. };
+                    if t > 20 && at.x * way < 1.2 {
+                        g.fighters[0].shift(Vec3::new(pace * way, 0., (aside * way - at.z).clamp(-pace, pace)));
+                    }
+                    left = apart(g).unwrap_or(1f32);
+                    wrong += i32::from(left < 0.);
+                }
+                if wrong > 0 {
+                    lost.push(format!("pace {pace}, {aside} m aside: {wrong} of 400 ticks, {left:.2} at the end"));
+                }
+            }
+        }
+        for (seat, pair) in [["eijishinjo", "kayinamoh"], ["sofia", "sho"], ["gaia", "ellis"], ["master", "tracy"]].into_iter().enumerate() {
+            let [a, b] = pair.map(|n| format!("toshinden2:{n}"));
+            let mut run = match_of(&a, &b, &format!("toshinden2:{}", seat + 1), &["--ai", "1,2"])?;
+            let (mut wrong, mut swaps, mut side) = (0, 0, true);
+            for _ in 0..6000 {
+                run.step_all(Default::default())?;
+                let g = &run.game;
+                if g.phase != CrossPhase::Fight || g.grappling().is_some() {
+                    continue;
+                }
+                let now = (g.views[1].position - g.views[0].position).dot(g.screen_right) > 0.;
+                swaps += i32::from(std::mem::replace(&mut side, now) != now);
+                wrong += i32::from(apart(g).is_some_and(|d| d < 0.));
+            }
+            println!("{pair:?}: {swaps} times past each other, {wrong} ticks wrong");
+            if wrong > 0 {
+                lost.push(format!("{pair:?}: {wrong} ticks"));
+            }
+        }
+        ensure!(lost.is_empty(), "{}", lost.join("\n"));
+        Ok(())
+    }
+
     /// A blow caught in a hold costs nothing, and the one who struck is hurt.
     #[test]
     #[ignore = "needs converted packs and Tekken 4 in OPENKUMITE_ASSETS"]
