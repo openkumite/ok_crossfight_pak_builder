@@ -99,7 +99,7 @@ fn virtua(dir: &Path, code: &str, alt: bool) -> Option<RgbaImage> {
 // VERSUS.TI packs faces in the game's character order. The converted
 // manifest can be sorted differently, so match the selected fighter code.
 fn br3_face(code: &str) -> Option<usize> {
-    const FACES: [&str; 14] = ["YUG", "ALI", "LON", "MAR", "SHU", "BUS", "JEN", "BAK", "ULI", "GAD", "MBA", "RON", "STU", "URA"];
+    const FACES: [&str; 14] = ["YUG", "ALI", "LON", "MAR", "SHU", "BUS", "JEN", "BAK", "ULI", "GAD", "STU", "RON", "MBA", "URA"];
     FACES.iter().position(|&c| c == code).map(|i| i + 7)
 }
 /// An arena's picture on its game's own page.
@@ -241,7 +241,7 @@ impl Art {
 mod tests {
     #[test]
     fn br3_faces_follow_fighter_codes() {
-        for (code, slot) in [("URA", 20), ("SHU", 11), ("RON", 18), ("MBA", 17)] {
+        for (code, slot) in [("URA", 20), ("SHU", 11), ("STU", 17), ("RON", 18), ("MBA", 19)] {
             assert_eq!(super::br3_face(code), Some(slot));
         }
         assert_eq!(super::br3_face("???"), None);
